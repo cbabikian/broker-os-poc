@@ -1,0 +1,13 @@
+# Calendar organizational context
+- [x] Add signed-person source projection and required seed flags without changing Home/discovery/manage.
+- [x] Bridge My Calendar filters, overlays and original-record details with origin labels.
+- [x] Extend existing checks, verify real RSVP/context/role/update flows and report preserved conflicts in my-calendar-projection-report.md.
+- [x] Link only Home's mini calendar header to the default My Calendar reset.
+- [x] Test header, arrows, day/more links, dropdown changes and existing regressions; report edited files in mini-calendar-header-report.md.
+- [x] Reset sidebar Calendar entries while preserving deliberate deep links and event returns.
+- [x] Add and run navigation regression checks and all existing suites; report diagnosis and changes in calendar-navigation-report.md.
+- [x] Split navigation and preserve deep-link return destinations.
+- [x] Add consolidated schedule sources and scoped Events & Training filters.
+- [x] Scope Home event surfaces and Manage events without changing permissions.
+- [x] Add rule checks, run existing suites, and verify preview flows.
+- [x] Record the permitted architecture note and implementation report (calendar-context-report.md).

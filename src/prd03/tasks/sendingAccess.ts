@@ -1,0 +1,2 @@
+import type { Actor, ScopedItem } from "../types";
+export const sendTargetItem = (actor: Actor, type: "person" | "group" | "department" | "unit", unitId: string, personId?: string): ScopedItem => ({ kind: "task", ownerUnitId: unitId, ...(personId ? { ownerPersonId: personId } : {}), taskAccess: { senderId: actor.person.id, recipientIds: [], departmentMemberIds: [], departmentManagerIds: [], status: "open", sendTarget: type } });

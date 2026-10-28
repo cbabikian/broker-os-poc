@@ -1,0 +1,256 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-surface: var(--surface);
+  --color-urgent: var(--urgent);
+  --color-urgent-foreground: var(--urgent-foreground);
+  --color-urgent-soft: var(--urgent-soft);
+  --color-warn: var(--warn);
+  --color-warn-foreground: var(--warn-foreground);
+  --color-warn-soft: var(--warn-soft);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-soft: var(--info-soft);
+  --color-ok: var(--ok);
+  --color-ok-foreground: var(--ok-foreground);
+  --color-ok-soft: var(--ok-soft);
+  /* Summit Realty Group tenant brand accent (distinct from Foundation green) */
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+}
+
+
+:root {
+  --radius: 0.75rem;
+  /* Warm professional canvas with Foundation green */
+  --background: oklch(0.977 0.008 85);
+  --foreground: oklch(0.26 0.02 60);
+  --card: oklch(0.995 0.004 90);
+  --card-foreground: oklch(0.26 0.02 60);
+  --popover: oklch(0.995 0.004 90);
+  --popover-foreground: oklch(0.26 0.02 60);
+  --primary: oklch(0.53 0.11 152);
+  --primary-foreground: oklch(0.99 0.005 120);
+  --secondary: oklch(0.95 0.015 85);
+  --secondary-foreground: oklch(0.32 0.03 70);
+  --muted: oklch(0.955 0.012 85);
+  --muted-foreground: oklch(0.53 0.02 70);
+  --accent: oklch(0.94 0.04 152);
+  --accent-foreground: oklch(0.38 0.09 152);
+  --destructive: oklch(0.56 0.21 27);
+  --destructive-foreground: oklch(0.99 0.005 90);
+  --border: oklch(0.9 0.012 80);
+  --input: oklch(0.9 0.012 80);
+  --ring: oklch(0.53 0.11 152);
+  --surface: oklch(1 0 0);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.3 0.02 60);
+  --sidebar-primary: oklch(0.53 0.11 152);
+  --sidebar-primary-foreground: oklch(0.99 0.005 120);
+  --sidebar-accent: oklch(0.945 0.04 152);
+  --sidebar-accent-foreground: oklch(0.38 0.09 152);
+  --sidebar-border: oklch(0.92 0.01 80);
+  --sidebar-ring: oklch(0.53 0.11 152);
+  --shadow-card: 0 1px 2px oklch(0.3 0.02 60 / 0.05), 0 6px 20px oklch(0.3 0.02 60 / 0.06);
+  /* Urgency scale */
+  --urgent: oklch(0.55 0.2 27);
+  --urgent-foreground: oklch(0.99 0.005 90);
+  --urgent-soft: oklch(0.95 0.04 27);
+  --warn: oklch(0.62 0.15 55);
+  --warn-foreground: oklch(0.99 0.005 90);
+  --warn-soft: oklch(0.955 0.045 70);
+  --info: oklch(0.55 0.11 250);
+  --info-foreground: oklch(0.99 0.005 90);
+  --info-soft: oklch(0.95 0.035 250);
+  --ok: oklch(0.53 0.11 152);
+  --ok-foreground: oklch(0.99 0.005 120);
+  --ok-soft: oklch(0.94 0.04 152);
+  --shadow-urgent: 0 2px 4px oklch(0.55 0.2 27 / 0.08), 0 10px 30px oklch(0.3 0.02 60 / 0.1);
+}
+
+
+
+.dark {
+  --background: oklch(0.129 0.042 264.695);
+  --foreground: oklch(0.984 0.003 247.858);
+  --card: oklch(0.208 0.042 265.755);
+  --card-foreground: oklch(0.984 0.003 247.858);
+  --popover: oklch(0.208 0.042 265.755);
+  --popover-foreground: oklch(0.984 0.003 247.858);
+  --primary: oklch(0.929 0.013 255.508);
+  --primary-foreground: oklch(0.208 0.042 265.755);
+  --secondary: oklch(0.279 0.041 260.031);
+  --secondary-foreground: oklch(0.984 0.003 247.858);
+  --muted: oklch(0.279 0.041 260.031);
+  --muted-foreground: oklch(0.704 0.04 256.788);
+  --accent: oklch(0.279 0.041 260.031);
+  --accent-foreground: oklch(0.984 0.003 247.858);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.551 0.027 264.364);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.208 0.042 265.755);
+  --sidebar-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-accent: oklch(0.279 0.041 260.031);
+  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.551 0.027 264.364);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+}
+
+@utility shadow-card {
+  box-shadow: var(--shadow-card);
+}
+
+@utility surface-card {
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+}
+
+@utility placeholder-card {
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-xl);
+  background-color: color-mix(in oklab, var(--color-card) 70%, transparent);
+}
+
+@utility priority-card {
+  background-color: var(--color-card);
+  border: 1px solid color-mix(in oklab, var(--color-urgent) 22%, var(--color-border));
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-urgent);
+}
+
+/* Community feed category pills (no red — reserved for urgent items) */
+:root {
+  --cat-teal: oklch(0.5 0.09 195);
+  --cat-teal-soft: oklch(0.95 0.03 195);
+  --cat-indigo: oklch(0.5 0.11 275);
+  --cat-indigo-soft: oklch(0.95 0.035 275);
+  --cat-amber: oklch(0.55 0.11 75);
+  --cat-amber-soft: oklch(0.955 0.04 80);
+  --cat-green: oklch(0.5 0.11 152);
+  --cat-green-soft: oklch(0.945 0.04 152);
+  --cat-violet: oklch(0.5 0.11 315);
+  --cat-violet-soft: oklch(0.955 0.03 315);
+  --cat-slate: oklch(0.46 0.03 250);
+  --cat-slate-soft: oklch(0.945 0.012 250);
+  --cat-sky: oklch(0.5 0.1 235);
+  --cat-sky-soft: oklch(0.95 0.035 235);
+  --cat-moss: oklch(0.48 0.07 130);
+  --cat-moss-soft: oklch(0.95 0.035 130);
+}
+
+.cat-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.cat-teal { color: var(--cat-teal); background-color: var(--cat-teal-soft); }
+.cat-indigo { color: var(--cat-indigo); background-color: var(--cat-indigo-soft); }
+.cat-amber { color: var(--cat-amber); background-color: var(--cat-amber-soft); }
+.cat-green { color: var(--cat-green); background-color: var(--cat-green-soft); }
+.cat-violet { color: var(--cat-violet); background-color: var(--cat-violet-soft); }
+.cat-slate { color: var(--cat-slate); background-color: var(--cat-slate-soft); }
+.cat-sky { color: var(--cat-sky); background-color: var(--cat-sky-soft); }
+.cat-moss { color: var(--cat-moss); background-color: var(--cat-moss-soft); }
+
+/* Summit Realty Group brand accent — used only for brokerage-owned content */
+:root {
+  --brand: oklch(0.44 0.1 268);
+  --brand-foreground: oklch(0.99 0.005 90);
+  --brand-soft: oklch(0.955 0.03 268);
+}
+
+.official-post {
+  border-left: 3px solid color-mix(in oklab, var(--brand) 75%, transparent);
+  background-color: color-mix(in oklab, var(--brand-soft) 55%, var(--color-card));
+}
