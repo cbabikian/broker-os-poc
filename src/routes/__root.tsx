@@ -13,7 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { HomeStateProvider } from "@/prd03/HomeStateProvider";
+import { hydrateFromStorage } from "@/domain/store";
 
 function NotFoundComponent() {
   return (
@@ -83,7 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Foundation | Summit Realty Group" },
       { name: "description", content: "Your brokerage workspace at Summit Realty Group." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Foundation | Summit Realty Group" },
+      { property: "og:title", content: "Broker OS POC | Foundation" },
       { property: "og:description", content: "Your brokerage workspace at Summit Realty Group." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -117,17 +117,21 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Loads this viewer's saved demo state after the first (seed-matching) render. */
+function StoreHydrator() {
+  useEffect(() => hydrateFromStorage(), []);
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <HomeStateProvider>
-        <Outlet />
-      </HomeStateProvider>
+      <StoreHydrator />
+      <Outlet />
       <Toaster position="bottom-right" duration={3500} closeButton richColors={false} />
     </QueryClientProvider>
-
   );
 }

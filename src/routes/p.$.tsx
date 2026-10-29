@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Construction } from "lucide-react";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
 import { PLACEHOLDER_PAGES } from "@/lib/navPages";
-import { useHomeRole } from "@/prd03/HomeStateProvider";
 
 /** Placeholder destinations for nav entries that aren't prototyped yet (/p/<slug>). */
 export const Route = createFileRoute("/p/$")({
@@ -14,11 +13,10 @@ export const Route = createFileRoute("/p/$")({
 });
 
 function PlaceholderPage() {
-  const [role, setRole] = useHomeRole();
   const { _splat } = Route.useParams();
   const page = PLACEHOLDER_PAGES[_splat ?? ""];
   return (
-    <FoundationShell role={role} onRoleChange={setRole}>
+    <FoundationShell>
       <div className="mx-auto max-w-3xl">
         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           {page?.area ?? "Foundation"}

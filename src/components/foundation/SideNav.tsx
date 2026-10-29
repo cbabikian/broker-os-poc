@@ -35,15 +35,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { hasBrokerOS } from "@/lib/license";
 import { PLACEHOLDER_PREFIX } from "@/lib/navPages";
 import { SummitMark } from "./SummitMark";
-import { useActiveActor, usePrd03Data } from "@/prd03/store";
-import { useTasksData } from "@/prd03/tasks/store";
-import { taskNavItems } from "@/prd03/tasks/selectors";
-import { today } from "@/prd03/dates";
-import { unansweredRsvps } from "@/prd03/home/homeFeed";
-import { useSelectedClient } from "@/prd03/HomeStateProvider";
+import { setClient } from "@/domain/actions";
+import { brokerOSOn, can } from "@/domain/permissions";
+import { useActor, useData, useSession } from "@/domain/store";
 
 /*
  * Foundation OS left navigation, matched to the Helix 3 Foundation OS prototype
@@ -65,19 +61,6 @@ type Entry =
 
 const placeholder = (slug: string) => `${PLACEHOLDER_PREFIX}${slug}`;
 
-/** Small dot on Calendar while Melissa has an unanswered, still-open required RSVP. */
-function useCalendarDot() {
-  const data = usePrd03Data();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  if (!mounted) return false;
-  try {
-    return unansweredRsvps(data, today()).length > 0;
-  } catch {
-    return false;
-  }
-}
-
 const GROUPS_KEY = "foundation-sidebar-groups";
 function readGroups(): Record<string, boolean> {
   try {
@@ -95,34 +78,21 @@ function writeGroups(v: Record<string, boolean>) {
 }
 
 function useEntries(): Entry[] {
-  const taskChildren = taskNavItems(useTasksData(), useActiveActor());
-  const calendarDot = useCalendarDot();
-  const [client] = useSelectedClient();
-  const brokerOS = hasBrokerOS(client);
+  const data = useData();
+  const { client } = useSession();
+  const actor = useActor();
+  const brokerOS = brokerOSOn(data, client);
+  const myOpenTasks = data.tasks.some(
+    (t) => t.assigneeId === actor.id && !t.done && t.source === "review",
+  );
+  const pendingAcks = data.notices.some((n) => n.requireAck && !n.acks[actor.id]);
 
   const entries: Entry[] = [
     { kind: "item", label: "Home", icon: Home, to: "/", exact: true },
     { kind: "item", label: "Aspen", icon: Sparkles, to: placeholder("aspen") },
     { kind: "item", label: "Contacts", icon: User, to: placeholder("contacts") },
-    {
-      kind: "group",
-      id: "tasks",
-      label: "Tasks",
-      icon: ListChecks,
-      children: taskChildren.map((c) => ({ label: c.label, to: c.to, exact: true })),
-    },
-    {
-      kind: "group",
-      id: "calendar",
-      label: "Calendar",
-      icon: CalendarDays,
-      dot: calendarDot,
-      children: [
-        { label: "My Calendar", to: "/calendar", exact: true },
-        { label: "Events & Training", to: "/calendar/events", dot: calendarDot },
-        { label: "Reservations & Resources", to: "/calendar/resources" },
-      ],
-    },
+    { kind: "item", label: "Tasks", icon: ListChecks, to: "/tasks", dot: myOpenTasks },
+    { kind: "item", label: "Calendar", icon: CalendarDays, to: "/calendar" },
     { kind: "item", label: "Deal Tracker", icon: Star, to: placeholder("deal-tracker") },
     {
       kind: "group",
@@ -130,10 +100,14 @@ function useEntries(): Entry[] {
       label: "Transact",
       icon: ArrowLeftRight,
       children: [
-        { label: "Transactions", to: placeholder("transact/transactions") },
-        { label: "Reviews", to: placeholder("transact/reviews") },
+        { label: "Transactions", to: "/transactions" },
+        ...(client === "brokerage" && can(actor, "queue.view")
+          ? [{ label: "Reviews", to: "/reviews" }]
+          : []),
         { label: "Templates", to: placeholder("transact/templates") },
-        { label: "Checklists", to: placeholder("transact/checklists") },
+        ...(client === "brokerage" && can(actor, "rules.manage")
+          ? [{ label: "Checklists", to: "/checklists" }]
+          : []),
       ],
     },
     {
@@ -156,13 +130,10 @@ function useEntries(): Entry[] {
   if (brokerOS) {
     entries.push(
       { kind: "section", label: "Broker OS" },
-      { kind: "item", label: "Notices", icon: Megaphone, to: placeholder("broker-os/notices") },
-      {
-        kind: "item",
-        label: "Funding",
-        icon: BadgeDollarSign,
-        to: placeholder("broker-os/funding"),
-      },
+      { kind: "item", label: "Notices", icon: Megaphone, to: "/notices", dot: pendingAcks },
+      ...(can(actor, "stage.funding") || can(actor, "reports.view")
+        ? [{ kind: "item" as const, label: "Funding", icon: BadgeDollarSign, to: "/funding" }]
+        : []),
       {
         kind: "item",
         label: "Onboarding",
@@ -170,12 +141,9 @@ function useEntries(): Entry[] {
         to: placeholder("broker-os/onboarding"),
       },
       { kind: "item", label: "Policies", icon: ScrollText, to: placeholder("broker-os/policies") },
-      {
-        kind: "item",
-        label: "Office Reports",
-        icon: Building2,
-        to: placeholder("broker-os/office-reports"),
-      },
+      ...(can(actor, "reports.view") || can(actor, "queue.view")
+        ? [{ kind: "item" as const, label: "Office Reports", icon: Building2, to: "/reports" }]
+        : []),
     );
   }
 
@@ -381,14 +349,16 @@ function RailIcon({
 }
 
 function OwnershipSwitcher({ collapsed }: { collapsed: boolean }) {
-  const [client, setClient] = useSelectedClient();
+  const { client } = useSession();
+  const data = useData();
+  const actor = useActor();
   const options = [
     {
       id: "brokerage" as const,
       label: "Summit Realty Group",
-      sub: hasBrokerOS("brokerage") ? "Brokerage · Broker OS" : "Brokerage",
+      sub: data.licenses.brokerOS ? "Brokerage · Broker OS" : "Brokerage · Transact",
     },
-    { id: "personal" as const, label: "Melissa Davis", sub: "Personal" },
+    { id: "personal" as const, label: actor.name, sub: "Personal" },
   ];
   const current = options.find((o) => o.id === client) ?? options[0]!;
   return (
@@ -443,21 +413,12 @@ function OwnershipSwitcher({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-export function SideNav({
-  collapsed,
-  onToggle,
-}: {
-  collapsed: boolean;
-  onToggle: () => void;
-  /** Kept for callers; the admin dot now lives on the Broker OS section. */
-  showAdminDot?: boolean;
-}) {
+export function SideNav({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const entries = useEntries();
   const isActive = useIsActive();
   const [groups, setGroups] = useState<Record<string, boolean>>({});
   useEffect(() => setGroups(readGroups()), []);
-  const groupOpen = (id: string) =>
-    groups[id] ?? (id === "transact" || id === "tasks" || id === "calendar");
+  const groupOpen = (id: string) => groups[id] ?? id === "transact";
   const toggleGroup = (id: string) =>
     setGroups((g) => {
       const next = { ...g, [id]: !groupOpen(id) };

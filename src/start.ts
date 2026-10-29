@@ -26,4 +26,7 @@ const csrfMiddleware = createCsrfMiddleware({
 
 export const startInstance = createStart(() => ({
   requestMiddleware: [errorMiddleware, csrfMiddleware],
+  // Broker OS POC: demo state lives in the viewer's browser (localStorage), so pages
+  // render on the client only; the server still renders the document shell.
+  defaultSsr: false,
 }));

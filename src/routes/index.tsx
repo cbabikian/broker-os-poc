@@ -1,169 +1,474 @@
-import { createFileRoute } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarDays,
+  ClipboardCheck,
+  Megaphone,
+  Sparkles,
+} from "lucide-react";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
-import { GreetingRow } from "@/components/foundation/GreetingRow";
-import { TodayCard } from "@/components/foundation/TodayCard";
-import { NeedsAttentionCard } from "@/components/foundation/NeedsAttentionCard";
-import { MyBusinessCard } from "@/components/foundation/MyBusinessCard";
-import { BrokerageCommunityCard } from "@/components/foundation/BrokerageCommunityCard";
-import { BrokerageCommunicationsCard } from "@/components/foundation/BrokerageCommunicationsCard";
-import { UpcomingEventsCard } from "@/components/foundation/UpcomingEventsCard";
-import { MiniCalendar } from "@/components/foundation/MiniCalendar";
-import { QuickResourcesCard } from "@/components/foundation/QuickResourcesCard";
-import { LocalContextSection } from "@/components/foundation/LocalContextSection";
-import { IndustryNewsSection } from "@/components/foundation/IndustryNewsSection";
-import { BannerCarousel } from "@/components/foundation/BannerCarousel";
-import { AspenBody } from "@/components/foundation/AspenBody";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { Role } from "@/lib/roles";
-import { toast } from "sonner";
-import { useActingActor, useHomeOffice, useHomeRole, useViewingContext } from "@/prd03/HomeStateProvider";
-import { homeCityForUnit } from "@/prd03/access";
-import { getUnit } from "@/prd03/orgScope";
-import { usePrd03Data } from "@/prd03/store";
-import { isGoing } from "@/prd03/home/homeFeed";
-import { setHomeGoing } from "@/prd03/home/homeActions";
-
-const MIXER_ID = "home-mixer";
-
+import {
+  BrokerOSTag,
+  Card,
+  Chip,
+  DealLink,
+  EmptyState,
+  FundingChip,
+  LaneChip,
+  PersonChip,
+  Stat,
+} from "@/components/kit";
+import { ackNotice, nextStage } from "@/domain/actions";
+import { daysFrom, officeOf, personOf, relDay, shortDate, STAGE_LABEL } from "@/domain/format";
+import { brokerOSOn, can, ROLE_LABEL, visibleTransactions } from "@/domain/permissions";
+import { audienceOf } from "@/domain/queue";
+import { computeRequirements, PHASE_LABEL, requirementSummary } from "@/domain/requirements";
+import { useActor, useData, useSession } from "@/domain/store";
+import type { AppData, Person } from "@/domain/types";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "BrokerOS Home | Foundation" },
-      {
-        name: "description",
-        content:
-          "BrokerOS Home: the personalized daily command center for agents and brokers inside Foundation.",
-      },
-      { property: "og:title", content: "BrokerOS Home | Foundation" },
-      {
-        property: "og:description",
-        content:
-          "Transactions, tasks, brokerage feed, events, and market context in one daily dashboard.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
-  component: Index,
+  head: () => ({ meta: [{ title: "Home | Foundation" }] }),
+  component: Home,
 });
 
-function Index() {
-  const [acknowledged, setAcknowledged] = useState<string[]>([]);
-  const acknowledge = (id: string) =>
-    setAcknowledged((prev) => (prev.includes(id) ? prev : [...prev, id]));
-
-  // The Fall Agent Mixer RSVP is the shared Calendar record for Melissa (one source of truth).
-  const prd03 = usePrd03Data();
-  const mixerGoing = isGoing(prd03.rsvps, MIXER_ID, null);
-  const setMixerGoing = (going: boolean) => setHomeGoing(prd03, MIXER_ID, null, going);
-  const [attentionFocus, setAttentionFocus] = useState<string | null>(null);
-  const [todayFocus, setTodayFocus] = useState<string | null>(null);
-  const clearAttentionFocus = useCallback(() => setAttentionFocus(null), []);
-  const clearTodayFocus = useCallback(() => setTodayFocus(null), []);
-
-  const [role, setRole] = useHomeRole();
-  const [demoEmpty, setDemoEmpty] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  const [office] = useHomeOffice();
-  const [contextId, setContextId] = useViewingContext();
-  const actor = useActingActor();
-  const dallasToastShown = useRef(false);
-  // The selected context maps to Home's city content; loading only runs when the city changes.
-  const handleContextChange = (unitId: string) => {
-    if (unitId === contextId) return;
-    const nextCity = homeCityForUnit(actor, unitId);
-    setContextId(unitId);
-    if (nextCity === office.id) return;
-    setLoading(true);
-    if (nextCity === "dallas" && !dallasToastShown.current) {
-      dallasToastShown.current = true;
-      toast(
-        `Dashboard content updated for ${getUnit(actor.org, unitId)?.name ?? "Dallas North Office"} — in the full product, your entire Home view would personalize by office, region, and role.`
-      );
-    }
-  };
-
-  useEffect(() => {
-    if (!loading) return;
-    const t = setTimeout(() => setLoading(false), 500);
-    return () => clearTimeout(t);
-  }, [loading]);
+/** Home is rebuilt per role on the shared model: what needs me, then my work, then the brokerage. */
+function Home() {
+  const data = useData();
+  const actor = useActor();
+  const { client } = useSession();
+  const strict = brokerOSOn(data, client);
+  const hour = new Date(data.now).getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const staffView = client === "brokerage" && actor.role !== "agent";
 
   return (
-    <FoundationShell
-      role={role}
-      onRoleChange={setRole}
-      aspenBody={
-        <AspenBody
-          onOpenAttentionItem={(id) => setAttentionFocus(id)}
-          onOpenClosings={() => setTodayFocus("closings")}
+    <FoundationShell aspen="column" aspenExtras={<UpcomingCard />}>
+      <div className="mb-5">
+        <h1 className="text-[28px] font-semibold tracking-tight">
+          {greeting}, {actor.name.split(" ")[0]}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {new Date(data.now).toLocaleDateString("en-US", {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+          })}{" "}
+          · {ROLE_LABEL[actor.role]} ·{" "}
+          {client === "brokerage"
+            ? `Summit Realty Group · ${officeOf(data, actor.officeId)?.name}`
+            : "Personal"}
+        </p>
+      </div>
+
+      {!staffView && <AgentHome />}
+      {staffView && actor.role === "reviewer" && <ReviewerHome strict={strict} />}
+      {staffView &&
+        (actor.role === "office_manager" || actor.role === "broker" || actor.role === "tc") && (
+          <LeaderHome strict={strict} />
+        )}
+
+      {client === "brokerage" && strict && <NoticesModule />}
+    </FoundationShell>
+  );
+}
+
+// ---------------- Agent ----------------
+function AgentHome() {
+  const data = useData();
+  const actor = useActor();
+  const { client } = useSession();
+  const strict = brokerOSOn(data, client);
+  const deals = visibleTransactions(data, actor, client).filter((t) => t.status !== "closed");
+  const corrections = data.tasks.filter(
+    (t) => t.assigneeId === actor.id && !t.done && t.source === "review",
+  );
+  const missing = deals
+    .map((t) => ({ t, s: requirementSummary(computeRequirements(t, data, strict)) }))
+    .filter((x) => x.s.requiredNow > 0 && strict);
+  const acks = strict
+    ? data.notices.filter(
+        (n) =>
+          n.requireAck && !n.acks[actor.id] && audienceOf(data, n).some((p) => p.id === actor.id),
+      )
+    : [];
+
+  return (
+    <div className="space-y-4">
+      <Card
+        title={
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="size-4 text-urgent" /> Needs your attention
+          </span>
+        }
+        className={corrections.length + missing.length + acks.length ? "priority-card" : ""}
+      >
+        {corrections.length + missing.length + acks.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            You're clear. Nothing needs you right now.
+          </p>
+        ) : (
+          <ul className="space-y-2.5">
+            {corrections.map((c) => {
+              const tx = data.transactions.find((t) => t.id === c.txId);
+              return (
+                <Row key={c.id} tone="urgent" label="Correction" right={relDay(data.now, c.due)}>
+                  <span className="font-medium">{c.title}</span>
+                  {tx && (
+                    <>
+                      {" · "}
+                      <DealLink tx={tx} tab="documents" className="text-sm font-normal" />
+                    </>
+                  )}
+                  {c.detail && <p className="text-xs text-muted-foreground">{c.detail}</p>}
+                </Row>
+              );
+            })}
+            {missing.map(({ t, s }) => (
+              <Row
+                key={t.id}
+                tone="warn"
+                label="Required now"
+                right={
+                  t.closingDate ? `Closing ${relDay(data.now, t.closingDate).toLowerCase()}` : ""
+                }
+              >
+                <DealLink tx={t} tab="documents" /> · {s.requiredNow} document
+                {s.requiredNow === 1 ? "" : "s"} needed before you can submit
+              </Row>
+            ))}
+            {acks.map((n) => (
+              <Row
+                key={n.id}
+                tone="brand"
+                label="Notice"
+                right={
+                  <button
+                    className="text-xs font-semibold text-primary hover:underline"
+                    onClick={() => ackNotice(n.id)}
+                  >
+                    Acknowledge
+                  </button>
+                }
+              >
+                <span className="font-medium">{n.title}</span>
+              </Row>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card
+        title="My deals"
+        action={
+          <Link to="/transactions" className="text-sm font-medium text-primary hover:underline">
+            All transactions →
+          </Link>
+        }
+        pad={false}
+      >
+        {deals.length === 0 ? (
+          <EmptyState title="No active deals" />
+        ) : (
+          <ul className="divide-y divide-border">
+            {deals.map((t) => {
+              const s = requirementSummary(computeRequirements(t, data, strict));
+              const pct = Math.round((s.onFile / Math.max(1, s.total)) * 100);
+              return (
+                <li key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <DealLink tx={t} />
+                    <p className="text-xs text-muted-foreground">
+                      {t.status === "fell_through" ? "Fell through" : PHASE_LABEL[t.phase]} ·{" "}
+                      {t.closingDate ? `Closing ${shortDate(t.closingDate)}` : "No closing date"}
+                    </p>
+                  </div>
+                  <div className="flex w-36 items-center gap-2">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
+                      <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
+                    </div>
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      {s.onFile}/{s.total}
+                    </span>
+                  </div>
+                  {strict && s.requiredNow > 0 ? (
+                    <Chip tone="urgent">{s.requiredNow} required now</Chip>
+                  ) : (
+                    <LaneChip lane={t.lane} />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+// ---------------- Reviewer ----------------
+function ReviewerHome({ strict }: { strict: boolean }) {
+  const data = useData();
+  const inReview = data.transactions
+    .filter((t) => t.lane === "pending_review")
+    .sort((a, b) => (a.closingDate ?? "9").localeCompare(b.closingDate ?? "9"));
+  const exemptions = inReview.reduce(
+    (n, t) => n + t.exemptions.filter((e) => e.state === "requested").length,
+    0,
+  );
+  const tableSoon = inReview.filter(
+    (t) => t.fundingType === "table" && (daysFrom(data.now, t.closingDate) ?? 99) <= 2,
+  ).length;
+  const corrections = data.transactions.filter((t) => t.lane === "needs_correction");
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Files to review" value={inReview.length} />
+        <Stat
+          label="Table-funded, closing ≤ 2 days"
+          value={tableSoon}
+          tone={tableSoon ? "urgent" : "default"}
         />
+        <Stat
+          label="Exemptions waiting"
+          value={exemptions}
+          tone={exemptions ? "warn" : "default"}
+        />
+        <Stat label="With agents for correction" value={corrections.length} />
+      </div>
+      <Card
+        title={
+          <span className="flex items-center gap-2">
+            <ClipboardCheck className="size-4 text-primary" /> Review next{" "}
+            {strict && <BrokerOSTag />}
+          </span>
+        }
+        action={
+          <Link to="/reviews" className="text-sm font-medium text-primary hover:underline">
+            Open queue →
+          </Link>
+        }
+        pad={false}
+      >
+        <FileList data={data} txs={inReview.slice(0, 6)} />
+      </Card>
+    </div>
+  );
+}
+
+// ---------------- Office manager / broker / TC ----------------
+function LeaderHome({ strict }: { strict: boolean }) {
+  const data = useData();
+  const actor = useActor();
+  const toFund = data.transactions.filter(
+    (t) => t.lane === "approved" && nextStage(t.stages) && nextStage(t.stages) !== "approval",
+  );
+  const blocked = data.transactions.filter(
+    (t) => t.lane === "submission_required" && (daysFrom(data.now, t.closingDate) ?? 99) <= 5,
+  );
+  const inReview = data.transactions.filter((t) => t.lane === "pending_review").length;
+  const fell = data.transactions.filter((t) => t.status === "fell_through").length;
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat
+          label="Active deals"
+          value={data.transactions.filter((t) => t.status === "active").length}
+        />
+        <Stat label="In review" value={inReview} />
+        <Stat
+          label="Funding & filing"
+          value={toFund.length}
+          tone={toFund.length ? "warn" : "default"}
+        />
+        <Stat label="Fell through (open)" value={fell} />
+      </div>
+      {strict && can(actor, "stage.funding") && (
+        <Card
+          title={
+            <span className="flex items-center gap-2">
+              Ready for {actor.role === "tc" ? "review" : "funding & filing"} <BrokerOSTag />
+            </span>
+          }
+          action={
+            <Link to="/funding" className="text-sm font-medium text-primary hover:underline">
+              Open funding →
+            </Link>
+          }
+          pad={false}
+        >
+          {toFund.length === 0 ? (
+            <EmptyState title="Nothing waiting" />
+          ) : (
+            <ul className="divide-y divide-border">
+              {toFund.map((t) => (
+                <li key={t.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                  <div className="min-w-0 flex-1">
+                    <DealLink tx={t} />
+                    <p className="text-xs text-muted-foreground">
+                      {personOf(data, t.agentId)?.name}
+                    </p>
+                  </div>
+                  <FundingChip type={t.fundingType} />
+                  <Chip tone="warn">Next: {STAGE_LABEL[nextStage(t.stages)!]}</Chip>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
+      <Card title="Closing soon, not yet submitted" pad={false}>
+        <FileList data={data} txs={blocked} />
+      </Card>
+    </div>
+  );
+}
+
+function FileList({ data, txs }: { data: AppData; txs: AppData["transactions"] }) {
+  if (txs.length === 0) return <EmptyState title="Nothing here" />;
+  return (
+    <ul className="divide-y divide-border">
+      {txs.map((t) => {
+        const d = daysFrom(data.now, t.closingDate);
+        return (
+          <li key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
+            <span
+              className={cn(
+                "w-20 text-xs font-semibold",
+                d !== null && d <= 1 ? "text-urgent" : "text-muted-foreground",
+              )}
+            >
+              {relDay(data.now, t.closingDate)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <Link
+                to="/reviews/$txId"
+                params={{ txId: t.id }}
+                className="font-medium hover:text-primary hover:underline"
+              >
+                {t.address}
+              </Link>
+              <p className="text-xs text-muted-foreground">{officeOf(data, t.officeId)?.name}</p>
+            </div>
+            <PersonChip person={personOf(data, t.agentId)} />
+            <FundingChip type={t.fundingType} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Row({
+  tone,
+  label,
+  right,
+  children,
+}: {
+  tone: "urgent" | "warn" | "brand";
+  label: string;
+  right?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <li className="flex items-start gap-3">
+      <Chip tone={tone} className="mt-0.5 w-24 justify-center">
+        {label}
+      </Chip>
+      <div className="min-w-0 flex-1 text-sm">{children}</div>
+      {right && <span className="shrink-0 text-xs text-muted-foreground">{right}</span>}
+    </li>
+  );
+}
+
+// ---------------- Brokerage modules ----------------
+function NoticesModule() {
+  const data = useData();
+  const actor = useActor();
+  const mine = data.notices
+    .filter((n) => audienceOf(data, n).some((p: Person) => p.id === actor.id))
+    .slice(0, 3);
+  return (
+    <Card
+      className="mt-4"
+      title={
+        <span className="flex items-center gap-2">
+          <Megaphone className="size-4 text-brand" /> From your brokerage
+        </span>
       }
-      aspenExtras={
-        <>
-          <MiniCalendar empty={demoEmpty} />
-          <UpcomingEventsCard
-            empty={demoEmpty}
-            mixerGoing={mixerGoing}
-            onMixerRsvp={() => setMixerGoing(true)}
-          />
-          <QuickResourcesCard />
-        </>
+      action={
+        <Link to="/notices" className="text-sm font-medium text-primary hover:underline">
+          All notices →
+        </Link>
       }
     >
-      <h1 className="sr-only">BrokerOS Home</h1>
-      <div className="mx-auto flex max-w-6xl flex-col gap-6">
-        <div className="flex items-center justify-between gap-3">
-          <GreetingRow office={office} onContextChange={handleContextChange} />
-          <button
-            type="button"
-            onClick={() => setDemoEmpty((v) => !v)}
-            className="shrink-0 self-start rounded-full border border-dashed border-border px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-secondary active:bg-secondary/80"
-          >
-            Demo: empty states {demoEmpty ? "on" : "off"}
-          </button>
-        </div>
-
-        {loading ? (
-          <div className="flex animate-pulse flex-col gap-6" aria-hidden>
-            <div className="h-[132px] rounded-2xl bg-muted" />
-            <div className="h-20 rounded-xl bg-muted" />
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <div className="h-56 rounded-xl bg-muted" />
-              <div className="h-56 rounded-xl bg-muted" />
+      <ul className="space-y-3">
+        {mine.map((n) => (
+          <li key={n.id} className="flex items-start gap-3">
+            <PersonChip person={personOf(data, n.fromId)} />
+            <div className="min-w-0 flex-1 text-sm">
+              <p className="font-medium">{n.title}</p>
+              <p className="text-xs text-muted-foreground">{n.body}</p>
             </div>
-            <div className="h-64 rounded-xl bg-muted" />
-          </div>
-        ) : (
-        <div className="flex animate-in flex-col gap-6 fade-in duration-300">
-        <BannerCarousel mixerGoing={mixerGoing} onMixerRsvp={() => setMixerGoing(true)} />
+            {n.requireAck &&
+              (n.acks[actor.id] ? (
+                <Chip tone="ok">Acknowledged</Chip>
+              ) : (
+                <Chip tone="warn">Needs acknowledgement</Chip>
+              ))}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
 
-        <TodayCard focusKey={todayFocus} onFocusHandled={clearTodayFocus} role={role} empty={demoEmpty} />
-
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <NeedsAttentionCard
-            policyAcknowledged={acknowledged.includes("policy")}
-            onPolicyAcknowledged={() => acknowledge("policy")}
-            focusId={attentionFocus}
-            onFocusHandled={clearAttentionFocus}
-            role={role}
-            empty={demoEmpty}
-          />
-          <MyBusinessCard />
-        </div>
-
-        <BrokerageCommunityCard role={role} />
-
-        <BrokerageCommunicationsCard acknowledged={acknowledged} onAcknowledge={acknowledge} />
-
-        <LocalContextSection officeId={office.id} />
-        <IndustryNewsSection />
-        </div>
-        )}
+function UpcomingCard() {
+  const data = useData();
+  const actor = useActor();
+  const { client } = useSession();
+  const myTx = new Set(visibleTransactions(data, actor, client).map((t) => t.id));
+  const now = new Date(data.now);
+  const upcoming = data.events
+    .filter((e) => new Date(e.start) >= new Date(now.toDateString()))
+    .filter((e) => (e.kind === "deal" ? e.txId && myTx.has(e.txId) : client === "brokerage"))
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .slice(0, 6);
+  return (
+    <section className="surface-card p-4">
+      <div className="mb-2 flex items-center gap-2">
+        <CalendarDays className="size-4 text-primary" />
+        <h2 className="text-sm font-semibold">Coming up</h2>
+        <Link to="/calendar" className="ml-auto text-xs font-medium text-primary hover:underline">
+          Calendar <ArrowRight className="inline size-3" />
+        </Link>
       </div>
-    </FoundationShell>
+      <ul className="space-y-2">
+        {upcoming.map((e) => (
+          <li key={e.id} className="flex items-center gap-3 text-sm">
+            <span className="w-14 shrink-0 text-xs font-semibold text-muted-foreground">
+              {shortDate(e.start)}
+            </span>
+            {e.txId ? (
+              <Link
+                to="/transactions/$txId"
+                params={{ txId: e.txId }}
+                search={{}}
+                className="min-w-0 flex-1 truncate hover:text-primary"
+              >
+                {e.title}
+              </Link>
+            ) : (
+              <span className="min-w-0 flex-1 truncate">{e.title}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 flex items-center gap-1.5 border-t border-border pt-2 text-[11px] text-muted-foreground">
+        <Sparkles className="size-3" /> Aspen summaries are out of scope for this POC.
+      </p>
+    </section>
   );
 }

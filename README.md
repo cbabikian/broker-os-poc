@@ -1,3 +1,15 @@
+# Broker OS POC
+
+First-pass rapid prototype of Broker OS inside the Foundation OS shell (Helix 3 nav).
+Run `npm install` then `npm run dev`. Use the **Demo** button in the top bar to switch
+persona (Jordan agent, Priya compliance, Marcus office manager, Melissa broker), turn the
+Broker OS license on/off, toggle block/warn, AI review and Back Office, jump to scenario
+deals, and reset demo data. See AGENTS.md for the architecture.
+
+---
+
+Original prototype brief (Melissa, BrokerOS Home) follows for reference.
+
 # Dan Copy - Broker OS 
 
 We're building a prototype of "BrokerOS Home," the personalized landing dashboard inside a real estate brokerage platform called Foundation. Foundation is the existing, persistent application shell — its navigation, branding, and top-level chrome already exist as a product and are not up for redesign here. BrokerOS Home is a new experience that lives inside that shell: a personalized daily command center that helps an agent, broker, or administrator quickly answer "what needs my attention today, what's happening at my brokerage, and where do I need to go next." It combines urgent operational items (transactions, tasks, compliance), a brokerage social/community feed, events and training, local market context, and brokerage-controlled announcements — all summarized here and deep-linked into fuller Foundation modules rather than rebuilt from scratch. A separate AI layer called Aspen sits alongside this experience to help summarize and explain what's on the page, but it never replaces the dashboard itself. This prototype uses realistic but entirely fictional data: the user is Melissa Davis, a Senior Agent at a fictional brokerage called Summit Realty Group, working out of their Austin Central Office. We'll build this in a sequence of prompts, each adding one layer on top of the last — starting with the foundational shell below, which every later prompt must preserve exactly.

@@ -11,24 +11,16 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CalendarRouteImport } from './routes/calendar'
+import { Route as ChecklistsRouteImport } from './routes/checklists'
+import { Route as FundingRouteImport } from './routes/funding'
+import { Route as NoticesRouteImport } from './routes/notices'
+import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as TasksRouteImport } from './routes/tasks'
-import { Route as CalendarEventsRouteImport } from './routes/calendar_.events_'
-import { Route as CalendarManageRouteImport } from './routes/calendar_.manage'
-import { Route as CalendarResourcesRouteImport } from './routes/calendar_.resources'
+import { Route as TransactionsRouteImport } from './routes/transactions'
 import { Route as PSplatRouteImport } from './routes/p.$'
-import { Route as TasksTaskIdRouteImport } from './routes/tasks_.$taskId'
-import { Route as TasksDepartmentRouteImport } from './routes/tasks_.department'
-import { Route as TasksNewRouteImport } from './routes/tasks_.new'
-import { Route as TasksNewPollRouteImport } from './routes/tasks_.new-poll'
-import { Route as TasksSentRouteImport } from './routes/tasks_.sent'
-import { Route as TasksTransactRouteImport } from './routes/tasks_.transact'
-import { Route as CalendarEventsEventIdRouteImport } from './routes/calendar_.events.$eventId'
-import { Route as CalendarEventsNewRouteImport } from './routes/calendar_.events.new'
-import { Route as CalendarResourcesResourceIdRouteImport } from './routes/calendar_.resources_.$resourceId'
-import { Route as CalendarResourcesManageRouteImport } from './routes/calendar_.resources_.manage'
-import { Route as CalendarResourcesNewRouteImport } from './routes/calendar_.resources_.new'
-import { Route as CalendarEventsEventIdEditRouteImport } from './routes/calendar_.events.$eventId_.edit'
-import { Route as CalendarResourcesResourceIdEditRouteImport } from './routes/calendar_.resources_.$resourceId_.edit'
+import { Route as ReviewsTxIdRouteImport } from './routes/reviews_.$txId'
+import { Route as TransactionsTxIdRouteImport } from './routes/transactions_.$txId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,24 +32,39 @@ const CalendarRoute = CalendarRouteImport.update({
   path: '/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChecklistsRoute = ChecklistsRouteImport.update({
+  id: '/checklists',
+  path: '/checklists',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FundingRoute = FundingRouteImport.update({
+  id: '/funding',
+  path: '/funding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NoticesRoute = NoticesRouteImport.update({
+  id: '/notices',
+  path: '/notices',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportsRoute = ReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReviewsRoute = ReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TasksRoute = TasksRouteImport.update({
   id: '/tasks',
   path: '/tasks',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CalendarEventsRoute = CalendarEventsRouteImport.update({
-  id: '/calendar_/events_',
-  path: '/calendar/events',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CalendarManageRoute = CalendarManageRouteImport.update({
-  id: '/calendar_/manage',
-  path: '/calendar/manage',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CalendarResourcesRoute = CalendarResourcesRouteImport.update({
-  id: '/calendar_/resources',
-  path: '/calendar/resources',
+const TransactionsRoute = TransactionsRouteImport.update({
+  id: '/transactions',
+  path: '/transactions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PSplatRoute = PSplatRouteImport.update({
@@ -65,232 +72,118 @@ const PSplatRoute = PSplatRouteImport.update({
   path: '/p/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TasksTaskIdRoute = TasksTaskIdRouteImport.update({
-  id: '/tasks_/$taskId',
-  path: '/tasks/$taskId',
+const ReviewsTxIdRoute = ReviewsTxIdRouteImport.update({
+  id: '/reviews_/$txId',
+  path: '/reviews/$txId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TasksDepartmentRoute = TasksDepartmentRouteImport.update({
-  id: '/tasks_/department',
-  path: '/tasks/department',
+const TransactionsTxIdRoute = TransactionsTxIdRouteImport.update({
+  id: '/transactions_/$txId',
+  path: '/transactions/$txId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TasksNewRoute = TasksNewRouteImport.update({
-  id: '/tasks_/new',
-  path: '/tasks/new',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TasksNewPollRoute = TasksNewPollRouteImport.update({
-  id: '/tasks_/new-poll',
-  path: '/tasks/new-poll',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TasksSentRoute = TasksSentRouteImport.update({
-  id: '/tasks_/sent',
-  path: '/tasks/sent',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TasksTransactRoute = TasksTransactRouteImport.update({
-  id: '/tasks_/transact',
-  path: '/tasks/transact',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CalendarEventsEventIdRoute = CalendarEventsEventIdRouteImport.update({
-  id: '/calendar_/events/$eventId',
-  path: '/calendar/events/$eventId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CalendarEventsNewRoute = CalendarEventsNewRouteImport.update({
-  id: '/calendar_/events/new',
-  path: '/calendar/events/new',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CalendarResourcesResourceIdRoute =
-  CalendarResourcesResourceIdRouteImport.update({
-    id: '/calendar_/resources_/$resourceId',
-    path: '/calendar/resources/$resourceId',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const CalendarResourcesManageRoute = CalendarResourcesManageRouteImport.update({
-  id: '/calendar_/resources_/manage',
-  path: '/calendar/resources/manage',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CalendarResourcesNewRoute = CalendarResourcesNewRouteImport.update({
-  id: '/calendar_/resources_/new',
-  path: '/calendar/resources/new',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CalendarEventsEventIdEditRoute =
-  CalendarEventsEventIdEditRouteImport.update({
-    id: '/calendar_/events/$eventId_/edit',
-    path: '/calendar/events/$eventId/edit',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const CalendarResourcesResourceIdEditRoute =
-  CalendarResourcesResourceIdEditRouteImport.update({
-    id: '/calendar_/resources_/$resourceId_/edit',
-    path: '/calendar/resources/$resourceId/edit',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
+  '/checklists': typeof ChecklistsRoute
+  '/funding': typeof FundingRoute
+  '/notices': typeof NoticesRoute
+  '/reports': typeof ReportsRoute
+  '/reviews': typeof ReviewsRoute
   '/tasks': typeof TasksRoute
-  '/calendar/events': typeof CalendarEventsRoute
-  '/calendar/manage': typeof CalendarManageRoute
-  '/calendar/resources': typeof CalendarResourcesRoute
+  '/transactions': typeof TransactionsRoute
   '/p/$': typeof PSplatRoute
-  '/tasks/$taskId': typeof TasksTaskIdRoute
-  '/tasks/department': typeof TasksDepartmentRoute
-  '/tasks/new': typeof TasksNewRoute
-  '/tasks/new-poll': typeof TasksNewPollRoute
-  '/tasks/sent': typeof TasksSentRoute
-  '/tasks/transact': typeof TasksTransactRoute
-  '/calendar/events/$eventId': typeof CalendarEventsEventIdRoute
-  '/calendar/events/new': typeof CalendarEventsNewRoute
-  '/calendar/resources/$resourceId': typeof CalendarResourcesResourceIdRoute
-  '/calendar/resources/manage': typeof CalendarResourcesManageRoute
-  '/calendar/resources/new': typeof CalendarResourcesNewRoute
-  '/calendar/events/$eventId/edit': typeof CalendarEventsEventIdEditRoute
-  '/calendar/resources/$resourceId/edit': typeof CalendarResourcesResourceIdEditRoute
+  '/reviews/$txId': typeof ReviewsTxIdRoute
+  '/transactions/$txId': typeof TransactionsTxIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
+  '/checklists': typeof ChecklistsRoute
+  '/funding': typeof FundingRoute
+  '/notices': typeof NoticesRoute
+  '/reports': typeof ReportsRoute
+  '/reviews': typeof ReviewsRoute
   '/tasks': typeof TasksRoute
-  '/calendar/events': typeof CalendarEventsRoute
-  '/calendar/manage': typeof CalendarManageRoute
-  '/calendar/resources': typeof CalendarResourcesRoute
+  '/transactions': typeof TransactionsRoute
   '/p/$': typeof PSplatRoute
-  '/tasks/$taskId': typeof TasksTaskIdRoute
-  '/tasks/department': typeof TasksDepartmentRoute
-  '/tasks/new': typeof TasksNewRoute
-  '/tasks/new-poll': typeof TasksNewPollRoute
-  '/tasks/sent': typeof TasksSentRoute
-  '/tasks/transact': typeof TasksTransactRoute
-  '/calendar/events/$eventId': typeof CalendarEventsEventIdRoute
-  '/calendar/events/new': typeof CalendarEventsNewRoute
-  '/calendar/resources/$resourceId': typeof CalendarResourcesResourceIdRoute
-  '/calendar/resources/manage': typeof CalendarResourcesManageRoute
-  '/calendar/resources/new': typeof CalendarResourcesNewRoute
-  '/calendar/events/$eventId/edit': typeof CalendarEventsEventIdEditRoute
-  '/calendar/resources/$resourceId/edit': typeof CalendarResourcesResourceIdEditRoute
+  '/reviews/$txId': typeof ReviewsTxIdRoute
+  '/transactions/$txId': typeof TransactionsTxIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
+  '/checklists': typeof ChecklistsRoute
+  '/funding': typeof FundingRoute
+  '/notices': typeof NoticesRoute
+  '/reports': typeof ReportsRoute
+  '/reviews': typeof ReviewsRoute
   '/tasks': typeof TasksRoute
-  '/calendar_/events_': typeof CalendarEventsRoute
-  '/calendar_/manage': typeof CalendarManageRoute
-  '/calendar_/resources': typeof CalendarResourcesRoute
+  '/transactions': typeof TransactionsRoute
   '/p/$': typeof PSplatRoute
-  '/tasks_/$taskId': typeof TasksTaskIdRoute
-  '/tasks_/department': typeof TasksDepartmentRoute
-  '/tasks_/new': typeof TasksNewRoute
-  '/tasks_/new-poll': typeof TasksNewPollRoute
-  '/tasks_/sent': typeof TasksSentRoute
-  '/tasks_/transact': typeof TasksTransactRoute
-  '/calendar_/events/$eventId': typeof CalendarEventsEventIdRoute
-  '/calendar_/events/new': typeof CalendarEventsNewRoute
-  '/calendar_/resources_/$resourceId': typeof CalendarResourcesResourceIdRoute
-  '/calendar_/resources_/manage': typeof CalendarResourcesManageRoute
-  '/calendar_/resources_/new': typeof CalendarResourcesNewRoute
-  '/calendar_/events/$eventId_/edit': typeof CalendarEventsEventIdEditRoute
-  '/calendar_/resources_/$resourceId_/edit': typeof CalendarResourcesResourceIdEditRoute
+  '/reviews_/$txId': typeof ReviewsTxIdRoute
+  '/transactions_/$txId': typeof TransactionsTxIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/calendar'
+    | '/checklists'
+    | '/funding'
+    | '/notices'
+    | '/reports'
+    | '/reviews'
     | '/tasks'
-    | '/calendar/events'
-    | '/calendar/manage'
-    | '/calendar/resources'
+    | '/transactions'
     | '/p/$'
-    | '/tasks/$taskId'
-    | '/tasks/department'
-    | '/tasks/new'
-    | '/tasks/new-poll'
-    | '/tasks/sent'
-    | '/tasks/transact'
-    | '/calendar/events/$eventId'
-    | '/calendar/events/new'
-    | '/calendar/resources/$resourceId'
-    | '/calendar/resources/manage'
-    | '/calendar/resources/new'
-    | '/calendar/events/$eventId/edit'
-    | '/calendar/resources/$resourceId/edit'
+    | '/reviews/$txId'
+    | '/transactions/$txId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/calendar'
+    | '/checklists'
+    | '/funding'
+    | '/notices'
+    | '/reports'
+    | '/reviews'
     | '/tasks'
-    | '/calendar/events'
-    | '/calendar/manage'
-    | '/calendar/resources'
+    | '/transactions'
     | '/p/$'
-    | '/tasks/$taskId'
-    | '/tasks/department'
-    | '/tasks/new'
-    | '/tasks/new-poll'
-    | '/tasks/sent'
-    | '/tasks/transact'
-    | '/calendar/events/$eventId'
-    | '/calendar/events/new'
-    | '/calendar/resources/$resourceId'
-    | '/calendar/resources/manage'
-    | '/calendar/resources/new'
-    | '/calendar/events/$eventId/edit'
-    | '/calendar/resources/$resourceId/edit'
+    | '/reviews/$txId'
+    | '/transactions/$txId'
   id:
     | '__root__'
     | '/'
     | '/calendar'
+    | '/checklists'
+    | '/funding'
+    | '/notices'
+    | '/reports'
+    | '/reviews'
     | '/tasks'
-    | '/calendar_/events_'
-    | '/calendar_/manage'
-    | '/calendar_/resources'
+    | '/transactions'
     | '/p/$'
-    | '/tasks_/$taskId'
-    | '/tasks_/department'
-    | '/tasks_/new'
-    | '/tasks_/new-poll'
-    | '/tasks_/sent'
-    | '/tasks_/transact'
-    | '/calendar_/events/$eventId'
-    | '/calendar_/events/new'
-    | '/calendar_/resources_/$resourceId'
-    | '/calendar_/resources_/manage'
-    | '/calendar_/resources_/new'
-    | '/calendar_/events/$eventId_/edit'
-    | '/calendar_/resources_/$resourceId_/edit'
+    | '/reviews_/$txId'
+    | '/transactions_/$txId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CalendarRoute: typeof CalendarRoute
+  ChecklistsRoute: typeof ChecklistsRoute
+  FundingRoute: typeof FundingRoute
+  NoticesRoute: typeof NoticesRoute
+  ReportsRoute: typeof ReportsRoute
+  ReviewsRoute: typeof ReviewsRoute
   TasksRoute: typeof TasksRoute
-  CalendarEventsRoute: typeof CalendarEventsRoute
-  CalendarManageRoute: typeof CalendarManageRoute
-  CalendarResourcesRoute: typeof CalendarResourcesRoute
+  TransactionsRoute: typeof TransactionsRoute
   PSplatRoute: typeof PSplatRoute
-  TasksTaskIdRoute: typeof TasksTaskIdRoute
-  TasksDepartmentRoute: typeof TasksDepartmentRoute
-  TasksNewRoute: typeof TasksNewRoute
-  TasksNewPollRoute: typeof TasksNewPollRoute
-  TasksSentRoute: typeof TasksSentRoute
-  TasksTransactRoute: typeof TasksTransactRoute
-  CalendarEventsEventIdRoute: typeof CalendarEventsEventIdRoute
-  CalendarEventsNewRoute: typeof CalendarEventsNewRoute
-  CalendarResourcesResourceIdRoute: typeof CalendarResourcesResourceIdRoute
-  CalendarResourcesManageRoute: typeof CalendarResourcesManageRoute
-  CalendarResourcesNewRoute: typeof CalendarResourcesNewRoute
-  CalendarEventsEventIdEditRoute: typeof CalendarEventsEventIdEditRoute
-  CalendarResourcesResourceIdEditRoute: typeof CalendarResourcesResourceIdEditRoute
+  ReviewsTxIdRoute: typeof ReviewsTxIdRoute
+  TransactionsTxIdRoute: typeof TransactionsTxIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -309,6 +202,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/checklists': {
+      id: '/checklists'
+      path: '/checklists'
+      fullPath: '/checklists'
+      preLoaderRoute: typeof ChecklistsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/funding': {
+      id: '/funding'
+      path: '/funding'
+      fullPath: '/funding'
+      preLoaderRoute: typeof FundingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notices': {
+      id: '/notices'
+      path: '/notices'
+      fullPath: '/notices'
+      preLoaderRoute: typeof NoticesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reports': {
+      id: '/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof ReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reviews': {
+      id: '/reviews'
+      path: '/reviews'
+      fullPath: '/reviews'
+      preLoaderRoute: typeof ReviewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tasks': {
       id: '/tasks'
       path: '/tasks'
@@ -316,25 +244,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TasksRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/calendar_/events_': {
-      id: '/calendar_/events_'
-      path: '/calendar/events'
-      fullPath: '/calendar/events'
-      preLoaderRoute: typeof CalendarEventsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/calendar_/manage': {
-      id: '/calendar_/manage'
-      path: '/calendar/manage'
-      fullPath: '/calendar/manage'
-      preLoaderRoute: typeof CalendarManageRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/calendar_/resources': {
-      id: '/calendar_/resources'
-      path: '/calendar/resources'
-      fullPath: '/calendar/resources'
-      preLoaderRoute: typeof CalendarResourcesRouteImport
+    '/transactions': {
+      id: '/transactions'
+      path: '/transactions'
+      fullPath: '/transactions'
+      preLoaderRoute: typeof TransactionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/p/$': {
@@ -344,95 +258,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/tasks_/$taskId': {
-      id: '/tasks_/$taskId'
-      path: '/tasks/$taskId'
-      fullPath: '/tasks/$taskId'
-      preLoaderRoute: typeof TasksTaskIdRouteImport
+    '/reviews_/$txId': {
+      id: '/reviews_/$txId'
+      path: '/reviews/$txId'
+      fullPath: '/reviews/$txId'
+      preLoaderRoute: typeof ReviewsTxIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/tasks_/department': {
-      id: '/tasks_/department'
-      path: '/tasks/department'
-      fullPath: '/tasks/department'
-      preLoaderRoute: typeof TasksDepartmentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/tasks_/new': {
-      id: '/tasks_/new'
-      path: '/tasks/new'
-      fullPath: '/tasks/new'
-      preLoaderRoute: typeof TasksNewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/tasks_/new-poll': {
-      id: '/tasks_/new-poll'
-      path: '/tasks/new-poll'
-      fullPath: '/tasks/new-poll'
-      preLoaderRoute: typeof TasksNewPollRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/tasks_/sent': {
-      id: '/tasks_/sent'
-      path: '/tasks/sent'
-      fullPath: '/tasks/sent'
-      preLoaderRoute: typeof TasksSentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/tasks_/transact': {
-      id: '/tasks_/transact'
-      path: '/tasks/transact'
-      fullPath: '/tasks/transact'
-      preLoaderRoute: typeof TasksTransactRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/calendar_/events/$eventId': {
-      id: '/calendar_/events/$eventId'
-      path: '/calendar/events/$eventId'
-      fullPath: '/calendar/events/$eventId'
-      preLoaderRoute: typeof CalendarEventsEventIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/calendar_/events/new': {
-      id: '/calendar_/events/new'
-      path: '/calendar/events/new'
-      fullPath: '/calendar/events/new'
-      preLoaderRoute: typeof CalendarEventsNewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/calendar_/resources_/$resourceId': {
-      id: '/calendar_/resources_/$resourceId'
-      path: '/calendar/resources/$resourceId'
-      fullPath: '/calendar/resources/$resourceId'
-      preLoaderRoute: typeof CalendarResourcesResourceIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/calendar_/resources_/manage': {
-      id: '/calendar_/resources_/manage'
-      path: '/calendar/resources/manage'
-      fullPath: '/calendar/resources/manage'
-      preLoaderRoute: typeof CalendarResourcesManageRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/calendar_/resources_/new': {
-      id: '/calendar_/resources_/new'
-      path: '/calendar/resources/new'
-      fullPath: '/calendar/resources/new'
-      preLoaderRoute: typeof CalendarResourcesNewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/calendar_/events/$eventId_/edit': {
-      id: '/calendar_/events/$eventId_/edit'
-      path: '/calendar/events/$eventId/edit'
-      fullPath: '/calendar/events/$eventId/edit'
-      preLoaderRoute: typeof CalendarEventsEventIdEditRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/calendar_/resources_/$resourceId_/edit': {
-      id: '/calendar_/resources_/$resourceId_/edit'
-      path: '/calendar/resources/$resourceId/edit'
-      fullPath: '/calendar/resources/$resourceId/edit'
-      preLoaderRoute: typeof CalendarResourcesResourceIdEditRouteImport
+    '/transactions_/$txId': {
+      id: '/transactions_/$txId'
+      path: '/transactions/$txId'
+      fullPath: '/transactions/$txId'
+      preLoaderRoute: typeof TransactionsTxIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -441,24 +278,16 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CalendarRoute: CalendarRoute,
+  ChecklistsRoute: ChecklistsRoute,
+  FundingRoute: FundingRoute,
+  NoticesRoute: NoticesRoute,
+  ReportsRoute: ReportsRoute,
+  ReviewsRoute: ReviewsRoute,
   TasksRoute: TasksRoute,
-  CalendarEventsRoute: CalendarEventsRoute,
-  CalendarManageRoute: CalendarManageRoute,
-  CalendarResourcesRoute: CalendarResourcesRoute,
+  TransactionsRoute: TransactionsRoute,
   PSplatRoute: PSplatRoute,
-  TasksTaskIdRoute: TasksTaskIdRoute,
-  TasksDepartmentRoute: TasksDepartmentRoute,
-  TasksNewRoute: TasksNewRoute,
-  TasksNewPollRoute: TasksNewPollRoute,
-  TasksSentRoute: TasksSentRoute,
-  TasksTransactRoute: TasksTransactRoute,
-  CalendarEventsEventIdRoute: CalendarEventsEventIdRoute,
-  CalendarEventsNewRoute: CalendarEventsNewRoute,
-  CalendarResourcesResourceIdRoute: CalendarResourcesResourceIdRoute,
-  CalendarResourcesManageRoute: CalendarResourcesManageRoute,
-  CalendarResourcesNewRoute: CalendarResourcesNewRoute,
-  CalendarEventsEventIdEditRoute: CalendarEventsEventIdEditRoute,
-  CalendarResourcesResourceIdEditRoute: CalendarResourcesResourceIdEditRoute,
+  ReviewsTxIdRoute: ReviewsTxIdRoute,
+  TransactionsTxIdRoute: TransactionsTxIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

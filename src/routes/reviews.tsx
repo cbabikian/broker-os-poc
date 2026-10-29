@@ -1,0 +1,291 @@
+import { useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ClipboardCheck, Sparkles } from "lucide-react";
+import { FoundationShell } from "@/components/foundation/FoundationShell";
+import {
+  BrokerOSTag,
+  Card,
+  Chip,
+  EmptyState,
+  FundingChip,
+  PageHeader,
+  PersonChip,
+  Segmented,
+  Select,
+  Stat,
+  StageTrack,
+} from "@/components/kit";
+import { nextStage } from "@/domain/actions";
+import { daysFrom, LANE_LABEL, officeOf, personOf, relDay, txKind } from "@/domain/format";
+import { brokerOSOn, can } from "@/domain/permissions";
+import { computeRequirements, requirementSummary } from "@/domain/requirements";
+import { useActor, useData, useSession } from "@/domain/store";
+import { actionableFor } from "@/domain/queue";
+import type { ReviewLane } from "@/domain/types";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/reviews")({
+  head: () => ({ meta: [{ title: "Reviews | Transact" }] }),
+  component: ReviewsPage,
+});
+
+type LaneFilter = Exclude<ReviewLane, "none">;
+
+function ReviewsPage() {
+  const data = useData();
+  const actor = useActor();
+  const { client } = useSession();
+  const strict = brokerOSOn(data, client);
+  const [lane, setLane] = useState<LaneFilter>("pending_review");
+  const [mine, setMine] = useState(true);
+  const [office, setOffice] = useState("all");
+  const [funding, setFunding] = useState<"all" | "table" | "standard">("all");
+
+  const all = data.transactions.filter((t) => t.lane !== "none");
+  const counts = Object.fromEntries(
+    (["pending_review", "needs_correction", "submission_required", "approved"] as LaneFilter[]).map(
+      (l) => [
+        l,
+        all.filter((t) => t.lane === l && (l !== "approved" || nextStage(t.stages))).length,
+      ],
+    ),
+  ) as Record<LaneFilter, number>;
+
+  const rows = useMemo(
+    () =>
+      all
+        .filter((t) => t.lane === lane)
+        .filter((t) => lane !== "approved" || nextStage(t.stages))
+        .filter((t) => office === "all" || t.officeId === office)
+        .filter((t) => funding === "all" || t.fundingType === funding)
+        .filter(
+          (t) =>
+            !strict ||
+            !mine ||
+            lane === "needs_correction" ||
+            lane === "submission_required" ||
+            actionableFor(t, actor),
+        )
+        .sort((a, b) => (a.closingDate ?? "9").localeCompare(b.closingDate ?? "9")),
+    [all, lane, office, funding, mine, actor, data, strict],
+  );
+
+  if (!can(actor, "queue.view") || client !== "brokerage")
+    return (
+      <FoundationShell>
+        <PageHeader eyebrow="Transact" icon={ClipboardCheck} title="Reviews" />
+        <Card>
+          <EmptyState
+            title="Reviews are for brokerage staff"
+            body="Switch persona to Priya (Compliance) or Marcus (Office Manager) in the Demo panel."
+          />
+        </Card>
+      </FoundationShell>
+    );
+
+  const inReview = all.filter((t) => t.lane === "pending_review");
+  const urgentTable = inReview.filter(
+    (t) => t.fundingType === "table" && (daysFrom(data.now, t.closingDate) ?? 99) <= 2,
+  ).length;
+  const exemptions = inReview.reduce(
+    (n, t) => n + t.exemptions.filter((e) => e.state === "requested").length,
+    0,
+  );
+  const oldest = inReview.reduce(
+    (m, t) => Math.max(m, -(daysFrom(data.now, t.submittedAt) ?? 0)),
+    0,
+  );
+
+  return (
+    <FoundationShell wide>
+      <PageHeader
+        eyebrow="Transact"
+        icon={ClipboardCheck}
+        title="Reviews"
+        subtitle={
+          strict
+            ? "Every office's files in one queue, ordered by closing date."
+            : "Files sent for review in this office."
+        }
+        actions={strict ? <BrokerOSTag /> : <Chip>Light Transact review</Chip>}
+      />
+
+      {strict && (
+        <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat label="In review" value={inReview.length} />
+          <Stat
+            label="Table-funded, closing ≤ 2 days"
+            value={urgentTable}
+            tone={urgentTable ? "urgent" : "default"}
+          />
+          <Stat
+            label="Exemptions waiting"
+            value={exemptions}
+            tone={exemptions ? "warn" : "default"}
+          />
+          <Stat label="Oldest submission" value={`${oldest}d`} hint="days in the queue" />
+        </div>
+      )}
+
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Segmented
+          value={lane}
+          onChange={setLane}
+          options={(strict
+            ? ([
+                "pending_review",
+                "needs_correction",
+                "submission_required",
+                "approved",
+              ] as LaneFilter[])
+            : (["pending_review", "needs_correction"] as LaneFilter[])
+          ).map((l) => ({
+            value: l,
+            label: l === "approved" ? "Funding & filing" : LANE_LABEL[l],
+            count: counts[l],
+          }))}
+        />
+        {strict && (
+          <>
+            <label className="ml-2 flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={mine}
+                onChange={(e) => setMine(e.target.checked)}
+                className="size-4 accent-[var(--primary)]"
+              />
+              Actionable for me
+            </label>
+            <Select
+              label="Office"
+              value={office}
+              onChange={setOffice}
+              options={[
+                { value: "all", label: "All offices" },
+                ...data.offices.map((o) => ({ value: o.id, label: o.name })),
+              ]}
+            />
+            <Select
+              label="Funding"
+              value={funding}
+              onChange={setFunding}
+              options={[
+                { value: "all", label: "Any funding" },
+                { value: "table", label: "Table funded" },
+                { value: "standard", label: "Standard" },
+              ]}
+            />
+          </>
+        )}
+        <span className="ml-auto text-sm text-muted-foreground">{rows.length} files</span>
+      </div>
+
+      <Card pad={false}>
+        {rows.length === 0 ? (
+          <EmptyState
+            title="Queue clear"
+            body={
+              mine
+                ? "Nothing waiting on you in this lane. Untick “Actionable for me” to see everything."
+                : "Nothing in this lane."
+            }
+          />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-2.5">Closing</th>
+                  <th className="px-4 py-2.5">File</th>
+                  <th className="px-4 py-2.5">Agent</th>
+                  <th className="px-4 py-2.5">To review</th>
+                  {strict && <th className="px-4 py-2.5">Flags</th>}
+                  {strict && <th className="px-4 py-2.5">Stages</th>}
+                  <th className="px-4 py-2.5">Submitted</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {rows.map((t) => {
+                  const reqs = computeRequirements(t, data, strict);
+                  const s = requirementSummary(reqs);
+                  const d = daysFrom(data.now, t.closingDate);
+                  const ai = data.documents
+                    .filter((x) => x.txId === t.id && x.review === "on_file")
+                    .reduce(
+                      (n, x) => n + (x.ai?.findings.filter((f) => !f.resolution).length ?? 0),
+                      0,
+                    );
+                  const ex = t.exemptions.filter((e) => e.state === "requested").length;
+                  return (
+                    <tr key={t.id} className="hover:bg-secondary/40">
+                      <td className="px-4 py-2.5">
+                        <span
+                          className={cn(
+                            "font-semibold",
+                            d !== null && d <= 1
+                              ? "text-urgent"
+                              : d !== null && d <= 3
+                                ? "text-warn"
+                                : "",
+                          )}
+                        >
+                          {relDay(data.now, t.closingDate)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <Link
+                          to="/reviews/$txId"
+                          params={{ txId: t.id }}
+                          className="font-medium hover:text-primary hover:underline"
+                        >
+                          {t.address}
+                        </Link>
+                        <p className="text-xs text-muted-foreground">
+                          {txKind(t)} · {officeOf(data, t.officeId)?.code}
+                        </p>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <PersonChip person={personOf(data, t.agentId)} />
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {s.toReview > 0 ? (
+                          <Chip tone="info">{s.toReview} items</Chip>
+                        ) : s.requiredNow > 0 ? (
+                          <Chip tone="urgent">{s.requiredNow} missing</Chip>
+                        ) : (
+                          <Chip tone="ok">None</Chip>
+                        )}
+                      </td>
+                      {strict && (
+                        <td className="px-4 py-2.5">
+                          <div className="flex flex-wrap gap-1">
+                            <FundingChip type={t.fundingType} />
+                            {ex > 0 && <Chip tone="warn">{ex} exemption</Chip>}
+                            {ai > 0 && data.licenses.aiReview && (
+                              <Chip tone="brand">
+                                <Sparkles className="size-3" /> {ai}
+                              </Chip>
+                            )}
+                            {t.status === "fell_through" && <Chip tone="urgent">Fell through</Chip>}
+                          </div>
+                        </td>
+                      )}
+                      {strict && (
+                        <td className="px-4 py-2.5">
+                          <StageTrack stages={t.stages} compact />
+                        </td>
+                      )}
+                      <td className="px-4 py-2.5 text-muted-foreground">
+                        {t.submittedAt ? relDay(data.now, t.submittedAt) : "—"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </FoundationShell>
+  );
+}

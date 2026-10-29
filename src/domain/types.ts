@@ -1,0 +1,222 @@
+/**
+ * Broker OS POC domain model. One brokerage, one transaction model, one rules model.
+ * Product boundary (see brief): Platform owns identity/hierarchy, Transact owns the
+ * transaction file + rules module, Broker OS owns the cross-deal operating layer,
+ * Back Office owns money (mocked here as read-only funding data).
+ */
+
+// ---------- Platform: identity, hierarchy, roles ----------
+export type RoleId = "agent" | "tc" | "reviewer" | "office_manager" | "broker";
+
+export interface Office {
+  id: string;
+  name: string;
+  city: string;
+  code: string;
+}
+
+export interface Person {
+  id: string;
+  name: string;
+  initials: string;
+  role: RoleId;
+  title: string;
+  officeId: string;
+  email: string;
+  /** Agent commission plan, read from Back Office (mock). */
+  plan?: string;
+}
+
+export type ClientContext = "brokerage" | "personal";
+
+export interface Licenses {
+  brokerOS: boolean;
+  aiReview: boolean;
+}
+
+export interface BrokerageSettings {
+  /** Strict module: block submission until required items are on file, or warn. */
+  submitMode: "block" | "warn";
+  /** Brokerage has Lone Wolf Back Office; otherwise funding syncs to QuickBooks. */
+  backOffice: boolean;
+}
+
+// ---------- Transact: transactions, documents, rules ----------
+export type TxType = "sale" | "lease";
+export type Side = "buyer" | "seller" | "tenant" | "landlord";
+/** Workspace-style phases. Closing happens at the end of pre_closing. */
+export type Phase = "start" | "contract" | "pre_closing" | "post_closing";
+export type DealStatus = "active" | "fell_through" | "closed";
+export type FundingType = "standard" | "table";
+
+/** Conditions that switch a conditional rule on (Workspace "if-then" guardrails). */
+export type ConditionKey =
+  | "financed"
+  | "shortSale"
+  | "sellerFinanced"
+  | "hoa"
+  | "pre1978"
+  | "floodZone"
+  | "closingExtended"
+  | "coopBroker"
+  | "waterDistrict"
+  | "fellThrough";
+
+export interface RuleItem {
+  id: string;
+  title: string;
+  txType: TxType;
+  side: Side;
+  /** "termination" items only apply once a deal falls through. */
+  phase: Phase | "termination";
+  level: "required" | "recommended";
+  docType: string;
+  exemptible: boolean;
+  when?: ConditionKey;
+  /** "state" = locked Texas default; "brokerage" = brokerage addition. */
+  source: "state" | "brokerage";
+  adoption?: number;
+}
+
+export type DocReviewState = "on_file" | "approved" | "denied";
+
+export interface DocFile {
+  id: string;
+  txId: string;
+  ruleId: string | null;
+  name: string;
+  uploadedBy: string;
+  uploadedAt: string;
+  pages: number;
+  review: DocReviewState;
+  reviewNote?: string;
+  reviewedBy?: string;
+  /** AI review (separate charged add-on). */
+  ai?: { status: "reviewed" | "in_progress" | "unsupported"; findings: AIFinding[] };
+}
+
+export interface AIFinding {
+  id: string;
+  page: number;
+  title: string;
+  detail: string;
+  /** Highlight box as % of the page. */
+  box: { x: number; y: number; w: number; h: number };
+  resolution?: "commented" | "ignored";
+}
+
+export type ExemptionState = "requested" | "granted" | "denied";
+export interface Exemption {
+  ruleId: string;
+  state: ExemptionState;
+  reason: string;
+  requestedBy: string;
+  decidedBy?: string;
+}
+
+export type ReviewLane =
+  "submission_required" | "pending_review" | "needs_correction" | "approved" | "none";
+export type StageId = "approval" | "confirmation" | "funding" | "filing";
+export interface StageState {
+  id: StageId;
+  done: boolean;
+  by?: string;
+  at?: string;
+}
+
+export interface Party {
+  role: "Buyer" | "Seller" | "Tenant" | "Landlord" | "Co-op Agent" | "Title" | "Lender";
+  name: string;
+  company?: string;
+}
+
+export interface HistoryEntry {
+  at: string;
+  by: string;
+  text: string;
+}
+
+export interface Transaction {
+  id: string;
+  ref: string;
+  address: string;
+  city: string;
+  type: TxType;
+  side: Side;
+  officeId: string;
+  agentId: string;
+  phase: Phase;
+  status: DealStatus;
+  price: number;
+  commissionPct: number;
+  listDate: string;
+  contractDate?: string;
+  closingDate?: string;
+  conditions: Partial<Record<ConditionKey, boolean>>;
+  fundingType?: FundingType;
+  parties: Party[];
+  lane: ReviewLane;
+  submittedAt?: string;
+  /** Locked once submitted for review (Workspace behaviour). */
+  locked: boolean;
+  stages: StageState[];
+  exemptions: Exemption[];
+  history: HistoryEntry[];
+  /** Seeded demo story this deal tells, if any. */
+  scenario?: string;
+}
+
+// ---------- Foundation: tasks, calendar, notices ----------
+export type TaskSource = "personal" | "department" | "review" | "phase" | "notice";
+export interface Task {
+  id: string;
+  title: string;
+  detail?: string;
+  source: TaskSource;
+  assigneeId: string;
+  fromId: string;
+  txId?: string;
+  ruleId?: string;
+  due?: string;
+  done: boolean;
+  createdAt: string;
+  response?: string;
+}
+
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  start: string;
+  end?: string;
+  kind: "office" | "training" | "deal";
+  officeId?: string;
+  txId?: string;
+  location?: string;
+}
+
+export interface Notice {
+  id: string;
+  title: string;
+  body: string;
+  fromId: string;
+  sentAt: string;
+  audience: { officeIds: string[] | "all"; roles: RoleId[] | "all" };
+  requireAck: boolean;
+  acks: Record<string, string>;
+}
+
+export interface AppData {
+  version: number;
+  now: string;
+  offices: Office[];
+  people: Person[];
+  transactions: Transaction[];
+  documents: DocFile[];
+  brokerageRules: RuleItem[];
+  tasks: Task[];
+  events: CalendarEvent[];
+  notices: Notice[];
+  settings: BrokerageSettings;
+  licenses: Licenses;
+  aiReviewsUsed: number;
+}
