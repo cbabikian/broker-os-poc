@@ -1,4 +1,15 @@
-import { Check, ChevronDown, HelpCircle, LogOut, MessageSquare, Mountain, Search, Settings, User } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  HelpCircle,
+  LogOut,
+  MessageSquare,
+  Mountain,
+  Plus,
+  Search,
+  Settings,
+  User,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,15 +37,13 @@ export function TopBar({
   onRoleChange?: ((role: Role) => void) | undefined;
 } = {}) {
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center gap-4 border-b border-border bg-surface px-4 md:px-6">
-      <div className="flex shrink-0 items-center gap-2">
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <Mountain className="h-5 w-5" />
-        </span>
-        <span className="text-lg font-semibold tracking-tight text-foreground">Foundation</span>
-      </div>
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center gap-4 border-b border-border bg-background/85 px-4 backdrop-blur md:px-6">
+      {/* The logo lives in the sidebar on md+; small screens keep a compact mark here. */}
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground md:hidden">
+        <Mountain className="h-[18px] w-[18px]" />
+      </span>
 
-      <div className="mx-auto hidden w-full max-w-xl items-center md:flex">
+      <div className="hidden w-full max-w-md items-center lg:flex">
         <div className="relative w-full">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -50,6 +59,20 @@ export function TopBar({
       </div>
 
       <div className="ml-auto flex items-center gap-1 md:gap-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="mr-1 hidden items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 sm:flex">
+              <Plus className="h-4 w-4" /> New <ChevronDown className="h-4 w-4 opacity-80" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem>Transaction</DropdownMenuItem>
+            <DropdownMenuItem>Contact</DropdownMenuItem>
+            <DropdownMenuItem>Task</DropdownMenuItem>
+            <DropdownMenuItem>Event</DropdownMenuItem>
+            <DropdownMenuItem>Signing</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <button
           aria-label="Help"
           className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
@@ -110,7 +133,6 @@ export function TopBar({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-
       </div>
     </header>
   );
