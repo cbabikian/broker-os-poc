@@ -1,28 +1,69 @@
-import { useEffect, useState, type ElementType } from "react";
+import { useEffect, useState, type ElementType, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+  ArrowLeftRight,
+  BadgeDollarSign,
   BarChart3,
+  Building2,
   CalendarDays,
-  ListChecks,
+  Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  FolderOpen,
   DoorOpen,
+  Eye,
+  FileText,
   Heart,
   Home,
+  LineChart,
+  ListChecks,
+  Megaphone,
+  Mountain,
+  PanelLeftClose,
+  PanelLeftOpen,
   PenTool,
-  Plus,
-  Users,
+  Rocket,
+  ScrollText,
+  Sparkles,
+  Star,
+  User,
+  UserPlus,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { hasBrokerOS } from "@/lib/license";
+import { PLACEHOLDER_PREFIX } from "@/lib/navPages";
 import { SummitMark } from "./SummitMark";
 import { useActiveActor, usePrd03Data } from "@/prd03/store";
 import { useTasksData } from "@/prd03/tasks/store";
 import { taskNavItems } from "@/prd03/tasks/selectors";
 import { today } from "@/prd03/dates";
 import { unansweredRsvps } from "@/prd03/home/homeFeed";
+import { useSelectedClient } from "@/prd03/HomeStateProvider";
+
+/*
+ * Foundation OS left navigation, matched to the Helix 3 Foundation OS prototype
+ * (design-system repo, helix-3/prototypes/foundation-os): logo + collapse toggle at
+ * the top, ownership switcher, then Home, Aspen, Contacts, Tasks, Calendar,
+ * Deal Tracker, Transact, Authentisign, Relationships, Analytics, Documents, and a
+ * "Connected Tools" section. Collapsing keeps every entry on a fixed icon rail;
+ * a group collapses to its own icon and links to its first child.
+ *
+ * Broker OS adds one licensed section ("Broker OS") and lights up
+ * Transact > Reviews and Checklists. Everything else is enriched, not duplicated.
+ */
+
+type Leaf = { label: string; to: string; icon?: ElementType; dot?: boolean; exact?: boolean };
+type Entry =
+  | ({ kind: "item" } & Leaf & { icon: ElementType })
+  | { kind: "group"; id: string; label: string; icon: ElementType; children: Leaf[]; dot?: boolean }
+  | { kind: "section"; label: string; badge?: string };
+
+const placeholder = (slug: string) => `${PLACEHOLDER_PREFIX}${slug}`;
 
 /** Small dot on Calendar while Melissa has an unanswered, still-open required RSVP. */
 function useCalendarDot() {
@@ -30,228 +71,492 @@ function useCalendarDot() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   if (!mounted) return false;
-  try { return unansweredRsvps(data, today()).length > 0; } catch { return false; }
+  try {
+    return unansweredRsvps(data, today()).length > 0;
+  } catch {
+    return false;
+  }
 }
 
-type NavItem = { label: string; icon: ElementType; to?: "/" | "/tasks" | "/tasks/sent" | "/tasks/department" | "/calendar" | "/calendar/events" | "/calendar/resources"; active?: boolean; dot?: boolean };
+const GROUPS_KEY = "foundation-sidebar-groups";
+function readGroups(): Record<string, boolean> {
+  try {
+    return JSON.parse(localStorage.getItem(GROUPS_KEY) ?? "{}") as Record<string, boolean>;
+  } catch {
+    return {};
+  }
+}
+function writeGroups(v: Record<string, boolean>) {
+  try {
+    localStorage.setItem(GROUPS_KEY, JSON.stringify(v));
+  } catch {
+    /* storage blocked: groups just aren't remembered */
+  }
+}
 
-const primaryItems: NavItem[] = [
-  { label: "Home", icon: Home, to: "/" },
-  { label: "Contacts", icon: Users },
-  { label: "Tasks", icon: ListChecks, to: "/tasks" },
-  { label: "Calendar", icon: CalendarDays, to: "/calendar" },
-  { label: "Deal Tracker", icon: FolderOpen },
-];
+function useEntries(): Entry[] {
+  const taskChildren = taskNavItems(useTasksData(), useActiveActor());
+  const calendarDot = useCalendarDot();
+  const [client] = useSelectedClient();
+  const brokerOS = hasBrokerOS(client);
 
-const transactItems: NavItem[] = [
-  { label: "Authentisign", icon: PenTool },
-  { label: "Relationships", icon: Heart },
-  { label: "Analytics", icon: BarChart3 },
-];
+  const entries: Entry[] = [
+    { kind: "item", label: "Home", icon: Home, to: "/", exact: true },
+    { kind: "item", label: "Aspen", icon: Sparkles, to: placeholder("aspen") },
+    { kind: "item", label: "Contacts", icon: User, to: placeholder("contacts") },
+    {
+      kind: "group",
+      id: "tasks",
+      label: "Tasks",
+      icon: ListChecks,
+      children: taskChildren.map((c) => ({ label: c.label, to: c.to, exact: true })),
+    },
+    {
+      kind: "group",
+      id: "calendar",
+      label: "Calendar",
+      icon: CalendarDays,
+      dot: calendarDot,
+      children: [
+        { label: "My Calendar", to: "/calendar", exact: true },
+        { label: "Events & Training", to: "/calendar/events", dot: calendarDot },
+        { label: "Reservations & Resources", to: "/calendar/resources" },
+      ],
+    },
+    { kind: "item", label: "Deal Tracker", icon: Star, to: placeholder("deal-tracker") },
+    {
+      kind: "group",
+      id: "transact",
+      label: "Transact",
+      icon: ArrowLeftRight,
+      children: [
+        { label: "Transactions", to: placeholder("transact/transactions") },
+        { label: "Reviews", to: placeholder("transact/reviews") },
+        { label: "Templates", to: placeholder("transact/templates") },
+        { label: "Checklists", to: placeholder("transact/checklists") },
+      ],
+    },
+    {
+      kind: "group",
+      id: "authentisign",
+      label: "Authentisign",
+      icon: PenTool,
+      children: [
+        { label: "Signings", to: placeholder("authentisign/signings") },
+        { label: "Bulk Signings", to: placeholder("authentisign/bulk-signings") },
+        { label: "Layouts", to: placeholder("authentisign/layouts") },
+        { label: "Custom Messages", to: placeholder("authentisign/custom-messages") },
+      ],
+    },
+    { kind: "item", label: "Relationships", icon: Heart, to: placeholder("relationships") },
+    { kind: "item", label: "Analytics", icon: BarChart3, to: placeholder("analytics") },
+    { kind: "item", label: "Documents", icon: FileText, to: placeholder("documents") },
+  ];
 
-function NavRow({
-  item,
-  collapsed,
-  indented,
+  if (brokerOS) {
+    entries.push(
+      { kind: "section", label: "Broker OS" },
+      { kind: "item", label: "Notices", icon: Megaphone, to: placeholder("broker-os/notices") },
+      {
+        kind: "item",
+        label: "Funding",
+        icon: BadgeDollarSign,
+        to: placeholder("broker-os/funding"),
+      },
+      {
+        kind: "item",
+        label: "Onboarding",
+        icon: UserPlus,
+        to: placeholder("broker-os/onboarding"),
+      },
+      { kind: "item", label: "Policies", icon: ScrollText, to: placeholder("broker-os/policies") },
+      {
+        kind: "item",
+        label: "Office Reports",
+        icon: Building2,
+        to: placeholder("broker-os/office-reports"),
+      },
+    );
+  }
+
+  entries.push(
+    { kind: "section", label: "Connected Tools" },
+    { kind: "item", label: "zipForm", icon: ArrowLeftRight, to: placeholder("connected/zipform") },
+    {
+      kind: "item",
+      label: "Broker Metrics",
+      icon: LineChart,
+      to: placeholder("connected/broker-metrics"),
+    },
+    { kind: "item", label: "Boost", icon: Rocket, to: placeholder("connected/boost") },
+    { kind: "item", label: "Spacio", icon: DoorOpen, to: placeholder("connected/spacio") },
+  );
+  return entries;
+}
+
+function useIsActive() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  return (to: string, exact?: boolean) =>
+    to === "/"
+      ? pathname === "/"
+      : exact
+        ? pathname === to
+        : pathname === to || pathname.startsWith(`${to}/`);
+}
+
+/** Router link for real and placeholder routes; placeholders go through the /p/$ splat route. */
+function NavLink({
+  to,
+  className,
+  title,
+  children,
 }: {
-  item: NavItem;
-  collapsed: boolean;
-  indented?: boolean;
+  to: string;
+  className: string;
+  title: string;
+  children: ReactNode;
 }) {
-  const Icon = item.icon;
-  const content = (
-    <>
-      {item.active && (
-        <span className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r bg-primary" />
-      )}
-      <span className="relative shrink-0">
-        <Icon className={cn("h-[18px] w-[18px] shrink-0", item.active && "text-primary")} />
-        {item.dot && collapsed && <span aria-hidden className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-urgent" />}
-      </span>
-      {!collapsed && <span className="truncate">{item.label}</span>}
-      {item.dot && !collapsed && <span aria-label="Unanswered RSVPs" className="ml-auto size-1.5 shrink-0 rounded-full bg-urgent" />}
-    </>
-  );
-
-  const className = cn(
-    "relative flex items-center gap-3 rounded-full py-2 text-sm transition-colors",
-    collapsed ? "justify-center px-2" : indented ? "pl-8 pr-3" : "px-3",
-    item.active
-      ? "bg-sidebar-accent font-bold text-sidebar-accent-foreground"
-      : "text-sidebar-foreground/80 hover:bg-secondary hover:text-sidebar-foreground active:bg-secondary/80",
-  );
-
-  if (item.to) {
+  if (to.startsWith(PLACEHOLDER_PREFIX)) {
     return (
-      <Link to={item.to} {...(item.to.startsWith("/calendar") || item.to.startsWith("/tasks") ? { search: {}, "aria-label": item.label } : {})} title={item.label} className={className}>
-        {content}
+      <Link
+        to="/p/$"
+        params={{ _splat: to.slice(PLACEHOLDER_PREFIX.length) }}
+        title={title}
+        className={className}
+      >
+        {children}
       </Link>
     );
   }
   return (
-    <button type="button" title={item.label} className={cn(className, "w-full text-left")}>
-      {content}
-    </button>
+    // Real prototype routes keep their own search defaults (calendar/tasks reset filters).
+    <Link
+      to={to as "/"}
+      search={{} as never}
+      title={title}
+      aria-label={title}
+      className={className}
+    >
+      {children}
+    </Link>
+  );
+}
+
+const rowBase =
+  "relative flex h-9 w-full items-center gap-3 rounded-full text-sm transition-colors";
+const rowIdle = "text-sidebar-foreground/80 hover:bg-secondary hover:text-sidebar-foreground";
+const rowActive = "bg-sidebar-accent font-semibold text-sidebar-accent-foreground";
+
+function Dot({ label = "Needs attention" }: { label?: string }) {
+  return <span aria-label={label} className="size-1.5 shrink-0 rounded-full bg-urgent" />;
+}
+
+function ItemRow({
+  entry,
+  isActive,
+}: {
+  entry: Extract<Entry, { kind: "item" }>;
+  isActive: ReturnType<typeof useIsActive>;
+}) {
+  const Icon = entry.icon;
+  const active = isActive(entry.to, entry.exact);
+  return (
+    <NavLink
+      to={entry.to}
+      title={entry.label}
+      className={cn(rowBase, "px-3", active ? rowActive : rowIdle)}
+    >
+      {active && (
+        <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r bg-primary" />
+      )}
+      <Icon className={cn("size-[18px] shrink-0", active && "text-primary")} />
+      <span className="truncate">{entry.label}</span>
+      {entry.dot && (
+        <span className="ml-auto">
+          <Dot />
+        </span>
+      )}
+    </NavLink>
+  );
+}
+
+function GroupRow({
+  entry,
+  open,
+  onToggle,
+  isActive,
+}: {
+  entry: Extract<Entry, { kind: "group" }>;
+  open: boolean;
+  onToggle: () => void;
+  isActive: ReturnType<typeof useIsActive>;
+}) {
+  const Icon = entry.icon;
+  const childActive = entry.children.some((c) => isActive(c.to, c.exact));
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        title={entry.label}
+        className={cn(
+          rowBase,
+          "px-3",
+          rowIdle,
+          childActive && !open && "text-sidebar-accent-foreground",
+        )}
+      >
+        <Icon className={cn("size-[18px] shrink-0", childActive && "text-primary")} />
+        <span className="truncate font-medium">{entry.label}</span>
+        {entry.dot && !open && <Dot />}
+        <ChevronDown
+          className={cn(
+            "ml-auto size-4 text-muted-foreground transition-transform",
+            !open && "-rotate-90",
+          )}
+        />
+      </button>
+      {open && (
+        // Sub-items hang off a vertical rail running down from the group's icon.
+        <div className="relative ml-[21px] mt-0.5 space-y-0.5 border-l border-sidebar-border pl-3">
+          {entry.children.map((c) => {
+            const active = isActive(c.to, c.exact);
+            return (
+              <NavLink
+                key={c.to}
+                to={c.to}
+                title={c.label}
+                className={cn(rowBase, "h-8 px-3", active ? rowActive : rowIdle)}
+              >
+                {active && (
+                  <span className="absolute -left-[13px] top-1/2 h-5 w-0.5 -translate-y-1/2 rounded bg-primary" />
+                )}
+                <span className="truncate">{c.label}</span>
+                {c.dot && (
+                  <span className="ml-auto">
+                    <Dot label="Unanswered RSVPs" />
+                  </span>
+                )}
+              </NavLink>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Icon-only rail: every entry keeps one fixed icon; groups link to their first child. */
+function RailIcon({
+  label,
+  icon: Icon,
+  to,
+  active,
+  dot,
+}: {
+  label: string;
+  icon: ElementType;
+  to: string;
+  active: boolean;
+  dot?: boolean | undefined;
+}) {
+  return (
+    <NavLink
+      to={to}
+      title={label}
+      className={cn(
+        "relative mx-auto flex size-10 items-center justify-center rounded-full transition-colors",
+        active
+          ? "bg-sidebar-accent text-primary"
+          : "text-sidebar-foreground/75 hover:bg-secondary hover:text-sidebar-foreground",
+      )}
+    >
+      <Icon className="size-[18px]" />
+      {dot && (
+        <span aria-hidden className="absolute right-2 top-2 size-1.5 rounded-full bg-urgent" />
+      )}
+    </NavLink>
+  );
+}
+
+function OwnershipSwitcher({ collapsed }: { collapsed: boolean }) {
+  const [client, setClient] = useSelectedClient();
+  const options = [
+    {
+      id: "brokerage" as const,
+      label: "Summit Realty Group",
+      sub: hasBrokerOS("brokerage") ? "Brokerage · Broker OS" : "Brokerage",
+    },
+    { id: "personal" as const, label: "Melissa Davis", sub: "Personal" },
+  ];
+  const current = options.find((o) => o.id === client) ?? options[0]!;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          title={`Viewing ownership: ${current.label}`}
+          aria-label="View ownership"
+          className={cn(
+            "flex w-full items-center gap-2 rounded-xl text-left text-sm transition-colors hover:bg-secondary",
+            collapsed ? "mx-auto size-10 justify-center" : "px-3 py-2",
+          )}
+        >
+          {collapsed ? (
+            <Eye className="size-[18px] text-sidebar-foreground/75" />
+          ) : (
+            <>
+              {client === "brokerage" ? (
+                <SummitMark />
+              ) : (
+                <User className="size-5 text-muted-foreground" />
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium text-sidebar-foreground">
+                  {current.label}
+                </span>
+                <span className="block truncate text-[11px] text-muted-foreground">
+                  {current.sub}
+                </span>
+              </span>
+              <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+            </>
+          )}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" side={collapsed ? "right" : "bottom"} className="w-64">
+        <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          View ownership
+        </DropdownMenuLabel>
+        {options.map((o) => (
+          <DropdownMenuItem key={o.id} onSelect={() => setClient(o.id)} className="gap-2">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium">{o.label}</span>
+              <span className="block truncate text-xs text-muted-foreground">{o.sub}</span>
+            </span>
+            {o.id === client && <Check className="size-4 text-primary" />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
 export function SideNav({
   collapsed,
   onToggle,
-  showAdminDot = false,
 }: {
   collapsed: boolean;
   onToggle: () => void;
+  /** Kept for callers; the admin dot now lives on the Broker OS section. */
   showAdminDot?: boolean;
 }) {
-  const [transactOpen, setTransactOpen] = useState(true);
-  const [calendarOpen, setCalendarOpen] = useState(true);
-  const [tasksOpen, setTasksOpen] = useState(true);
-  const taskChildren = taskNavItems(useTasksData(), useActiveActor());
-  const calendarDot = useCalendarDot();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isActive = (to?: string) => !!to && (to === "/" ? pathname === "/" : pathname.startsWith(to));
+  const entries = useEntries();
+  const isActive = useIsActive();
+  const [groups, setGroups] = useState<Record<string, boolean>>({});
+  useEffect(() => setGroups(readGroups()), []);
+  const groupOpen = (id: string) =>
+    groups[id] ?? (id === "transact" || id === "tasks" || id === "calendar");
+  const toggleGroup = (id: string) =>
+    setGroups((g) => {
+      const next = { ...g, [id]: !groupOpen(id) };
+      writeGroups(next);
+      return next;
+    });
 
   return (
     <aside
       className={cn(
-        "sticky top-16 hidden h-[calc(100vh-4rem)] shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 md:flex",
+        "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 md:flex",
         collapsed ? "w-[68px]" : "w-64",
       )}
     >
-      <div className="flex-1 overflow-y-auto px-3 py-4">
+      {/* Logo row lines up with the 64px top bar. */}
+      <div
+        className={cn(
+          "flex h-16 shrink-0 items-center",
+          collapsed ? "justify-center" : "gap-2 px-4",
+        )}
+      >
         {!collapsed && (
-          <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Ownership
-          </p>
+          <Link to="/" className="flex min-w-0 items-center gap-2" title="Foundation home">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <Mountain className="size-[18px]" />
+            </span>
+            <span className="truncate text-[17px] font-semibold tracking-tight text-foreground">
+              Foundation
+            </span>
+          </Link>
         )}
         <button
           type="button"
-          title="Summit Realty Group"
-          className={cn(
-            "mt-2 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-secondary active:bg-secondary/80",
-            collapsed && "justify-center px-2",
-          )}
-        >
-          <SummitMark />
-          {!collapsed && (
-            <>
-              <span className="truncate">Summit Realty Group</span>
-              <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground" />
-            </>
-          )}
-        </button>
-
-        <nav className="mt-4 space-y-1">
-          {primaryItems.map((item) => item.to === "/calendar" ? (
-            <div key={item.label}>
-              <div className="relative">
-              <Link to="/calendar" search={{}} onClick={() => setCalendarOpen(true)} title="Calendar" aria-label="Calendar"
-                className={cn("relative flex h-auto w-full items-center gap-3 rounded-full px-3 py-2 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-secondary", collapsed && "justify-center px-2", pathname.startsWith("/calendar") && "text-sidebar-accent-foreground")}>
-                {collapsed ? <ChevronDown className="h-[18px] w-[18px]" /> : <span>Calendar</span>}
-                {calendarDot && (collapsed || !calendarOpen) && <span aria-label="Unanswered RSVPs" className="size-1.5 shrink-0 rounded-full bg-urgent" />}
-              </Link>
-              {!collapsed && <Button variant="ghost" size="icon" type="button" onClick={() => setCalendarOpen((v) => !v)} title={calendarOpen ? "Collapse Calendar" : "Expand Calendar"} aria-label={calendarOpen ? "Collapse Calendar" : "Expand Calendar"} aria-expanded={calendarOpen} className="absolute right-1 top-0.5 size-8 rounded-full text-sidebar-foreground/80">
-                <ChevronDown className={cn("h-4 w-4 transition-transform", !calendarOpen && "-rotate-90")} />
-              </Button>}
-              </div>
-              {calendarOpen && <div className="mt-1 space-y-1">
-                <NavRow item={{ label: "My Calendar", icon: CalendarDays, to: "/calendar", active: pathname === "/calendar" }} collapsed={collapsed} indented />
-                <NavRow item={{ label: "Events & Training", icon: Users, to: "/calendar/events", active: pathname.startsWith("/calendar/") && !pathname.startsWith("/calendar/resources") , dot: calendarDot && !collapsed }} collapsed={collapsed} indented />
-                <NavRow item={{ label: "Reservations & Resources", icon: DoorOpen, to: "/calendar/resources", active: pathname === "/calendar/resources" }} collapsed={collapsed} indented />
-              </div>}
-            </div>
-          ) : item.to === "/tasks" ? <div key={item.label}>
-            <div className="relative">
-              <Link to="/tasks" search={{}} onClick={() => setTasksOpen(true)} title="Tasks" aria-label="Tasks" className={cn("relative flex h-auto w-full items-center gap-3 rounded-full px-3 py-2 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-secondary", collapsed && "justify-center px-2", pathname.startsWith("/tasks") && "text-sidebar-accent-foreground")}>
-                {collapsed ? <ChevronDown className="h-[18px] w-[18px]" /> : <span>Tasks</span>}
-              </Link>
-              {!collapsed && <Button variant="ghost" size="icon" type="button" onClick={() => setTasksOpen(v => !v)} title={tasksOpen ? "Collapse Tasks" : "Expand Tasks"} aria-label={tasksOpen ? "Collapse Tasks" : "Expand Tasks"} aria-expanded={tasksOpen} className="absolute right-1 top-0.5 size-8 rounded-full text-sidebar-foreground/80"><ChevronDown className={cn("h-4 w-4 transition-transform", !tasksOpen && "-rotate-90")} /></Button>}
-            </div>
-            {tasksOpen && <div className="mt-1 space-y-1">{taskChildren.map(child => <NavRow key={child.to} item={{ ...child, icon: child.to === "/tasks/department" ? Users : ListChecks, active: pathname === child.to }} collapsed={collapsed} indented />)}</div>}
-          </div> : <NavRow key={item.label} item={{ ...item, active: isActive(item.to) }} collapsed={collapsed} />)}
-        </nav>
-
-        <div className="mt-4">
-          <button
-            type="button"
-            onClick={() => setTransactOpen((v) => !v)}
-            title="Transact"
-            className={cn(
-              "flex w-full items-center gap-3 rounded-full px-3 py-2 text-sm font-medium text-sidebar-foreground/80 transition-colors hover:bg-secondary",
-              collapsed && "justify-center px-2",
-            )}
-          >
-            {collapsed ? (
-              <ChevronDown className="h-[18px] w-[18px]" />
-            ) : (
-              <>
-                <span>Transact</span>
-                <ChevronDown
-                  className={cn(
-                    "ml-auto h-4 w-4 transition-transform",
-                    !transactOpen && "-rotate-90",
-                  )}
-                />
-              </>
-            )}
-          </button>
-          {transactOpen && (
-            <div className="mt-1 space-y-1">
-              {transactItems.map((item) => (
-                <NavRow key={item.label} item={item} collapsed={collapsed} indented />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="mt-6">
-          {!collapsed ? (
-            <p className="flex items-center gap-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Connected Apps
-              {showAdminDot && (
-                <span
-                  aria-hidden
-                  title="Pending admin items"
-                  className="size-1.5 rounded-full bg-urgent"
-                />
-              )}
-            </p>
-          ) : (
-            <div className="relative mx-auto h-px w-6 bg-sidebar-border">
-              {showAdminDot && (
-                <span className="absolute -top-1 right-0 size-1.5 rounded-full bg-urgent" />
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="space-y-2 border-t border-sidebar-border p-3">
-        <button
-          type="button"
-          title="Quick Add"
-          className={cn(
-            "flex w-full items-center justify-center gap-2 rounded-full border border-primary/40 px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-accent active:bg-accent/70",
-          )}
-        >
-          <Plus className="h-4 w-4" />
-          {!collapsed && <span>Quick Add</span>}
-        </button>
-        <button
-          type="button"
           onClick={onToggle}
-          className="flex w-full items-center justify-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className={cn(
+            "flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
+            !collapsed && "ml-auto",
+          )}
         >
           {collapsed ? (
-            <ChevronRight className="h-4 w-4" />
+            <PanelLeftOpen className="size-[18px]" />
           ) : (
-            <>
-              <ChevronLeft className="h-4 w-4" />
-              <span>Collapse</span>
-            </>
+            <PanelLeftClose className="size-[18px]" />
           )}
         </button>
+      </div>
+
+      <div className={cn("flex-1 overflow-y-auto pb-4", collapsed ? "px-2" : "px-3")}>
+        <OwnershipSwitcher collapsed={collapsed} />
+
+        <nav
+          className={cn("mt-3", collapsed ? "space-y-1" : "space-y-0.5")}
+          aria-label="Foundation"
+        >
+          {entries.map((e) => {
+            if (e.kind === "section") {
+              return collapsed ? (
+                <div key={e.label} className="mx-auto my-3 h-px w-6 bg-sidebar-border" />
+              ) : (
+                <p
+                  key={e.label}
+                  className="px-3 pb-1 pt-5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                >
+                  {e.label}
+                </p>
+              );
+            }
+            if (collapsed) {
+              const to = e.kind === "group" ? (e.children[0]?.to ?? "/") : e.to;
+              const active =
+                e.kind === "group"
+                  ? e.children.some((c) => isActive(c.to, c.exact))
+                  : isActive(e.to, e.exact);
+              return (
+                <RailIcon
+                  key={e.label}
+                  label={e.label}
+                  icon={e.icon}
+                  to={to}
+                  active={active}
+                  dot={e.dot}
+                />
+              );
+            }
+            return e.kind === "group" ? (
+              <GroupRow
+                key={e.id}
+                entry={e}
+                open={groupOpen(e.id)}
+                onToggle={() => toggleGroup(e.id)}
+                isActive={isActive}
+              />
+            ) : (
+              <ItemRow key={e.label} entry={e} isActive={isActive} />
+            );
+          })}
+        </nav>
       </div>
     </aside>
   );

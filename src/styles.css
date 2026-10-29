@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -81,8 +82,8 @@
 
 :root {
   --radius: 0.75rem;
-  /* Warm professional canvas with Foundation green */
-  --background: oklch(0.977 0.008 85);
+  /* Helix 3 Foundation OS canvas: pale brand green (#e5ede7 family) under white cards */
+  --background: oklch(0.972 0.01 150);
   --foreground: oklch(0.26 0.02 60);
   --card: oklch(0.995 0.004 90);
   --card-foreground: oklch(0.26 0.02 60);
@@ -177,6 +178,8 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-feature-settings: "cv11", "ss01";
   }
 }
 

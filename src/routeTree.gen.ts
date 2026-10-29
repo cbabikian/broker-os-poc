@@ -15,6 +15,7 @@ import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as CalendarEventsRouteImport } from './routes/calendar_.events_'
 import { Route as CalendarManageRouteImport } from './routes/calendar_.manage'
 import { Route as CalendarResourcesRouteImport } from './routes/calendar_.resources'
+import { Route as PSplatRouteImport } from './routes/p.$'
 import { Route as TasksTaskIdRouteImport } from './routes/tasks_.$taskId'
 import { Route as TasksDepartmentRouteImport } from './routes/tasks_.department'
 import { Route as TasksNewRouteImport } from './routes/tasks_.new'
@@ -57,6 +58,11 @@ const CalendarManageRoute = CalendarManageRouteImport.update({
 const CalendarResourcesRoute = CalendarResourcesRouteImport.update({
   id: '/calendar_/resources',
   path: '/calendar/resources',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PSplatRoute = PSplatRouteImport.update({
+  id: '/p/$',
+  path: '/p/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TasksTaskIdRoute = TasksTaskIdRouteImport.update({
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/calendar/events': typeof CalendarEventsRoute
   '/calendar/manage': typeof CalendarManageRoute
   '/calendar/resources': typeof CalendarResourcesRoute
+  '/p/$': typeof PSplatRoute
   '/tasks/$taskId': typeof TasksTaskIdRoute
   '/tasks/department': typeof TasksDepartmentRoute
   '/tasks/new': typeof TasksNewRoute
@@ -156,6 +163,7 @@ export interface FileRoutesByTo {
   '/calendar/events': typeof CalendarEventsRoute
   '/calendar/manage': typeof CalendarManageRoute
   '/calendar/resources': typeof CalendarResourcesRoute
+  '/p/$': typeof PSplatRoute
   '/tasks/$taskId': typeof TasksTaskIdRoute
   '/tasks/department': typeof TasksDepartmentRoute
   '/tasks/new': typeof TasksNewRoute
@@ -178,6 +186,7 @@ export interface FileRoutesById {
   '/calendar_/events_': typeof CalendarEventsRoute
   '/calendar_/manage': typeof CalendarManageRoute
   '/calendar_/resources': typeof CalendarResourcesRoute
+  '/p/$': typeof PSplatRoute
   '/tasks_/$taskId': typeof TasksTaskIdRoute
   '/tasks_/department': typeof TasksDepartmentRoute
   '/tasks_/new': typeof TasksNewRoute
@@ -201,6 +210,7 @@ export interface FileRouteTypes {
     | '/calendar/events'
     | '/calendar/manage'
     | '/calendar/resources'
+    | '/p/$'
     | '/tasks/$taskId'
     | '/tasks/department'
     | '/tasks/new'
@@ -222,6 +232,7 @@ export interface FileRouteTypes {
     | '/calendar/events'
     | '/calendar/manage'
     | '/calendar/resources'
+    | '/p/$'
     | '/tasks/$taskId'
     | '/tasks/department'
     | '/tasks/new'
@@ -243,6 +254,7 @@ export interface FileRouteTypes {
     | '/calendar_/events_'
     | '/calendar_/manage'
     | '/calendar_/resources'
+    | '/p/$'
     | '/tasks_/$taskId'
     | '/tasks_/department'
     | '/tasks_/new'
@@ -265,6 +277,7 @@ export interface RootRouteChildren {
   CalendarEventsRoute: typeof CalendarEventsRoute
   CalendarManageRoute: typeof CalendarManageRoute
   CalendarResourcesRoute: typeof CalendarResourcesRoute
+  PSplatRoute: typeof PSplatRoute
   TasksTaskIdRoute: typeof TasksTaskIdRoute
   TasksDepartmentRoute: typeof TasksDepartmentRoute
   TasksNewRoute: typeof TasksNewRoute
@@ -322,6 +335,13 @@ declare module '@tanstack/react-router' {
       path: '/calendar/resources'
       fullPath: '/calendar/resources'
       preLoaderRoute: typeof CalendarResourcesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$': {
+      id: '/p/$'
+      path: '/p/$'
+      fullPath: '/p/$'
+      preLoaderRoute: typeof PSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tasks_/$taskId': {
@@ -425,6 +445,7 @@ const rootRouteChildren: RootRouteChildren = {
   CalendarEventsRoute: CalendarEventsRoute,
   CalendarManageRoute: CalendarManageRoute,
   CalendarResourcesRoute: CalendarResourcesRoute,
+  PSplatRoute: PSplatRoute,
   TasksTaskIdRoute: TasksTaskIdRoute,
   TasksDepartmentRoute: TasksDepartmentRoute,
   TasksNewRoute: TasksNewRoute,
