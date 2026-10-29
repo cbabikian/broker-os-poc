@@ -167,7 +167,7 @@ export interface Transaction {
 }
 
 // ---------- Foundation: tasks, calendar, notices ----------
-export type TaskSource = "personal" | "department" | "review" | "phase" | "notice";
+export type TaskSource = "personal" | "department" | "review" | "phase" | "notice" | "onboarding";
 export interface Task {
   id: string;
   title: string;
@@ -177,6 +177,8 @@ export interface Task {
   fromId: string;
   txId?: string;
   ruleId?: string;
+  /** Onboarding record this task belongs to (Broker OS onboarding). */
+  recruitId?: string;
   due?: string;
   done: boolean;
   createdAt: string;
@@ -219,4 +221,83 @@ export interface AppData {
   settings: BrokerageSettings;
   licenses: Licenses;
   aiReviewsUsed: number;
+  recruits: Recruit[];
+}
+
+// ---------- Broker OS: agent onboarding ----------
+/** What kind of work an onboarding requirement is. */
+export type OnbKind = "profile" | "document" | "signature" | "verification" | "training" | "policy";
+/** "state" = jurisdiction default; "brokerage" = brokerage addition; "office" = one office only. */
+export type OnbSource = "state" | "brokerage" | "office";
+export type Jurisdiction = "TX" | "BC";
+/** Something an agent cannot do until a training or policy requirement is complete. */
+export type GateId = "submit_transactions" | "list_manufactured" | "flood_disclosure";
+
+export interface OnbTemplateItem {
+  id: string;
+  title: string;
+  detail: string;
+  kind: OnbKind;
+  source: OnbSource;
+  jurisdiction: Jurisdiction;
+  officeId?: string;
+  /** Required items block activation; recommended items only gate their capability. */
+  required: boolean;
+  waivable: boolean;
+  /** Who does the work: the new agent, or office staff. */
+  owner: "recruit" | "staff";
+  gate?: GateId;
+}
+
+export type OnbItemState = "not_started" | "submitted" | "approved" | "needs_correction" | "waived";
+export interface OnbItem {
+  templateId: string;
+  state: OnbItemState;
+  at?: string;
+  by?: string;
+  note?: string;
+  fileName?: string;
+}
+
+export type ProvisionSystem =
+  | "Authentication API"
+  | "Platform"
+  | "Roster Service"
+  | "Authentisign"
+  | "Back Office"
+  | "Broker OS";
+/** Capability check result for each setup step (see intelligence-layer dossier). */
+export type ProvisionClass = "reuse" | "extend" | "build" | "unknown";
+export interface ProvisionStep {
+  id: string;
+  label: string;
+  system: ProvisionSystem;
+  cls: ProvisionClass;
+  evidence: string;
+  /** "manual" = no integration exists; staff do it and confirm. */
+  state: "pending" | "done" | "manual";
+  at?: string;
+}
+
+export interface Recruit {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  officeId: string;
+  license: string;
+  previousBrokerage?: string;
+  plan: string;
+  sponsorId: string;
+  invitedAt: string;
+  startDate: string;
+  status: "open" | "active" | "withdrawn";
+  activatedAt?: string;
+  withdrawnReason?: string;
+  /** Login for the recruit's own view, when they have accepted the invitation. */
+  personId?: string;
+  items: OnbItem[];
+  setup: ProvisionStep[];
+  setupPreparedAt?: string;
+  history: HistoryEntry[];
 }

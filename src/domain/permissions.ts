@@ -12,7 +12,8 @@ export type Action =
   | "settings.manage"
   | "notices.send"
   | "reports.view"
-  | "tx.viewAll";
+  | "tx.viewAll"
+  | "onboarding.manage";
 
 const MATRIX: Record<Action, RoleId[]> = {
   "queue.view": ["reviewer", "tc", "office_manager", "broker"],
@@ -27,6 +28,7 @@ const MATRIX: Record<Action, RoleId[]> = {
   "notices.send": ["broker", "office_manager", "reviewer"],
   "reports.view": ["broker", "office_manager"],
   "tx.viewAll": ["reviewer", "tc", "office_manager", "broker"],
+  "onboarding.manage": ["broker", "office_manager", "reviewer"],
 };
 
 export const can = (actor: Person, action: Action) => MATRIX[action].includes(actor.role);

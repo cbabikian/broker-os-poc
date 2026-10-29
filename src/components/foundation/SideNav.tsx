@@ -83,7 +83,8 @@ function useEntries(): Entry[] {
   const actor = useActor();
   const brokerOS = brokerOSOn(data, client);
   const myOpenTasks = data.tasks.some(
-    (t) => t.assigneeId === actor.id && !t.done && t.source === "review",
+    (t) =>
+      t.assigneeId === actor.id && !t.done && (t.source === "review" || t.source === "onboarding"),
   );
   const pendingAcks = data.notices.some((n) => n.requireAck && !n.acks[actor.id]);
 
@@ -134,12 +135,10 @@ function useEntries(): Entry[] {
       ...(can(actor, "stage.funding") || can(actor, "reports.view")
         ? [{ kind: "item" as const, label: "Funding", icon: BadgeDollarSign, to: "/funding" }]
         : []),
-      {
-        kind: "item",
-        label: "Onboarding",
-        icon: UserPlus,
-        to: placeholder("broker-os/onboarding"),
-      },
+      ...(can(actor, "onboarding.manage") ||
+      data.recruits.some((r) => r.personId === actor.id && r.status === "open")
+        ? [{ kind: "item" as const, label: "Onboarding", icon: UserPlus, to: "/onboarding" }]
+        : []),
       { kind: "item", label: "Policies", icon: ScrollText, to: placeholder("broker-os/policies") },
       ...(can(actor, "reports.view") || can(actor, "queue.view")
         ? [{ kind: "item" as const, label: "Office Reports", icon: Building2, to: "/reports" }]

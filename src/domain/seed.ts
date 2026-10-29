@@ -1,4 +1,5 @@
 import { TX_STATE_DEFAULTS } from "./rules.tx";
+import { seedRecruits, templateById } from "./onboarding";
 import type {
   AppData,
   CalendarEvent,
@@ -108,7 +109,17 @@ const AGENTS: Person[] = AGENT_NAMES.map((n, i) =>
   ),
 );
 
-export const PEOPLE: Person[] = [...STAFF, ...AGENTS];
+/** A new agent mid-onboarding. Has a login (invitation accepted) but is not active yet. */
+const RECRUIT_LOGIN = person(
+  "ava",
+  "Ava Mitchell",
+  "agent",
+  "Agent · onboarding",
+  "aus",
+  "70/30 split",
+);
+
+export const PEOPLE: Person[] = [...STAFF, ...AGENTS, RECRUIT_LOGIN];
 
 const STREETS = [
   "Ivy Bend Ln",
@@ -706,8 +717,29 @@ export function buildSeed(): AppData {
     },
   ];
 
+  // New agents' submitted items route to their sponsor's task inbox.
+  const recruits = seedRecruits(DEMO_NOW, (id) => OFFICES.find((o) => o.id === id)?.name ?? id);
+  for (const r of recruits.filter((x) => x.status === "open"))
+    for (const item of r.items.filter((i) => i.state === "submitted")) {
+      const tpl = templateById(item.templateId);
+      if (!tpl || tpl.owner !== "recruit") continue;
+      tasks.push({
+        id: `task-onb-${r.id}-${tpl.id}`,
+        title: `Review ${tpl.title} for ${r.name}`,
+        detail: "New agent onboarding",
+        source: "onboarding",
+        assigneeId: r.sponsorId,
+        fromId: r.personId ?? r.sponsorId,
+        recruitId: r.id,
+        ruleId: tpl.id,
+        due: day(0),
+        done: false,
+        createdAt: item.at ?? DEMO_NOW,
+      });
+    }
+
   return {
-    version: 1,
+    version: 2,
     now: DEMO_NOW,
     offices: OFFICES,
     people: PEOPLE,
@@ -720,5 +752,6 @@ export function buildSeed(): AppData {
     settings: { submitMode: "block", backOffice: true },
     licenses: { brokerOS: true, aiReview: true },
     aiReviewsUsed: 37,
+    recruits,
   };
 }

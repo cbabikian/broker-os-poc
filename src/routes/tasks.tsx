@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2, Circle, ListChecks, Plus } from "lucide-react";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
 import {
@@ -31,6 +31,7 @@ const SOURCE: Record<TaskSource, { label: string; tone: Tone }> = {
   notice: { label: "Notice", tone: "brand" },
   department: { label: "Department", tone: "warn" },
   personal: { label: "Personal", tone: "muted" },
+  onboarding: { label: "Onboarding", tone: "brand" },
 };
 
 type View = "mine" | "sent" | "done";
@@ -85,7 +86,9 @@ function TasksPage() {
         />
         {overdue > 0 && view === "mine" && <Chip tone="urgent">{overdue} overdue</Chip>}
         <div className="ml-auto flex flex-wrap gap-1">
-          {(["all", "review", "phase", "notice", "department", "personal"] as const).map((s) => (
+          {(
+            ["all", "review", "phase", "notice", "onboarding", "department", "personal"] as const
+          ).map((s) => (
             <button
               key={s}
               type="button"
@@ -126,6 +129,7 @@ function TasksPage() {
 function TaskRow({ task, showAssignee }: { task: Task; showAssignee: boolean }) {
   const data = useData();
   const tx = data.transactions.find((t) => t.id === task.txId);
+  const recruit = task.recruitId ? data.recruits.find((r) => r.id === task.recruitId) : undefined;
   const d = daysFrom(data.now, task.due);
   const who = personOf(data, showAssignee ? task.assigneeId : task.fromId);
   return (
@@ -156,6 +160,18 @@ function TaskRow({ task, showAssignee }: { task: Task; showAssignee: boolean }) 
             <>
               <span>·</span>
               <DealLink tx={tx} className="text-xs" tab="documents" />
+            </>
+          )}
+          {recruit && (
+            <>
+              <span>·</span>
+              <Link
+                to="/onboarding/$recruitId"
+                params={{ recruitId: recruit.id }}
+                className="font-medium text-foreground hover:text-primary hover:underline"
+              >
+                {recruit.name} onboarding
+              </Link>
             </>
           )}
         </p>

@@ -1,0 +1,581 @@
+import { useMemo, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ArrowRight, Lock, Plus, UserPlus } from "lucide-react";
+import { FoundationShell } from "@/components/foundation/FoundationShell";
+import {
+  BrokerOSTag,
+  Btn,
+  Card,
+  Chip,
+  EmptyState,
+  PageHeader,
+  PersonChip,
+  Segmented,
+  Select,
+  Stat,
+} from "@/components/kit";
+import { completeOnbItem, inviteRecruit } from "@/domain/actions";
+import { officeOf, personOf, shortDate } from "@/domain/format";
+import {
+  GATE_LABEL,
+  JURISDICTION_LABEL,
+  KIND_LABEL,
+  ONBOARDING_TEMPLATE,
+  OFFICE_JURISDICTION,
+  SOURCE_LABEL,
+  gates,
+  itemsWithTemplate,
+  progress,
+  stageOf,
+  templateFor,
+  waitingOn,
+  type RecruitStage,
+} from "@/domain/onboarding";
+import { brokerOSOn, can } from "@/domain/permissions";
+import { useActor, useData, useSession } from "@/domain/store";
+import type { Jurisdiction, OnbKind, OnbSource, OnbTemplateItem, Recruit } from "@/domain/types";
+import {
+  EvidenceNote,
+  ItemChip,
+  KIND_ICON,
+  ProgressBar,
+  StageChip,
+} from "@/features/onboarding/parts";
+
+export const Route = createFileRoute("/onboarding")({
+  head: () => ({ meta: [{ title: "Onboarding | Broker OS" }] }),
+  component: OnboardingPage,
+});
+
+function OnboardingPage() {
+  const data = useData();
+  const actor = useActor();
+  const { client } = useSession();
+
+  if (!brokerOSOn(data, client))
+    return (
+      <FoundationShell>
+        <PageHeader eyebrow="Broker OS" icon={UserPlus} title="Onboarding" />
+        <Card>
+          <EmptyState title="Agent onboarding comes with Broker OS" />
+        </Card>
+      </FoundationShell>
+    );
+
+  const mine = data.recruits.find((r) => r.personId === actor.id && r.status !== "withdrawn");
+  if (!can(actor, "onboarding.manage"))
+    return mine ? (
+      <MyOnboarding recruit={mine} />
+    ) : (
+      <FoundationShell>
+        <PageHeader eyebrow="Broker OS" icon={UserPlus} title="Onboarding" />
+        <Card>
+          <EmptyState
+            title="Onboarding is run by your office staff"
+            body="New agents see their own checklist here after they accept the invitation."
+          />
+        </Card>
+      </FoundationShell>
+    );
+  return <StaffOnboarding />;
+}
+
+// ---------- staff ----------
+type Filter = "open" | RecruitStage;
+
+function StaffOnboarding() {
+  const data = useData();
+  const [tab, setTab] = useState<"pipeline" | "template">("pipeline");
+  const [filter, setFilter] = useState<Filter>("open");
+  const [inviting, setInviting] = useState(false);
+
+  const withStage = data.recruits.map((r) => ({ r, stage: stageOf(r) }));
+  const open = withStage.filter((x) => x.r.status === "open");
+  const count = (s: RecruitStage) => withStage.filter((x) => x.stage === s).length;
+  const waitingReview = open.reduce(
+    (n, x) => n + x.r.items.filter((i) => i.state === "submitted").length,
+    0,
+  );
+  const list = filter === "open" ? open : withStage.filter((x) => x.stage === filter);
+
+  return (
+    <FoundationShell>
+      <PageHeader
+        eyebrow="Broker OS"
+        icon={UserPlus}
+        title="Agent onboarding"
+        subtitle="One checklist per new agent, built from state, brokerage and office requirements. Activation sets the agent up across Lone Wolf in one step."
+        actions={
+          <>
+            <BrokerOSTag />
+            <Btn onClick={() => setInviting((v) => !v)}>
+              <Plus className="size-4" /> Invite agent
+            </Btn>
+          </>
+        }
+      />
+
+      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="In onboarding" value={open.length} hint="Invited, not yet active" />
+        <Stat
+          label="Items waiting on review"
+          value={waitingReview}
+          tone={waitingReview ? "warn" : "default"}
+          hint="Submitted by new agents"
+        />
+        <Stat
+          label="Needs correction"
+          value={count("needs_correction")}
+          tone={count("needs_correction") ? "urgent" : "default"}
+        />
+        <Stat
+          label="Ready to activate"
+          value={count("ready")}
+          tone={count("ready") ? "ok" : "default"}
+          hint="All required items done"
+        />
+      </div>
+
+      {inviting && <InviteForm onDone={() => setInviting(false)} />}
+
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "pipeline", label: "Pipeline" },
+            { value: "template", label: "Requirements template" },
+          ]}
+        />
+      </div>
+
+      {tab === "pipeline" ? (
+        <>
+          <div className="mb-3">
+            <Segmented
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: "open", label: "All open", count: open.length },
+                {
+                  value: "needs_correction",
+                  label: "Needs correction",
+                  count: count("needs_correction"),
+                },
+                { value: "in_review", label: "Waiting on review", count: count("in_review") },
+                { value: "ready", label: "Ready", count: count("ready") },
+                { value: "invited", label: "Invited", count: count("invited") },
+                { value: "active", label: "Active", count: count("active") },
+                { value: "withdrawn", label: "Withdrawn", count: count("withdrawn") },
+              ]}
+            />
+          </div>
+          <Card pad={false}>
+            {list.length === 0 ? (
+              <EmptyState title="Nobody here" body="Try another filter." />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="text-left text-xs text-muted-foreground">
+                    <tr className="border-b border-border">
+                      <th className="px-4 py-2 font-medium">New agent</th>
+                      <th className="px-4 py-2 font-medium">Office</th>
+                      <th className="px-4 py-2 font-medium">Stage</th>
+                      <th className="px-4 py-2 font-medium">Required items</th>
+                      <th className="px-4 py-2 font-medium">Waiting on</th>
+                      <th className="px-4 py-2 font-medium">Sponsor</th>
+                      <th className="px-4 py-2 font-medium">Start</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {list.map(({ r, stage }) => (
+                      <PipelineRow key={r.id} r={r} stage={stage} />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </>
+      ) : (
+        <TemplateView />
+      )}
+
+      <EvidenceNote>
+        <p>
+          <b className="text-foreground">Customer:</b> a 100-agent BC brokerage (Oct 29 call)
+          onboards 2–3 agents a month by hand: a Transaction Desk “personnel” template for
+          signatures plus a separate Google Drive link for resources. Their ask: “here’s this form,
+          go do everything.”
+        </p>
+        <p>
+          <b className="text-foreground">Training gates:</b> the same brokerage blocks agents from
+          listing a mobile home until a course is done, tracked in a spreadsheet. Here that is a
+          gate on the requirement (see Manufactured housing course).
+        </p>
+        <p>
+          <b className="text-foreground">Roadmap:</b> Agent Onboarding Workflow (row 81, MVP),
+          Policy Acknowledgments (row 78), Compliance Task Automation (row 79). One customer so far:
+          validate with 2–3 more, including a multi-office Workspace brokerage.
+        </p>
+      </EvidenceNote>
+    </FoundationShell>
+  );
+}
+
+function PipelineRow({ r, stage }: { r: Recruit; stage: RecruitStage }) {
+  const data = useData();
+  const p = progress(r);
+  const who = waitingOn(r);
+  return (
+    <tr className="border-b border-border last:border-0 hover:bg-secondary/40">
+      <td className="px-4 py-3">
+        <Link
+          to="/onboarding/$recruitId"
+          params={{ recruitId: r.id }}
+          className="font-medium text-foreground hover:text-primary hover:underline"
+        >
+          {r.name}
+        </Link>
+        <p className="text-xs text-muted-foreground">{r.previousBrokerage ?? r.email}</p>
+      </td>
+      <td className="px-4 py-3 text-muted-foreground">{officeOf(data, r.officeId)?.name}</td>
+      <td className="px-4 py-3">
+        <StageChip stage={stage} />
+      </td>
+      <td className="px-4 py-3">
+        <div className="flex items-center gap-2">
+          <ProgressBar pct={p.pct} className="w-24" />
+          <span className="text-xs tabular-nums text-muted-foreground">
+            {p.done}/{p.total}
+          </span>
+        </div>
+      </td>
+      <td className="px-4 py-3">
+        {who === "staff" ? (
+          <Chip tone="warn">Office staff</Chip>
+        ) : who === "recruit" ? (
+          <Chip>New agent</Chip>
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        )}
+      </td>
+      <td className="px-4 py-3">
+        <PersonChip person={personOf(data, r.sponsorId)} />
+      </td>
+      <td className="px-4 py-3 text-muted-foreground">{shortDate(r.startDate)}</td>
+      <td className="px-4 py-3 text-right">
+        <Link
+          to="/onboarding/$recruitId"
+          params={{ recruitId: r.id }}
+          aria-label={`Open ${r.name}`}
+          className="text-muted-foreground hover:text-primary"
+        >
+          <ArrowRight className="size-4" />
+        </Link>
+      </td>
+    </tr>
+  );
+}
+
+function InviteForm({ onDone }: { onDone: () => void }) {
+  const data = useData();
+  const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [officeId, setOfficeId] = useState(data.offices[0]?.id ?? "aus");
+  const [plan, setPlan] = useState("80/20 split");
+  const [start, setStart] = useState("2026-11-16");
+  const items = templateFor(officeId);
+  const by = (s: OnbSource) => items.filter((i) => i.source === s).length;
+  const valid = name.trim() && /\S+@\S+\.\S+/.test(email);
+  return (
+    <Card className="mb-4" title="Invite a new agent">
+      <div className="grid gap-3 md:grid-cols-2">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Full name"
+          aria-label="Full name"
+          className="h-9 rounded-full border border-border bg-surface px-3 text-sm"
+        />
+        <input
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Email"
+          aria-label="Email"
+          className="h-9 rounded-full border border-border bg-surface px-3 text-sm"
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            label="Office"
+            value={officeId}
+            onChange={setOfficeId}
+            options={data.offices.map((o) => ({ value: o.id, label: o.name }))}
+          />
+          <Select
+            label="Commission plan"
+            value={plan}
+            onChange={setPlan}
+            options={["70/30 split", "80/20 split", "90/10 cap", "100% + fee"].map((p) => ({
+              value: p,
+              label: p,
+            }))}
+          />
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            Start
+            <input
+              type="date"
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
+              className="h-9 rounded-full border border-border bg-surface px-3 text-sm text-foreground"
+            />
+          </label>
+        </div>
+        <p className="self-center text-sm text-muted-foreground">
+          {items.length} requirements: {by("state")}{" "}
+          {JURISDICTION_LABEL[OFFICE_JURISDICTION[officeId] ?? "TX"]}, {by("brokerage")} Summit
+          {by("office") ? `, ${by("office")} office-only` : ""}. The invitation goes through Lone
+          Wolf sign-in (Authentication API).
+        </p>
+      </div>
+      <div className="mt-3 flex justify-end gap-2">
+        <Btn variant="ghost" onClick={onDone}>
+          Cancel
+        </Btn>
+        <Btn
+          disabled={!valid}
+          onClick={() => {
+            const id = inviteRecruit({
+              name: name.trim(),
+              email: email.trim(),
+              officeId,
+              plan,
+              startDate: new Date(`${start}T09:00:00`).toISOString(),
+            });
+            onDone();
+            void navigate({ to: "/onboarding/$recruitId", params: { recruitId: id } });
+          }}
+        >
+          Send invitation
+        </Btn>
+      </div>
+    </Card>
+  );
+}
+
+function TemplateView() {
+  const data = useData();
+  const [j, setJ] = useState<Jurisdiction>("TX");
+  const [officeId, setOfficeId] = useState<string>("all");
+  const rows = ONBOARDING_TEMPLATE.filter(
+    (i) => i.jurisdiction === j && (officeId === "all" || !i.officeId || i.officeId === officeId),
+  );
+  const groups: { source: OnbSource; title: string; note: string }[] = [
+    {
+      source: "state",
+      title: "State defaults",
+      note: "Locked. Maintained by Lone Wolf per jurisdiction.",
+    },
+    {
+      source: "brokerage",
+      title: "Brokerage additions",
+      note: "Summit's own requirements, every office.",
+    },
+    { source: "office", title: "Office additions", note: "Apply to one office only." },
+  ];
+  const usedBy = (jur: Jurisdiction) =>
+    data.offices.filter((o) => OFFICE_JURISDICTION[o.id] === jur).map((o) => o.name);
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented
+          value={j}
+          onChange={setJ}
+          options={(["TX", "BC"] as Jurisdiction[]).map((x) => ({
+            value: x,
+            label: JURISDICTION_LABEL[x],
+          }))}
+        />
+        {j === "TX" && (
+          <Select
+            label="Office"
+            value={officeId}
+            onChange={setOfficeId}
+            options={[
+              { value: "all", label: "All offices" },
+              ...data.offices.map((o) => ({ value: o.id, label: o.name })),
+            ]}
+          />
+        )}
+        <span className="text-sm text-muted-foreground">
+          {usedBy(j).length
+            ? `Used by ${usedBy(j).join(", ")}`
+            : "Not used by any Summit office. Shown to prove requirements are set per jurisdiction."}
+        </span>
+      </div>
+      {groups.map((g) => {
+        const items = rows.filter((r) => r.source === g.source);
+        if (!items.length) return null;
+        return (
+          <Card
+            key={g.source}
+            title={g.title}
+            action={<span className="text-xs text-muted-foreground">{g.note}</span>}
+            pad={false}
+          >
+            <ul className="divide-y divide-border">
+              {items.map((i) => (
+                <TemplateRow key={i.id} item={i} officeName={officeOf(data, i.officeId)?.name} />
+              ))}
+            </ul>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
+function TemplateRow({
+  item,
+  officeName,
+}: {
+  item: OnbTemplateItem;
+  officeName?: string | undefined;
+}) {
+  const Icon = KIND_ICON[item.kind];
+  return (
+    <li className="flex flex-wrap items-start gap-3 px-4 py-3">
+      <Icon className="mt-0.5 size-4 shrink-0 text-primary" />
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-2 font-medium">
+          {item.title}
+          {item.source === "state" && <Lock className="size-3 text-muted-foreground" />}
+          {officeName && <Chip>{officeName}</Chip>}
+        </p>
+        <p className="text-sm text-muted-foreground">{item.detail}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Chip tone="info">{KIND_LABEL[item.kind]}</Chip>
+        <Chip>{item.owner === "staff" ? "Office staff" : "New agent"}</Chip>
+        <Chip tone={item.required ? "warn" : "muted"}>
+          {item.required ? "Required" : "Recommended"}
+        </Chip>
+        {item.gate && <Chip tone="brand">Unlocks: {GATE_LABEL[item.gate]}</Chip>}
+      </div>
+    </li>
+  );
+}
+
+// ---------- new agent ----------
+const ACTION_LABEL: Record<OnbKind, string> = {
+  profile: "Complete profile",
+  document: "Upload",
+  signature: "Sign in Authentisign",
+  verification: "Submit",
+  training: "Mark course complete",
+  policy: "Read & acknowledge",
+};
+
+function MyOnboarding({ recruit }: { recruit: Recruit }) {
+  const data = useData();
+  const all = itemsWithTemplate(recruit);
+  const mineToDo = all.filter((x) => x.tpl.owner === "recruit");
+  const staff = all.filter((x) => x.tpl.owner === "staff");
+  const p = progress(recruit);
+  const stage = stageOf(recruit);
+  const sponsor = personOf(data, recruit.sponsorId);
+  const order = useMemo(
+    () => ({ needs_correction: 0, not_started: 1, submitted: 2, approved: 3, waived: 4 }) as const,
+    [],
+  );
+  const sorted = [...mineToDo].sort((a, b) => order[a.item.state] - order[b.item.state]);
+  return (
+    <FoundationShell>
+      <PageHeader
+        eyebrow="Broker OS"
+        icon={UserPlus}
+        title={stage === "active" ? "You're all set" : "Welcome to Summit Realty Group"}
+        subtitle={`Your onboarding checklist for ${officeOf(data, recruit.officeId)?.name}. Start date ${shortDate(recruit.startDate)}.`}
+        actions={<StageChip stage={stage} />}
+      />
+      <Card className="mb-4">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium">
+              {p.done} of {p.total} required items done
+            </p>
+            <ProgressBar pct={p.pct} className="mt-2" />
+          </div>
+          <div className="text-sm text-muted-foreground">
+            Questions? <PersonChip person={sponsor} sub="Your onboarding contact" />
+          </div>
+        </div>
+      </Card>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+        <Card title="Your checklist" pad={false}>
+          <ul className="divide-y divide-border">
+            {sorted.map(({ item, tpl }) => {
+              const Icon = KIND_ICON[tpl.kind];
+              const actionable = item.state === "not_started" || item.state === "needs_correction";
+              return (
+                <li key={tpl.id} className="flex flex-wrap items-start gap-3 px-4 py-3">
+                  <Icon className="mt-0.5 size-4 shrink-0 text-primary" />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2 font-medium">
+                      {tpl.title}
+                      {!tpl.required && <Chip>Recommended</Chip>}
+                    </p>
+                    <p className="text-sm text-muted-foreground">{tpl.detail}</p>
+                    {item.state === "needs_correction" && item.note && (
+                      <p className="mt-1 rounded-lg bg-urgent-soft px-2 py-1 text-sm text-urgent">
+                        {item.note}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <ItemChip state={item.state} />
+                    {actionable && (
+                      <Btn size="sm" onClick={() => completeOnbItem(recruit.id, tpl.id)}>
+                        {item.state === "needs_correction"
+                          ? "Fix & resubmit"
+                          : ACTION_LABEL[tpl.kind]}
+                      </Btn>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+        <div className="space-y-4">
+          <Card title="Your office is handling">
+            <ul className="space-y-2 text-sm">
+              {staff.map(({ item, tpl }) => (
+                <li key={tpl.id} className="flex items-center justify-between gap-2">
+                  <span>{tpl.title}</span>
+                  <ItemChip state={item.state} />
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card title="What finishing unlocks">
+            <ul className="space-y-2 text-sm">
+              {gates(recruit).map((g) => (
+                <li key={g.gate} className="flex items-center justify-between gap-2">
+                  <span>{GATE_LABEL[g.gate]}</span>
+                  {g.open ? <Chip tone="ok">Unlocked</Chip> : <Chip tone="warn">Locked</Chip>}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Each is opened by a training item on your checklist.
+            </p>
+          </Card>
+        </div>
+      </div>
+    </FoundationShell>
+  );
+}

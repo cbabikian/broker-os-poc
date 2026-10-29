@@ -8,7 +8,7 @@ import { resetDemo, useData, useSession } from "@/domain/store";
 import { cn } from "@/lib/utils";
 
 /** Demo-only controls: persona, ownership, licenses, brokerage settings, scenarios, reset. */
-const PERSONAS = ["jordan", "priya", "marcus", "melissa"];
+const PERSONAS = ["jordan", "ava", "priya", "marcus", "melissa"];
 
 export function DemoPanel() {
   const data = useData();
@@ -45,7 +45,7 @@ export function DemoPanel() {
                   )}
                 >
                   <span className="block font-medium">{p.name}</span>
-                  <span className="block text-xs text-muted-foreground">{ROLE_LABEL[p.role]}</span>
+                  <span className="block text-xs text-muted-foreground">{p.title}</span>
                 </button>
               );
             })}

@@ -1,6 +1,17 @@
 import { allRules, computeRequirements, PHASES } from "./requirements";
 import { getState, update } from "./store";
-import type { ClientContext, Notice, Phase, RuleItem, StageId, Task } from "./types";
+import type {
+  ClientContext,
+  Notice,
+  OnbItemState,
+  Phase,
+  Recruit,
+  RuleItem,
+  StageId,
+  Task,
+} from "./types";
+import { buildSetupPlan, selfCompleting, templateById, templateFor } from "./onboarding";
+import type { State } from "./store";
 
 const now = () => getState().data.now;
 const actorId = () => getState().session.actorId;
@@ -314,5 +325,190 @@ export function ackNotice(id: string) {
   update((s) => {
     const n = s.data.notices.find((x) => x.id === id);
     if (n) n.acks[s.session.actorId] = now();
+  });
+}
+
+// ---------- Broker OS: agent onboarding ----------
+const recruitOf = (s: State, id: string) => s.data.recruits.find((r) => r.id === id);
+const log = (r: Recruit, by: string, text: string) => r.history.push({ at: now(), by, text });
+
+export function inviteRecruit(input: {
+  name: string;
+  email: string;
+  officeId: string;
+  plan: string;
+  startDate: string;
+}): string {
+  const id = uid("r");
+  update((s) => {
+    const office = s.data.offices.find((o) => o.id === input.officeId);
+    const setup = buildSetupPlan(office?.name ?? input.officeId);
+    setup[0]!.state = "done";
+    setup[0]!.at = now();
+    s.data.recruits.unshift({
+      id,
+      name: input.name,
+      email: input.email,
+      phone: "—",
+      officeId: input.officeId,
+      license: "Pending",
+      previousBrokerage: "Not provided yet",
+      plan: input.plan,
+      sponsorId: s.session.actorId,
+      invitedAt: now(),
+      startDate: input.startDate,
+      status: "open",
+      items: templateFor(input.officeId).map((tpl) => ({
+        templateId: tpl.id,
+        state: "not_started",
+      })),
+      setup,
+      history: [
+        {
+          at: now(),
+          by: s.session.actorId,
+          text: `Invited to Summit Realty Group (${office?.name ?? ""})`,
+        },
+      ],
+    });
+  });
+  return id;
+}
+
+/** The new agent completes their part of a requirement (upload, sign, acknowledge, course). */
+export function completeOnbItem(recruitId: string, templateId: string) {
+  update((s) => {
+    const r = recruitOf(s, recruitId);
+    const item = r?.items.find((i) => i.templateId === templateId);
+    const tpl = templateById(templateId);
+    if (!r || !item || !tpl) return;
+    const auto = selfCompleting(tpl.kind);
+    item.state = auto ? "approved" : "submitted";
+    item.at = now();
+    item.by = s.session.actorId;
+    delete item.note;
+    if (tpl.kind === "document") item.fileName = `${tpl.title.replace(/[^A-Za-z0-9]+/g, "_")}.pdf`;
+    const verb =
+      tpl.kind === "policy"
+        ? "Acknowledged"
+        : tpl.kind === "training"
+          ? "Completed"
+          : tpl.kind === "signature"
+            ? "Signed"
+            : "Submitted";
+    log(r, s.session.actorId, `${verb}: ${tpl.title}`);
+    // Close any correction task for this item, then route new work to the sponsor.
+    s.data.tasks.forEach((t) => {
+      if (t.recruitId === recruitId && t.ruleId === templateId && !t.done) t.done = true;
+    });
+    if (!auto)
+      s.data.tasks.push({
+        id: uid("task"),
+        title: `Review ${tpl.title} for ${r.name}`,
+        detail: "New agent onboarding",
+        source: "onboarding",
+        assigneeId: r.sponsorId,
+        fromId: s.session.actorId,
+        recruitId,
+        ruleId: templateId,
+        due: now(),
+        done: false,
+        createdAt: now(),
+      });
+  });
+}
+
+/** Staff review or complete a requirement. */
+export function reviewOnbItem(
+  recruitId: string,
+  templateId: string,
+  state: Extract<OnbItemState, "approved" | "needs_correction" | "waived">,
+  note?: string,
+) {
+  update((s) => {
+    const r = recruitOf(s, recruitId);
+    const item = r?.items.find((i) => i.templateId === templateId);
+    const tpl = templateById(templateId);
+    if (!r || !item || !tpl) return;
+    item.state = state;
+    item.at = now();
+    item.by = s.session.actorId;
+    if (note?.trim()) item.note = note.trim();
+    else delete item.note;
+    const verb =
+      state === "approved"
+        ? tpl.owner === "staff"
+          ? "Verified"
+          : "Approved"
+        : state === "waived"
+          ? "Waived"
+          : "Correction requested";
+    log(r, s.session.actorId, `${verb}: ${tpl.title}${note?.trim() ? ` (${note.trim()})` : ""}`);
+    s.data.tasks.forEach((t) => {
+      if (t.recruitId === recruitId && t.ruleId === templateId && !t.done) t.done = true;
+    });
+    if (state === "needs_correction" && r.personId)
+      s.data.tasks.push({
+        id: uid("task"),
+        title: `Fix ${tpl.title}`,
+        ...(note?.trim() ? { detail: note.trim() } : {}),
+        source: "onboarding",
+        assigneeId: r.personId,
+        fromId: s.session.actorId,
+        recruitId,
+        ruleId: templateId,
+        due: now(),
+        done: false,
+        createdAt: now(),
+      });
+  });
+}
+
+/** Aspen proposes the setup plan; nothing runs until a person confirms. */
+export function prepareSetup(recruitId: string) {
+  update((s) => {
+    const r = recruitOf(s, recruitId);
+    if (!r) return;
+    r.setupPreparedAt = now();
+    log(
+      r,
+      "aspen",
+      `Aspen prepared the setup plan (${r.setup.filter((x) => x.state === "pending").length} steps)`,
+    );
+  });
+}
+
+export function runSetup(recruitId: string) {
+  update((s) => {
+    const r = recruitOf(s, recruitId);
+    if (!r) return;
+    r.setup.forEach((step) => {
+      if (step.state !== "pending") return;
+      step.state = step.cls === "unknown" ? "manual" : "done";
+      step.at = now();
+    });
+    log(r, s.session.actorId, "Confirmed and ran setup. Back Office step left for manual entry.");
+  });
+}
+
+export function activateRecruit(recruitId: string) {
+  update((s) => {
+    const r = recruitOf(s, recruitId);
+    if (!r) return;
+    r.status = "active";
+    r.activatedAt = now();
+    const p = s.data.people.find((x) => x.id === r.personId);
+    if (p) p.title = "Agent";
+    log(r, s.session.actorId, "Activated as an agent");
+  });
+}
+
+export function withdrawRecruit(recruitId: string, reason: string) {
+  update((s) => {
+    const r = recruitOf(s, recruitId);
+    if (!r) return;
+    r.status = "withdrawn";
+    r.withdrawnReason = reason;
+    log(r, s.session.actorId, `Withdrawn: ${reason}`);
   });
 }

@@ -19,11 +19,6 @@ export const PLACEHOLDER_PAGES: Record<string, { title: string; area: string; no
   relationships: { title: "Relationships", area: "Foundation" },
   analytics: { title: "Analytics", area: "Foundation" },
   documents: { title: "Documents", area: "Foundation" },
-  "broker-os/onboarding": {
-    title: "Onboarding",
-    area: "Broker OS",
-    note: "Agent onboarding and offboarding, writing back to the Platform roster.",
-  },
   "broker-os/policies": {
     title: "Policies",
     area: "Broker OS",

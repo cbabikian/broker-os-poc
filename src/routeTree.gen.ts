@@ -14,10 +14,12 @@ import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as ChecklistsRouteImport } from './routes/checklists'
 import { Route as FundingRouteImport } from './routes/funding'
 import { Route as NoticesRouteImport } from './routes/notices'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as TransactionsRouteImport } from './routes/transactions'
+import { Route as OnboardingRecruitIdRouteImport } from './routes/onboarding_.$recruitId'
 import { Route as PSplatRouteImport } from './routes/p.$'
 import { Route as ReviewsTxIdRouteImport } from './routes/reviews_.$txId'
 import { Route as TransactionsTxIdRouteImport } from './routes/transactions_.$txId'
@@ -47,6 +49,11 @@ const NoticesRoute = NoticesRouteImport.update({
   path: '/notices',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReportsRoute = ReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -65,6 +72,11 @@ const TasksRoute = TasksRouteImport.update({
 const TransactionsRoute = TransactionsRouteImport.update({
   id: '/transactions',
   path: '/transactions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRecruitIdRoute = OnboardingRecruitIdRouteImport.update({
+  id: '/onboarding_/$recruitId',
+  path: '/onboarding/$recruitId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PSplatRoute = PSplatRouteImport.update({
@@ -89,10 +101,12 @@ export interface FileRoutesByFullPath {
   '/checklists': typeof ChecklistsRoute
   '/funding': typeof FundingRoute
   '/notices': typeof NoticesRoute
+  '/onboarding': typeof OnboardingRoute
   '/reports': typeof ReportsRoute
   '/reviews': typeof ReviewsRoute
   '/tasks': typeof TasksRoute
   '/transactions': typeof TransactionsRoute
+  '/onboarding/$recruitId': typeof OnboardingRecruitIdRoute
   '/p/$': typeof PSplatRoute
   '/reviews/$txId': typeof ReviewsTxIdRoute
   '/transactions/$txId': typeof TransactionsTxIdRoute
@@ -103,10 +117,12 @@ export interface FileRoutesByTo {
   '/checklists': typeof ChecklistsRoute
   '/funding': typeof FundingRoute
   '/notices': typeof NoticesRoute
+  '/onboarding': typeof OnboardingRoute
   '/reports': typeof ReportsRoute
   '/reviews': typeof ReviewsRoute
   '/tasks': typeof TasksRoute
   '/transactions': typeof TransactionsRoute
+  '/onboarding/$recruitId': typeof OnboardingRecruitIdRoute
   '/p/$': typeof PSplatRoute
   '/reviews/$txId': typeof ReviewsTxIdRoute
   '/transactions/$txId': typeof TransactionsTxIdRoute
@@ -118,10 +134,12 @@ export interface FileRoutesById {
   '/checklists': typeof ChecklistsRoute
   '/funding': typeof FundingRoute
   '/notices': typeof NoticesRoute
+  '/onboarding': typeof OnboardingRoute
   '/reports': typeof ReportsRoute
   '/reviews': typeof ReviewsRoute
   '/tasks': typeof TasksRoute
   '/transactions': typeof TransactionsRoute
+  '/onboarding_/$recruitId': typeof OnboardingRecruitIdRoute
   '/p/$': typeof PSplatRoute
   '/reviews_/$txId': typeof ReviewsTxIdRoute
   '/transactions_/$txId': typeof TransactionsTxIdRoute
@@ -134,10 +152,12 @@ export interface FileRouteTypes {
     | '/checklists'
     | '/funding'
     | '/notices'
+    | '/onboarding'
     | '/reports'
     | '/reviews'
     | '/tasks'
     | '/transactions'
+    | '/onboarding/$recruitId'
     | '/p/$'
     | '/reviews/$txId'
     | '/transactions/$txId'
@@ -148,10 +168,12 @@ export interface FileRouteTypes {
     | '/checklists'
     | '/funding'
     | '/notices'
+    | '/onboarding'
     | '/reports'
     | '/reviews'
     | '/tasks'
     | '/transactions'
+    | '/onboarding/$recruitId'
     | '/p/$'
     | '/reviews/$txId'
     | '/transactions/$txId'
@@ -162,10 +184,12 @@ export interface FileRouteTypes {
     | '/checklists'
     | '/funding'
     | '/notices'
+    | '/onboarding'
     | '/reports'
     | '/reviews'
     | '/tasks'
     | '/transactions'
+    | '/onboarding_/$recruitId'
     | '/p/$'
     | '/reviews_/$txId'
     | '/transactions_/$txId'
@@ -177,10 +201,12 @@ export interface RootRouteChildren {
   ChecklistsRoute: typeof ChecklistsRoute
   FundingRoute: typeof FundingRoute
   NoticesRoute: typeof NoticesRoute
+  OnboardingRoute: typeof OnboardingRoute
   ReportsRoute: typeof ReportsRoute
   ReviewsRoute: typeof ReviewsRoute
   TasksRoute: typeof TasksRoute
   TransactionsRoute: typeof TransactionsRoute
+  OnboardingRecruitIdRoute: typeof OnboardingRecruitIdRoute
   PSplatRoute: typeof PSplatRoute
   ReviewsTxIdRoute: typeof ReviewsTxIdRoute
   TransactionsTxIdRoute: typeof TransactionsTxIdRoute
@@ -223,6 +249,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NoticesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reports': {
       id: '/reports'
       path: '/reports'
@@ -249,6 +282,13 @@ declare module '@tanstack/react-router' {
       path: '/transactions'
       fullPath: '/transactions'
       preLoaderRoute: typeof TransactionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding_/$recruitId': {
+      id: '/onboarding_/$recruitId'
+      path: '/onboarding/$recruitId'
+      fullPath: '/onboarding/$recruitId'
+      preLoaderRoute: typeof OnboardingRecruitIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/p/$': {
@@ -281,10 +321,12 @@ const rootRouteChildren: RootRouteChildren = {
   ChecklistsRoute: ChecklistsRoute,
   FundingRoute: FundingRoute,
   NoticesRoute: NoticesRoute,
+  OnboardingRoute: OnboardingRoute,
   ReportsRoute: ReportsRoute,
   ReviewsRoute: ReviewsRoute,
   TasksRoute: TasksRoute,
   TransactionsRoute: TransactionsRoute,
+  OnboardingRecruitIdRoute: OnboardingRecruitIdRoute,
   PSplatRoute: PSplatRoute,
   ReviewsTxIdRoute: ReviewsTxIdRoute,
   TransactionsTxIdRoute: TransactionsTxIdRoute,
