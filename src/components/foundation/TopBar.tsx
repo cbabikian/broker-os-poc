@@ -24,12 +24,14 @@ import { setActor } from "@/domain/actions";
 import { ROLE_LABEL } from "@/domain/permissions";
 import { useActor, useData } from "@/domain/store";
 import { DemoPanel } from "./DemoPanel";
+import { VersionSwitch } from "@/components/VersionSwitch";
+import { TraceToggle } from "@/trace/TraceUI";
 
 export function TopBar() {
   const actor = useActor();
   const data = useData();
   const openTasks = data.tasks.filter((t) => t.assigneeId === actor.id && !t.done).length;
-  const personas = ["jordan", "priya", "marcus", "melissa"].map((id) =>
+  const personas = ["jordan", "priya", "marcus", "melissa", "farah"].map((id) =>
     data.people.find((p) => p.id === id)!,
   );
 
@@ -55,6 +57,8 @@ export function TopBar() {
       </div>
 
       <div className="ml-auto flex items-center gap-1 md:gap-2">
+        <VersionSwitch />
+        <TraceToggle />
         <DemoPanel />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

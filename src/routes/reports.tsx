@@ -5,6 +5,7 @@ import { BrokerOSTag, Card, EmptyState, PageHeader, Stat } from "@/components/ki
 import { daysFrom } from "@/domain/format";
 import { brokerOSOn, can } from "@/domain/permissions";
 import { useActor, useData, useSession } from "@/domain/store";
+import { TraceTag } from "@/trace/TraceUI";
 
 export const Route = createFileRoute("/reports")({
   head: () => ({ meta: [{ title: "Office Reports | Broker OS" }] }),
@@ -83,7 +84,12 @@ function ReportsPage() {
         icon={Building2}
         title="Office Reports"
         subtitle="How the back office is running. Baselines get set across the alpha cohort before migration."
-        actions={<BrokerOSTag />}
+        actions={
+          <>
+            <TraceTag id="office-reports" />
+            <BrokerOSTag />
+          </>
+        }
       />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
@@ -105,7 +111,7 @@ function ReportsPage() {
         <Stat
           label="Active deals per ops staff"
           value={(active / Math.max(1, staff)).toFixed(1)}
-          hint={`${active} deals · ${staff} staff`}
+          hint={`${active} deals · ${staff} staff · proxy for staff hours`}
         />
       </div>
       <Card title="By office" pad={false}>

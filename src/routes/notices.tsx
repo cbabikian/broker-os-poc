@@ -19,6 +19,7 @@ import { useActor, useData, useSession } from "@/domain/store";
 import { audienceOf } from "@/domain/queue";
 import type { Notice, RoleId } from "@/domain/types";
 import { cn } from "@/lib/utils";
+import { TraceTag } from "@/trace/TraceUI";
 
 export const Route = createFileRoute("/notices")({
   validateSearch: (s: Record<string, unknown>): { compose?: string } =>
@@ -61,6 +62,7 @@ function NoticesPage() {
         subtitle="Targeted by office and role, with acknowledgement tracking — so nobody assumes a notice was read because it was sent."
         actions={
           <>
+            <TraceTag id="notices" />
             <BrokerOSTag />
             {sender && (
               <Btn onClick={() => setComposing((v) => !v)}>

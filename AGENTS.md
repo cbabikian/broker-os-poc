@@ -29,7 +29,7 @@ Summit Realty Group, three Texas offices. Not production code.
   `permissions.ts` (`can(actor, action)` — never inline role checks), `queue.ts`,
   `onboarding.ts` (onboarding templates per jurisdiction/office, activation setup plan with
   Reuse/Build/Unknown capability classes, derived stage/progress/gates, seed recruits), `store.ts`
-  (one store, localStorage key `brokeros-poc-v1`), `format.ts`.
+  (one store, localStorage key `brokeros-poc-v2`), `format.ts`.
 - `src/components/kit/` — page kit and the one status vocabulary (chips, lanes, stages,
   DealLink). Build every page from these.
 - `src/components/foundation/` — shell: SideNav (Helix order), TopBar, DemoPanel, Aspen.
@@ -39,7 +39,31 @@ Summit Realty Group, three Texas offices. Not production code.
   `/reviews`, `/reviews/$txId`, `/checklists`, `/funding`, `/notices`, `/reports`,
   `/onboarding` (staff pipeline + template, or the new agent's own checklist),
   `/onboarding/$recruitId` (staff record: review, Aspen-prepared setup, activate),
+  `/trace` (evidence trace), `/v1/...` (frozen first pass),
   `/p/$` (placeholders, titles in `src/lib/navPages.ts`).
+
+## Two passes in one app
+- **Second pass** (Oct 31) lives at the root and is the one to change.
+- **First pass** (Oct 28) is frozen under `src/v1/` and `src/routes/v1/` (routes `/v1/...`, its own
+  store key `brokeros-poc-v1`). Don't edit it; it exists so reviewers can compare. The top bar's
+  First pass / Second pass switch maps the current path between them.
+
+## Traceability (keep it current)
+- `src/trace/features.ts`: every feature, its evidence (cited by source + locator, paraphrased:
+  never paste customer quotes), decisions (D1-D9), capability ids and Reuse/Extend/Build/Unknown
+  dependencies. Add an entry when you add a feature, and a `<TraceTag id="..." />` next to it.
+- `src/trace/capabilities.gen.ts`: generated from the intelligence layer's
+  `intelligence/competitive/trace.json` by `scripts/gen-trace-capabilities.py`. Don't hand-edit.
+- `src/trace/critic.ts`: findings from independent AI critic runs and their state. Never mark a
+  finding fixed without re-checking it.
+- The Evidence switch in the top bar shows the tags; `/trace` shows the whole matrix.
+
+## Honesty rules for the demo
+- Build-new steps show "Not built", never done. Extend steps that are mocked say "Simulated".
+- Money is calculated by Back Office; Broker OS shows figures labelled as mocked.
+- AI review runs only when a reviewer asks and is shown as a paid add-on.
+- Permissions are checked inside `domain/actions.ts` (`allowed()` / `canIn()` with the record's
+  office), not only by hiding buttons.
 
 ## Conventions
 - Pages render client-side only (`defaultSsr: false` in `src/start.ts`) because demo state
@@ -53,8 +77,12 @@ Summit Realty Group, three Texas offices. Not production code.
   see the pipeline. Regular agents (Jordan) don't get the Onboarding nav item.
 - Requirements = state defaults (locked) + brokerage additions + office additions, per
   jurisdiction. BC exists only to show the template is configurable.
-- Training items can carry a `gate` (a capability that stays locked until done).
-- Activation runs a setup plan: prepare (Aspen) → confirm → run. Steps classed Unknown (Back Office
-  agent record) become manual. Classes and evidence come from the intelligence-layer capability check.
+- Training items can carry a `gate`. Gates are enforced at submission (`gateBlocks` in
+  requirements.ts), staff verify training, and the record follows the agent after activation
+  (activation creates the Person). Listing-time enforcement is not built.
+- The invitation and signing packet go out at invite; the rest runs at activation: prepare (Aspen)
+  → confirm → run. Steps marked `needsPerson` (Back Office) must be ticked by staff. Classes and
+  evidence come from the intelligence-layer capability check.
+- Applicants from the brokerage's Authentisign sign-link are accepted by staff before any invite.
 - Submitting an item creates an `onboarding` task for the sponsor; a correction creates one for the
   new agent.

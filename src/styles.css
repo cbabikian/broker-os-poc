@@ -79,7 +79,6 @@
   --color-brand-soft: var(--brand-soft);
 }
 
-
 :root {
   --radius: 0.75rem;
   /* Helix 3 Foundation OS canvas: pale brand green (#e5ede7 family) under white cards */
@@ -133,8 +132,6 @@
   --shadow-urgent: 0 2px 4px oklch(0.55 0.2 27 / 0.08), 0 10px 30px oklch(0.3 0.02 60 / 0.1);
 }
 
-
-
 .dark {
   --background: oklch(0.129 0.042 264.695);
   --foreground: oklch(0.984 0.003 247.858);
@@ -178,7 +175,13 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family:
+      "Inter",
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      "Segoe UI",
+      sans-serif;
     font-feature-settings: "cv11", "ss01";
   }
 }
@@ -237,14 +240,38 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.cat-teal { color: var(--cat-teal); background-color: var(--cat-teal-soft); }
-.cat-indigo { color: var(--cat-indigo); background-color: var(--cat-indigo-soft); }
-.cat-amber { color: var(--cat-amber); background-color: var(--cat-amber-soft); }
-.cat-green { color: var(--cat-green); background-color: var(--cat-green-soft); }
-.cat-violet { color: var(--cat-violet); background-color: var(--cat-violet-soft); }
-.cat-slate { color: var(--cat-slate); background-color: var(--cat-slate-soft); }
-.cat-sky { color: var(--cat-sky); background-color: var(--cat-sky-soft); }
-.cat-moss { color: var(--cat-moss); background-color: var(--cat-moss-soft); }
+.cat-teal {
+  color: var(--cat-teal);
+  background-color: var(--cat-teal-soft);
+}
+.cat-indigo {
+  color: var(--cat-indigo);
+  background-color: var(--cat-indigo-soft);
+}
+.cat-amber {
+  color: var(--cat-amber);
+  background-color: var(--cat-amber-soft);
+}
+.cat-green {
+  color: var(--cat-green);
+  background-color: var(--cat-green-soft);
+}
+.cat-violet {
+  color: var(--cat-violet);
+  background-color: var(--cat-violet-soft);
+}
+.cat-slate {
+  color: var(--cat-slate);
+  background-color: var(--cat-slate-soft);
+}
+.cat-sky {
+  color: var(--cat-sky);
+  background-color: var(--cat-sky-soft);
+}
+.cat-moss {
+  color: var(--cat-moss);
+  background-color: var(--cat-moss-soft);
+}
 
 /* Summit Realty Group brand accent — used only for brokerage-owned content */
 :root {

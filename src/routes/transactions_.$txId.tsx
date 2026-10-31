@@ -13,9 +13,9 @@ import {
   PersonChip,
   StageTrack,
 } from "@/components/kit";
-import { advancePhase, markFellThrough, setCondition } from "@/domain/actions";
+import { advancePhase, markFellThrough } from "@/domain/actions";
 import { dateTime, money, officeOf, personOf, relDay, shortDate, txKind } from "@/domain/format";
-import { brokerOSOn, can } from "@/domain/permissions";
+import { brokerOSOn, strictFor, can } from "@/domain/permissions";
 import {
   computeRequirements,
   PHASE_LABEL,
@@ -26,10 +26,16 @@ import {
 } from "@/domain/requirements";
 import { TX_STATE_DEFAULTS } from "@/domain/rules.tx";
 import { useActor, useData, useSession } from "@/domain/store";
-import type { ConditionKey, Transaction } from "@/domain/types";
+import type { Transaction } from "@/domain/types";
 import { AmendmentDialog, uploadAmendment } from "@/features/transaction/AmendmentDialog";
 import { RequirementList } from "@/features/transaction/RequirementList";
 import { SubmissionWizard } from "@/features/transaction/SubmissionWizard";
+import {
+  DealQuestions,
+  FundingPanel,
+  GateBanner,
+  LockedTerms,
+} from "@/features/transaction/DealPanels";
 import { cn } from "@/lib/utils";
 
 type Tab = "overview" | "documents" | "details" | "history";
@@ -39,17 +45,6 @@ export const Route = createFileRoute("/transactions_/$txId")({
   head: () => ({ meta: [{ title: "Transaction | Transact" }] }),
   component: TransactionRecord,
 });
-
-const CONDITION_LABEL: Partial<Record<ConditionKey, string>> = {
-  financed: "Third-party financing",
-  hoa: "Owners' association",
-  pre1978: "Built before 1978",
-  floodZone: "Special flood hazard area",
-  coopBroker: "Co-op broker",
-  waterDistrict: "Water district",
-  shortSale: "Short sale",
-  sellerFinanced: "Seller financing",
-};
 
 function TransactionRecord() {
   const { txId } = Route.useParams();
@@ -69,7 +64,8 @@ function TransactionRecord() {
       </FoundationShell>
     );
 
-  const strict = brokerOSOn(data, client);
+  const strict = strictFor(data, client, tx);
+  const grandfathered = strict && !brokerOSOn(data, client);
   const reqs = computeRequirements(tx, data, strict);
   const sum = requirementSummary(reqs);
   const agent = personOf(data, tx.agentId);
@@ -80,7 +76,10 @@ function TransactionRecord() {
     (r) =>
       r.title === "Amendment to Extend Closing Date" && r.side === tx.side && r.txType === tx.type,
   );
-  const phaseTasks = data.tasks.filter((t) => t.txId === tx.id && !t.done);
+  const phaseTasks = data.tasks.filter(
+    (t) =>
+      t.txId === tx.id && !t.done && (t.assigneeId === actor.id || t.assigneeId === tx.agentId),
+  );
   const nextSteps = [
     ...reqs
       .filter((r) => r.blocking)
@@ -121,6 +120,9 @@ function TransactionRecord() {
                 </Chip>
               )}
               {tx.scenario && <Chip tone="brand">Demo: {tx.scenario}</Chip>}
+              {grandfathered && (
+                <Chip tone="info">Finishing under Broker OS rules (licence ended)</Chip>
+              )}
             </div>
           </div>
           <div className="flex flex-col items-end gap-2">
@@ -196,6 +198,8 @@ function TransactionRecord() {
           })}
         </div>
       </div>
+
+      {strict && tx.lane === "submission_required" && <GateBanner tx={tx} />}
 
       {/* Tabs */}
       <div className="mb-4 flex gap-1 border-b border-border">
@@ -280,28 +284,11 @@ function TransactionRecord() {
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground">
                   Texas defaults (locked) plus Summit additions, for a {txKind(tx).toLowerCase()}.
-                  Conditions below switch conditional items on.
+                  Answers in "About this deal" switch conditional items on.
                 </p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {(Object.keys(CONDITION_LABEL) as ConditionKey[]).map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      disabled={!editable}
-                      onClick={() => setCondition(tx.id, k, !tx.conditions[k])}
-                      className={cn(
-                        "rounded-full border px-2.5 py-1 text-xs",
-                        tx.conditions[k]
-                          ? "border-primary bg-accent text-accent-foreground"
-                          : "border-border text-muted-foreground",
-                      )}
-                    >
-                      {CONDITION_LABEL[k]}
-                    </button>
-                  ))}
-                </div>
               </Card>
             )}
+            {strict && <DealQuestions tx={tx} editable={editable} />}
           </div>
           <div className="space-y-4">
             <Card title="Key dates">
@@ -319,6 +306,8 @@ function TransactionRecord() {
                 <DateRow label="Submitted" v={tx.submittedAt ? dateTime(tx.submittedAt) : "—"} />
               </dl>
             </Card>
+            {strict && <LockedTerms tx={tx} />}
+            {strict && tx.type === "sale" && <FundingPanel tx={tx} />}
             {strict && (
               <Card title="Review stages" action={<BrokerOSTag />}>
                 <StageTrack stages={tx.stages} />

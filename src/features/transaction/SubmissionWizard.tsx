@@ -8,16 +8,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Btn, Chip } from "@/components/kit";
-import { setFundingType, submitForReview } from "@/domain/actions";
+import { setCondition, setFundingType, submitForReview } from "@/domain/actions";
 import { money, shortDate } from "@/domain/format";
-import { canSubmit, type Requirement } from "@/domain/requirements";
+import { canSubmit, DEAL_QUESTIONS, type Requirement } from "@/domain/requirements";
 import type { AppData, Transaction } from "@/domain/types";
 import { cn } from "@/lib/utils";
 import { RequirementList } from "./RequirementList";
 
-const STEPS = ["Paperwork", "Parties", "Details"] as const;
+const STEPS = ["Questions", "Paperwork", "Parties", "Details"] as const;
 
-/** TurboTax-style submission: Paperwork → Parties → Details, gated by the brokerage's block/warn setting. */
+/** TurboTax-style submission: Questions → Paperwork → Parties → Details, gated by block/warn and training gates. */
 export function SubmissionWizard({
   open,
   onOpenChange,
@@ -97,6 +97,44 @@ export function SubmissionWizard({
         <div className="max-h-[55vh] overflow-y-auto pr-1">
           {step === 0 && (
             <>
+              <h3 className="mb-2 text-sm font-semibold">Confirm the answers about this deal</h3>
+              <p className="mb-2 text-xs text-muted-foreground">
+                These decide which paperwork applies. Change one and the next step updates.
+              </p>
+              <ul className="divide-y divide-border rounded-xl border border-border">
+                {DEAL_QUESTIONS.filter(
+                  (q) =>
+                    tx.type === "sale" ||
+                    !["financed", "shortSale", "sellerFinanced", "manufactured"].includes(q.key),
+                ).map((q) => {
+                  const v = Boolean(tx.conditions[q.key]);
+                  return (
+                    <li key={q.key} className="flex items-center gap-3 px-3 py-2 text-sm">
+                      <span className="flex-1">{q.q}</span>
+                      {[true, false].map((ans) => (
+                        <button
+                          key={String(ans)}
+                          type="button"
+                          aria-pressed={v === ans}
+                          onClick={() => setCondition(tx.id, q.key, ans)}
+                          className={cn(
+                            "rounded-full border px-3 py-0.5 text-xs",
+                            v === ans
+                              ? "border-foreground bg-foreground text-background"
+                              : "border-border text-muted-foreground",
+                          )}
+                        >
+                          {ans ? "Yes" : "No"}
+                        </button>
+                      ))}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+          {step === 1 && (
+            <>
               <h3 className="mb-2 text-sm font-semibold">Paperwork for compliance</h3>
               <RequirementList tx={tx} reqs={reqs} strict={strict} editable onlyDue />
               {strict && !block && missing.length > 0 && (
@@ -113,7 +151,7 @@ export function SubmissionWizard({
               )}
             </>
           )}
-          {step === 1 && (
+          {step === 2 && (
             <>
               <h3 className="mb-2 text-sm font-semibold">Transaction parties</h3>
               <ul className="divide-y divide-border rounded-xl border border-border">
@@ -136,7 +174,7 @@ export function SubmissionWizard({
               </ul>
             </>
           )}
-          {step === 2 && (
+          {step === 3 && (
             <>
               <h3 className="mb-2 text-sm font-semibold">Details</h3>
               <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -186,7 +224,7 @@ export function SubmissionWizard({
                 Back
               </Btn>
             )}
-            {step < 2 ? (
+            {step < STEPS.length - 1 ? (
               <Btn onClick={() => setStep(step + 1)}>Next</Btn>
             ) : (
               <Btn

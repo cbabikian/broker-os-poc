@@ -1,0 +1,159 @@
+import { useState } from "react";
+import { FileText, Lock, ShieldQuestion, Sparkles, Upload } from "lucide-react";
+import { Btn, Chip, ReqChip } from "@/v1/components/kit";
+import { requestExemption, uploadDoc } from "@/v1/domain/actions";
+import { PHASE_LABEL, type Requirement } from "@/v1/domain/requirements";
+import type { Transaction } from "@/v1/domain/types";
+import { cn } from "@/lib/utils";
+
+const EXEMPT_REASONS = [
+  "Not applicable to this property",
+  "Provided by the other side; not available",
+  "Covered by another document on file",
+];
+
+/** Requirements grouped by phase, with the agent's actions (upload, request exemption). */
+export function RequirementList({
+  tx,
+  reqs,
+  strict,
+  editable,
+  onlyDue,
+  onUploaded,
+}: {
+  tx: Transaction;
+  reqs: Requirement[];
+  strict: boolean;
+  editable: boolean;
+  onlyDue?: boolean;
+  onUploaded?: (r: Requirement) => void;
+}) {
+  const shown = onlyDue
+    ? reqs.filter((r) => r.status !== "required_later" && r.status !== "recommended")
+    : reqs;
+  const groups = Array.from(new Set(shown.map((r) => r.rule.phase)));
+  return (
+    <div className="space-y-4">
+      {groups.map((g) => (
+        <div key={g}>
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            {PHASE_LABEL[g]}
+          </p>
+          <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+            {shown
+              .filter((r) => r.rule.phase === g)
+              .map((r) => (
+                <RequirementRow
+                  key={r.rule.id}
+                  tx={tx}
+                  r={r}
+                  strict={strict}
+                  editable={editable}
+                  onUploaded={onUploaded}
+                />
+              ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function RequirementRow({
+  tx,
+  r,
+  strict,
+  editable,
+  onUploaded,
+}: {
+  tx: Transaction;
+  r: Requirement;
+  strict: boolean;
+  editable: boolean;
+  onUploaded?: ((r: Requirement) => void) | undefined;
+}) {
+  const [exempting, setExempting] = useState(false);
+  const latest = r.docs.at(-1);
+  const canAct =
+    editable && !["approved", "exempt", "on_file", "exemption_requested"].includes(r.status);
+  const aiOpen = latest?.ai?.findings.filter((f) => !f.resolution).length ?? 0;
+  return (
+    <li className="px-3 py-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <FileText className="size-4 shrink-0 text-muted-foreground" />
+        <span className={cn("min-w-0 flex-1 text-sm", r.blocking && "font-medium")}>
+          {r.rule.title}
+          {strict && r.rule.source === "state" && (
+            <Lock
+              aria-label="Texas default"
+              className="ml-1.5 inline size-3 text-muted-foreground"
+            />
+          )}
+          {r.rule.source === "brokerage" && (
+            <span className="ml-1.5 text-[11px] font-medium text-brand">Summit addition</span>
+          )}
+          {r.rule.when && (
+            <span className="ml-1.5 text-[11px] text-muted-foreground">(conditional)</span>
+          )}
+        </span>
+        {latest && (
+          <span className="hidden max-w-[200px] truncate text-xs text-muted-foreground xl:inline">
+            {latest.name}
+          </span>
+        )}
+        {aiOpen > 0 && (
+          <Chip tone="brand">
+            <Sparkles className="size-3" /> {aiOpen} AI
+          </Chip>
+        )}
+        <ReqChip status={r.status} />
+        {canAct && (
+          <>
+            <Btn
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                uploadDoc(tx.id, r.rule.id, r.rule.title);
+                onUploaded?.(r);
+              }}
+            >
+              <Upload className="size-3" /> Upload
+            </Btn>
+            {strict && r.rule.exemptible && r.rule.level === "required" && (
+              <Btn size="sm" variant="ghost" onClick={() => setExempting((v) => !v)}>
+                <ShieldQuestion className="size-3" /> Exemption
+              </Btn>
+            )}
+          </>
+        )}
+      </div>
+      {latest?.review === "denied" && latest.reviewNote && (
+        <p className="ml-6 mt-1 rounded-lg bg-urgent-soft px-2 py-1 text-xs text-urgent">
+          Reviewer: {latest.reviewNote}
+        </p>
+      )}
+      {r.exemption && (
+        <p className="ml-6 mt-1 text-xs text-muted-foreground">
+          Exemption {r.exemption.state}: “{r.exemption.reason}”
+        </p>
+      )}
+      {exempting && (
+        <div className="ml-6 mt-2 flex flex-wrap gap-1.5">
+          {EXEMPT_REASONS.map((reason) => (
+            <button
+              key={reason}
+              type="button"
+              onClick={() => {
+                requestExemption(tx.id, r.rule.id, reason);
+                setExempting(false);
+              }}
+              className="rounded-full border border-border px-2.5 py-1 text-xs hover:bg-secondary"
+            >
+              {reason}
+            </button>
+          ))}
+        </div>
+      )}
+    </li>
+  );
+}

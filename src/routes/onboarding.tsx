@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Lock, Plus, UserPlus } from "lucide-react";
+import { ArrowRight, FileSignature, Lock, Plus, UserPlus } from "lucide-react";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
 import {
   BrokerOSTag,
@@ -14,7 +14,13 @@ import {
   Select,
   Stat,
 } from "@/components/kit";
-import { completeOnbItem, inviteRecruit } from "@/domain/actions";
+import {
+  acceptApplicant,
+  completeOnbItem,
+  declineApplicant,
+  inviteRecruit,
+} from "@/domain/actions";
+import { TraceTag } from "@/trace/TraceUI";
 import { officeOf, personOf, shortDate } from "@/domain/format";
 import {
   GATE_LABEL,
@@ -31,7 +37,7 @@ import {
   waitingOn,
   type RecruitStage,
 } from "@/domain/onboarding";
-import { brokerOSOn, can } from "@/domain/permissions";
+import { brokerOSOn, can, canIn } from "@/domain/permissions";
 import { useActor, useData, useSession } from "@/domain/store";
 import type { Jurisdiction, OnbKind, OnbSource, OnbTemplateItem, Recruit } from "@/domain/types";
 import {
@@ -85,6 +91,7 @@ type Filter = "open" | RecruitStage;
 
 function StaffOnboarding() {
   const data = useData();
+  const actor = useActor();
   const [tab, setTab] = useState<"pipeline" | "template">("pipeline");
   const [filter, setFilter] = useState<Filter>("open");
   const [inviting, setInviting] = useState(false);
@@ -107,10 +114,13 @@ function StaffOnboarding() {
         subtitle="One checklist per new agent, built from state, brokerage and office requirements. Activation sets the agent up across Lone Wolf in one step."
         actions={
           <>
+            <TraceTag id="onboarding-packet" />
             <BrokerOSTag />
-            <Btn onClick={() => setInviting((v) => !v)}>
-              <Plus className="size-4" /> Invite agent
-            </Btn>
+            {can(actor, "onboarding.provision") && (
+              <Btn onClick={() => setInviting((v) => !v)}>
+                <Plus className="size-4" /> Invite agent
+              </Btn>
+            )}
           </>
         }
       />
@@ -137,6 +147,7 @@ function StaffOnboarding() {
       </div>
 
       {inviting && <InviteForm onDone={() => setInviting(false)} />}
+      <Applicants />
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Segmented
@@ -204,23 +215,92 @@ function StaffOnboarding() {
 
       <EvidenceNote>
         <p>
-          <b className="text-foreground">Customer:</b> a 100-agent BC brokerage (Oct 29 call)
-          onboards 2–3 agents a month by hand: a Transaction Desk “personnel” template for
-          signatures plus a separate Google Drive link for resources. Their ask: “here’s this form,
-          go do everything.”
+          <b className="text-foreground">Customer:</b> a ~100-agent BC brokerage (Oct 29 call)
+          onboards 2–3 agents a month by hand from a TransactionDesk “personnel” template plus a
+          Google Drive link, and wants one action that does the rest (BC p27, p46).
         </p>
         <p>
-          <b className="text-foreground">Training gates:</b> the same brokerage blocks agents from
-          listing a mobile home until a course is done, tracked in a spreadsheet. Here that is a
-          gate on the requirement (see Manufactured housing course).
+          <b className="text-foreground">Since then, Gong:</b> BrokerSumo sends the packet and
+          creates the profile on signature, and Lone Wolf doesn't (Luxe @43:01, Lasco @29:55); an
+          onboarding director wants agents held until forms are done (W&P @43:03); card on file is
+          part of onboarding (Intero @21:56). 9 competitors claim onboarding; it shows up in 24 lost
+          deals.
         </p>
         <p>
-          <b className="text-foreground">Roadmap:</b> Agent Onboarding Workflow (row 81, MVP),
-          Policy Acknowledgments (row 78), Compliance Task Automation (row 79). One customer so far:
-          validate with 2–3 more, including a multi-office Workspace brokerage.
+          <b className="text-foreground">Roadmap:</b> Agent Onboarding Workflow (row 81, MVP) vs
+          Wave 3 in the implementation plan: still unresolved.
         </p>
       </EvidenceNote>
     </FoundationShell>
+  );
+}
+
+/** Applicants who signed the brokerage's public Authentisign sign-link. Staff accept before any invite. */
+function Applicants() {
+  const data = useData();
+  const actor = useActor();
+  const navigate = useNavigate();
+  const fresh = data.applicants.filter((a) => a.status === "new");
+  if (fresh.length === 0) return null;
+  return (
+    <Card
+      className="mb-4"
+      title={
+        <span className="flex items-center gap-2">
+          <FileSignature className="size-4 text-primary" /> New applications from your website
+        </span>
+      }
+      action={
+        <>
+          <TraceTag id="signlink-intake" />
+          <Chip tone="muted">Authentisign sign-link</Chip>
+        </>
+      }
+      pad={false}
+    >
+      <ul className="divide-y divide-border">
+        {fresh.map((a) => {
+          const mayAct = canIn(actor, "onboarding.provision", a.officeId);
+          return (
+            <li key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{a.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {a.email} · {officeOf(data, a.officeId)?.name} · signed {shortDate(a.signedAt)}
+                </p>
+                <p className="text-xs text-muted-foreground">{a.form}</p>
+              </div>
+              {mayAct ? (
+                <>
+                  <Btn size="sm" variant="ghost" onClick={() => declineApplicant(a.id)}>
+                    Decline
+                  </Btn>
+                  <Btn
+                    size="sm"
+                    onClick={() => {
+                      const id = acceptApplicant(a.id, "80/20 split");
+                      if (id)
+                        void navigate({ to: "/onboarding/$recruitId", params: { recruitId: id } });
+                    }}
+                  >
+                    Accept & invite
+                  </Btn>
+                </>
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  {officeOf(data, a.officeId)?.name} office manager decides
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
+        The public link collects name, email and a signed application only. Tax and banking forms
+        come after the invitation. Hearing about a signed link needs a new Authentisign event (not
+        built).
+      </p>
+    </Card>
   );
 }
 
@@ -281,15 +361,19 @@ function PipelineRow({ r, stage }: { r: Recruit; stage: RecruitStage }) {
 
 function InviteForm({ onDone }: { onDone: () => void }) {
   const data = useData();
+  const actor = useActor();
   const navigate = useNavigate();
+  const offices = data.offices.filter((o) => canIn(actor, "onboarding.provision", o.id));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [officeId, setOfficeId] = useState(data.offices[0]?.id ?? "aus");
+  const [officeId, setOfficeId] = useState(offices[0]?.id ?? "aus");
   const [plan, setPlan] = useState("80/20 split");
   const [start, setStart] = useState("2026-11-16");
   const items = templateFor(officeId);
   const by = (s: OnbSource) => items.filter((i) => i.source === s).length;
-  const valid = name.trim() && /\S+@\S+\.\S+/.test(email);
+  const duplicate = data.recruits.some((r) => r.email.toLowerCase() === email.trim().toLowerCase());
+  const past = start < data.now.slice(0, 10);
+  const valid = name.trim() && /\S+@\S+\.\S+/.test(email) && !duplicate && !past;
   return (
     <Card className="mb-4" title="Invite a new agent">
       <div className="grid gap-3 md:grid-cols-2">
@@ -312,7 +396,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
             label="Office"
             value={officeId}
             onChange={setOfficeId}
-            options={data.offices.map((o) => ({ value: o.id, label: o.name }))}
+            options={offices.map((o) => ({ value: o.id, label: o.name }))}
           />
           <Select
             label="Commission plan"
@@ -327,6 +411,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
             Start
             <input
               type="date"
+              min={data.now.slice(0, 10)}
               value={start}
               onChange={(e) => setStart(e.target.value)}
               className="h-9 rounded-full border border-border bg-surface px-3 text-sm text-foreground"
@@ -340,6 +425,12 @@ function InviteForm({ onDone }: { onDone: () => void }) {
           Wolf sign-in (Authentication API).
         </p>
       </div>
+      {(duplicate || past) && (
+        <p className="mt-2 text-sm text-urgent">
+          {duplicate ? "Someone with this email is already in onboarding. " : ""}
+          {past ? "The start date is in the past." : ""}
+        </p>
+      )}
       <div className="mt-3 flex justify-end gap-2">
         <Btn variant="ghost" onClick={onDone}>
           Cancel
@@ -355,7 +446,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
               startDate: new Date(`${start}T09:00:00`).toISOString(),
             });
             onDone();
-            void navigate({ to: "/onboarding/$recruitId", params: { recruitId: id } });
+            if (id) void navigate({ to: "/onboarding/$recruitId", params: { recruitId: id } });
           }}
         >
           Send invitation
@@ -496,9 +587,18 @@ function MyOnboarding({ recruit }: { recruit: Recruit }) {
       <PageHeader
         eyebrow="Broker OS"
         icon={UserPlus}
-        title={stage === "active" ? "You're all set" : "Welcome to Summit Realty Group"}
-        subtitle={`Your onboarding checklist for ${officeOf(data, recruit.officeId)?.name}. Start date ${shortDate(recruit.startDate)}.`}
-        actions={<StageChip stage={stage} />}
+        title={stage === "active" ? "Your training record" : "Welcome to Summit Realty Group"}
+        subtitle={
+          stage === "active"
+            ? `Active since ${shortDate(recruit.activatedAt)}. Training you finish here unlocks what you can submit in Transact.`
+            : `Your onboarding checklist for ${officeOf(data, recruit.officeId)?.name}. Start date ${shortDate(recruit.startDate)}.`
+        }
+        actions={
+          <>
+            <TraceTag id="training-gates" />
+            <StageChip stage={stage} />
+          </>
+        }
       />
       <Card className="mb-4">
         <div className="flex flex-wrap items-center gap-4">
@@ -571,7 +671,9 @@ function MyOnboarding({ recruit }: { recruit: Recruit }) {
               ))}
             </ul>
             <p className="mt-2 text-xs text-muted-foreground">
-              Each is opened by a training item on your checklist.
+              Each is opened by a training item on your checklist. You report a course done and your
+              office verifies it. Locked items block submitting a file that needs them (checked at
+              submission, not yet at listing).
             </p>
           </Card>
         </div>

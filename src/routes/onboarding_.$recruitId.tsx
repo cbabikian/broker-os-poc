@@ -2,8 +2,10 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
+  Ban,
   Check,
   CircleDashed,
+  Construction,
   Hand,
   ShieldCheck,
   Sparkles,
@@ -15,11 +17,13 @@ import { FoundationShell } from "@/components/foundation/FoundationShell";
 import { BrokerOSTag, Btn, Card, Chip, EmptyState, PageHeader, PersonChip } from "@/components/kit";
 import {
   activateRecruit,
+  confirmManualStep,
   prepareSetup,
   reviewOnbItem,
   runSetup,
   withdrawRecruit,
 } from "@/domain/actions";
+import { TraceTag } from "@/trace/TraceUI";
 import { dateTime, officeOf, personOf, shortDate } from "@/domain/format";
 import {
   canActivate,
@@ -33,7 +37,7 @@ import {
   setupComplete,
   stageOf,
 } from "@/domain/onboarding";
-import { brokerOSOn, can } from "@/domain/permissions";
+import { brokerOSOn, can, canIn, coversOffice } from "@/domain/permissions";
 import { useActor, useData, useSession } from "@/domain/store";
 import type { OnbItem, OnbKind, OnbTemplateItem, Recruit } from "@/domain/types";
 import {
@@ -95,11 +99,19 @@ function RecruitPage() {
         subtitle={`${r.previousBrokerage ?? ""} · ${r.plan} · starts ${shortDate(r.startDate)}`}
         actions={
           <>
+            <TraceTag id="onboarding-packet" />
+            <TraceTag id="onboarding-scope" />
             <BrokerOSTag />
             <StageChip stage={stage} />
           </>
         }
       />
+      {!coversOffice(actor, r.officeId) && (
+        <p className="mb-4 rounded-xl bg-secondary px-4 py-2 text-sm text-muted-foreground">
+          {office?.name} is not your office. You can see this record; {office?.name}'s office
+          manager, compliance or the broker act on it.
+        </p>
+      )}
       <Card className="mb-4">
         <div className="flex flex-wrap items-center gap-4">
           <div className="min-w-[220px] flex-1">
@@ -140,8 +152,9 @@ function RecruitPage() {
               ))}
             </ul>
             <p className="mt-2 text-xs text-muted-foreground">
-              Enforced by the Broker OS rules engine: a locked agent is warned or blocked when they
-              try the action, the same block-or-warn setting as document rules.
+              Enforced at submission: Transact won't accept a file that needs a locked capability
+              (see Farah Siddiqui's manufactured-home listing). Listing-time enforcement is not
+              built.
             </p>
           </Card>
           <Card title="Details">
@@ -155,7 +168,9 @@ function RecruitPage() {
               <dt className="text-muted-foreground">Login</dt>
               <dd>{loginAccepted(r) ? "Invitation accepted" : "Not accepted yet"}</dd>
             </dl>
-            {r.status === "open" && <Withdraw r={r} />}
+            {r.status === "open" && canIn(actor, "onboarding.provision", r.officeId) && (
+              <Withdraw r={r} />
+            )}
           </Card>
           <Card title="Activity">
             <ol className="space-y-2 text-sm">
@@ -178,8 +193,10 @@ function RecruitPage() {
           <b className="text-foreground">Setup plan classes</b> come from the capability check in
           the intelligence layer (products/broker-os/agent-onboarding).{" "}
           <b className="text-foreground">Reuse</b> = exists today and is confirmed in code;{" "}
-          <b className="text-foreground">Build new</b> = Broker OS work;{" "}
-          <b className="text-foreground">Unknown</b> = no integration found, so staff do it by hand.
+          <b className="text-foreground">Extend</b> = the pieces exist but need new orchestration
+          (shown as Simulated); <b className="text-foreground">Build new</b> = shown as Not built,
+          never as done; <b className="text-foreground">Unknown</b> = no integration found, so a
+          person does it and ticks it.
         </p>
         <p>
           <b className="text-foreground">Prepare → confirm → run:</b> Aspen proposes the plan;
@@ -204,10 +221,14 @@ function BackLink() {
 
 function RequirementRow({ r, item, tpl }: { r: Recruit; item: OnbItem; tpl: OnbTemplateItem }) {
   const data = useData();
+  const actor = useActor();
   const [correcting, setCorrecting] = useState(false);
   const [note, setNote] = useState("");
   const Icon = KIND_ICON[tpl.kind];
-  const open = r.status === "open";
+  // Training stays reviewable after activation: the agent's record follows them (critic C9).
+  const open =
+    (r.status === "open" || (r.status === "active" && tpl.kind === "training")) &&
+    canIn(actor, "onboarding.review", r.officeId);
   const staffToDo =
     tpl.owner === "staff" && (item.state === "not_started" || item.state === "submitted");
   const toReview = tpl.owner === "recruit" && item.state === "submitted";
@@ -296,29 +317,43 @@ function RequirementRow({ r, item, tpl }: { r: Recruit; item: OnbItem; tpl: OnbT
 }
 
 function SetupPlan({ r }: { r: Recruit }) {
+  const data = useData();
+  const actor = useActor();
   const stage = stageOf(r);
   const ready = stage === "ready";
   const pending = r.setup.filter((s) => s.state === "pending").length;
+  const manual = r.setup.filter((s) => s.state === "manual").length;
+  const mayProvision = canIn(actor, "onboarding.provision", r.officeId);
+  const mayActivate = canIn(actor, "onboarding.activate", r.officeId);
   const [confirming, setConfirming] = useState(false);
   return (
     <Card
       title="Activation setup"
       action={
-        r.setupPreparedAt && pending > 0 ? (
-          <Chip tone="brand">
-            <Sparkles className="size-3" /> Prepared by Aspen
-          </Chip>
-        ) : null
+        <>
+          <TraceTag id="onboarding-packet" />
+          {r.setupPreparedAt && pending > 0 ? (
+            <Chip tone="brand">
+              <Sparkles className="size-3" /> Plan drafted by Aspen
+            </Chip>
+          ) : null}
+        </>
       }
     >
       <ol className="space-y-3">
         {r.setup.map((s) => (
-          <li key={s.id} className="flex items-start gap-2.5">
+          <li key={s.id} className="flex items-start gap-2.5" data-testid={`setup-${s.id}`}>
             <span className="mt-0.5">
               {s.state === "done" ? (
                 <Check className="size-4 text-ok" />
+              ) : s.state === "manual_done" ? (
+                <Hand className="size-4 text-ok" />
               ) : s.state === "manual" ? (
                 <Hand className="size-4 text-warn" />
+              ) : s.state === "not_built" ? (
+                <Construction className="size-4 text-muted-foreground" />
+              ) : s.state === "revoked" ? (
+                <Ban className="size-4 text-urgent" />
               ) : (
                 <CircleDashed className="size-4 text-muted-foreground" />
               )}
@@ -327,36 +362,53 @@ function SetupPlan({ r }: { r: Recruit }) {
               <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
                 {s.label}
                 <ClassChip cls={s.cls} />
+                {s.state === "done" && s.cls !== "reuse" && <Chip>Simulated</Chip>}
+                {s.state === "not_built" && <Chip>Not built</Chip>}
+                {s.state === "revoked" && <Chip tone="urgent">Revoked</Chip>}
               </p>
               <p className="text-xs text-muted-foreground">
                 {s.system} · {s.evidence}
-                {s.state === "manual" ? " Done by hand." : ""}
+                {s.state === "manual_done"
+                  ? ` Done by hand by ${personOf(data, s.by)?.name ?? "staff"}.`
+                  : ""}
               </p>
+              {s.state === "manual" && mayProvision && (
+                <div className="mt-1.5">
+                  <Btn size="sm" variant="outline" onClick={() => confirmManualStep(r.id, s.id)}>
+                    <Hand className="size-3" /> I did this by hand
+                  </Btn>
+                </div>
+              )}
             </div>
           </li>
         ))}
       </ol>
       {r.status === "open" && (
         <div className="mt-4 space-y-2 border-t border-border pt-3">
-          {!ready && pending > 0 && (
+          {!mayProvision && (
+            <p className="text-xs text-muted-foreground">
+              Office managers and the broker run setup. Compliance reviews the documents.
+            </p>
+          )}
+          {mayProvision && !ready && pending > 0 && (
             <p className="text-xs text-muted-foreground">
               Setup can run once every required item is done.
             </p>
           )}
-          {ready && pending > 0 && !r.setupPreparedAt && (
+          {mayProvision && ready && pending > 0 && !r.setupPreparedAt && (
             <Btn onClick={() => prepareSetup(r.id)}>
-              <Sparkles className="size-4" /> Ask Aspen to prepare setup
+              <Sparkles className="size-4" /> Ask Aspen to draft the setup
             </Btn>
           )}
-          {ready && pending > 0 && r.setupPreparedAt && !confirming && (
+          {mayProvision && ready && pending > 0 && r.setupPreparedAt && !confirming && (
             <Btn onClick={() => setConfirming(true)}>Review & run setup</Btn>
           )}
           {confirming && (
             <div className="rounded-xl border border-border bg-secondary/50 p-3 text-sm">
               <p>
-                This creates {r.name}'s Lone Wolf user, licenses and roster entry, opens the
-                resources library and sends a welcome notice. Back Office has no integration, so
-                it's left for you to enter by hand.
+                This sends {r.name}'s signing packet, creates the agent and seats, and publishes
+                them to roster (simulated in this prototype). Back Office and the fee card have no
+                integration: you'll tick them once done by hand. The resources library is not built.
               </p>
               <div className="mt-2 flex gap-2">
                 <Btn
@@ -374,7 +426,12 @@ function SetupPlan({ r }: { r: Recruit }) {
               </div>
             </div>
           )}
-          {setupComplete(r) && (
+          {manual > 0 && pending === 0 && (
+            <p className="text-xs font-medium text-warn">
+              {manual} step{manual === 1 ? "" : "s"} still need a person before activation.
+            </p>
+          )}
+          {setupComplete(r) && mayActivate && (
             <Btn disabled={!canActivate(r)} onClick={() => activateRecruit(r.id)}>
               <UserCheck className="size-4" /> Activate agent
             </Btn>

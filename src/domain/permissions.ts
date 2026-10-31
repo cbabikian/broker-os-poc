@@ -13,7 +13,13 @@ export type Action =
   | "notices.send"
   | "reports.view"
   | "tx.viewAll"
-  | "onboarding.manage";
+  | "onboarding.manage"
+  | "onboarding.review"
+  | "onboarding.provision"
+  | "onboarding.activate"
+  | "review.final"
+  | "change.decide"
+  | "funding.request";
 
 const MATRIX: Record<Action, RoleId[]> = {
   "queue.view": ["reviewer", "tc", "office_manager", "broker"],
@@ -29,9 +35,26 @@ const MATRIX: Record<Action, RoleId[]> = {
   "reports.view": ["broker", "office_manager"],
   "tx.viewAll": ["reviewer", "tc", "office_manager", "broker"],
   "onboarding.manage": ["broker", "office_manager", "reviewer"],
+  // Critic C6 (2026-10-29): split onboarding rights. Compliance reviews documents but does not
+  // see pay or provision accounts; office managers provision and activate in their own office.
+  "onboarding.review": ["broker", "office_manager", "reviewer"],
+  "onboarding.provision": ["broker", "office_manager"],
+  "onboarding.activate": ["broker", "office_manager"],
+  // Two-tier review: final approval by the broker (RE/MAX Prairie, WW TD calls).
+  "review.final": ["broker"],
+  "change.decide": ["reviewer", "broker"],
+  "funding.request": ["agent", "tc", "office_manager", "broker"],
 };
 
 export const can = (actor: Person, action: Action) => MATRIX[action].includes(actor.role);
+
+/** Office managers act on their own office only; brokers and compliance cover every office. */
+export const coversOffice = (actor: Person, officeId: string) =>
+  actor.role !== "office_manager" || actor.officeId === officeId;
+
+/** can() plus office scope, for records that belong to one office. */
+export const canIn = (actor: Person, action: Action, officeId: string) =>
+  can(actor, action) && coversOffice(actor, officeId);
 
 export const ROLE_LABEL: Record<RoleId, string> = {
   agent: "Agent",
@@ -54,3 +77,11 @@ export function visibleTransactions(
     return data.transactions.filter((t) => t.agentId === actor.id);
   return data.transactions;
 }
+
+/**
+ * D4: the strict module applies to licensed brokerages, and to deals that started under Broker OS
+ * even after the licence lapses (they finish under the rules they started with).
+ */
+export const strictFor = (data: AppData, client: ClientContext, tx: Transaction) =>
+  brokerOSOn(data, client) ||
+  (client === "brokerage" && Boolean(tx.brokerOSAtStart) && tx.status === "active");

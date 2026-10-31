@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  FileSearch,
   AlertTriangle,
   ArrowRight,
   CalendarDays,
@@ -63,6 +64,8 @@ function Home() {
         </p>
       </div>
 
+      <SecondPassBanner />
+
       {!staffView && <AgentHome />}
       {staffView && actor.role === "reviewer" && <ReviewerHome strict={strict} />}
       {staffView &&
@@ -72,6 +75,25 @@ function Home() {
 
       {client === "brokerage" && strict && <NoticesModule />}
     </FoundationShell>
+  );
+}
+
+/** Prototype-only: what changed since the first pass, for reviewers flipping between them. */
+function SecondPassBanner() {
+  const { trace } = useSession();
+  return (
+    <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-info/50 bg-info-soft/50 px-4 py-3 text-sm">
+      <FileSearch className="size-5 text-info" />
+      <p className="min-w-0 flex-1">
+        <b>POC second pass.</b> Rebuilt against 50 Gong calls, win/loss, support and the code scans.
+        Every new feature is traced to its evidence
+        {trace ? " (tags are on)" : "; turn on Evidence in the top bar to see tags on each screen"}.
+        Use First pass / Second pass to compare.
+      </p>
+      <Link to="/trace" className="text-sm font-semibold text-info hover:underline">
+        Evidence trace
+      </Link>
+    </div>
   );
 }
 

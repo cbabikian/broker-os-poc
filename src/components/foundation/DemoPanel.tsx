@@ -2,13 +2,20 @@ import { Link } from "@tanstack/react-router";
 import { FlaskConical, RotateCcw } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
-import { setActor, setBackOffice, setClient, setLicense, setSubmitMode } from "@/domain/actions";
+import {
+  setActor,
+  setBackOffice,
+  setClient,
+  setLicense,
+  setReviewTiers,
+  setSubmitMode,
+} from "@/domain/actions";
 import { ROLE_LABEL } from "@/domain/permissions";
 import { resetDemo, useData, useSession } from "@/domain/store";
 import { cn } from "@/lib/utils";
 
 /** Demo-only controls: persona, ownership, licenses, brokerage settings, scenarios, reset. */
-const PERSONAS = ["jordan", "ava", "priya", "marcus", "melissa"];
+const PERSONAS = ["jordan", "ava", "farah", "priya", "marcus", "grace", "melissa"];
 
 export function DemoPanel() {
   const data = useData();
@@ -69,7 +76,7 @@ export function DemoPanel() {
             </Row>
             <Row
               label="AI document review"
-              hint={`Separate charge · ${data.aiReviewsUsed} files reviewed`}
+              hint={`Metered add-on · ${data.aiReviewsUsed} files this month`}
             >
               <Switch
                 checked={data.licenses.aiReview}
@@ -80,6 +87,12 @@ export function DemoPanel() {
               <Switch
                 checked={data.settings.submitMode === "block"}
                 onCheckedChange={(v) => setSubmitMode(v ? "block" : "warn")}
+              />
+            </Row>
+            <Row label="Two-tier review" hint="Preliminary review, then broker approval">
+              <Switch
+                checked={data.settings.reviewTiers === 2}
+                onCheckedChange={(v) => setReviewTiers(v ? 2 : 1)}
               />
             </Row>
             <Row label="Uses Lone Wolf Back Office" hint="Off = QuickBooks sync">

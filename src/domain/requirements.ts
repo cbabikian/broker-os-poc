@@ -1,5 +1,62 @@
 import { TX_STATE_DEFAULTS } from "./rules.tx";
-import type { AppData, DocFile, Exemption, Phase, RuleItem, Transaction } from "./types";
+import { agentGates, GATE_LABEL } from "./onboarding";
+import type {
+  AppData,
+  ConditionKey,
+  DocFile,
+  Exemption,
+  GateId,
+  Phase,
+  RuleItem,
+  Transaction,
+} from "./types";
+
+/**
+ * Guided questions (Workspace's "TurboTax-style" intake). Each answer switches conditional
+ * rules on, and every conditional requirement shows the answer that triggered it.
+ */
+export const DEAL_QUESTIONS: Array<{ key: ConditionKey; q: string; because: string }> = [
+  { key: "financed", q: "Is the buyer financing the purchase?", because: "Buyer is financing" },
+  { key: "pre1978", q: "Was the home built before 1978?", because: "Built before 1978" },
+  { key: "hoa", q: "Is the property in an HOA?", because: "Property is in an HOA" },
+  {
+    key: "floodZone",
+    q: "Is the property in a flood zone?",
+    because: "Property is in a flood zone",
+  },
+  { key: "manufactured", q: "Is it a manufactured home?", because: "Manufactured home" },
+  { key: "shortSale", q: "Is this a short sale?", because: "Short sale" },
+  { key: "sellerFinanced", q: "Is the seller financing?", because: "Seller financing" },
+  {
+    key: "waterDistrict",
+    q: "Is it in a water or utility district (MUD)?",
+    because: "In a utility district",
+  },
+  {
+    key: "coopBroker",
+    q: "Is another brokerage on the other side?",
+    because: "Co-op brokerage involved",
+  },
+];
+export const CONDITION_BECAUSE: Partial<Record<ConditionKey, string>> = {
+  ...Object.fromEntries(DEAL_QUESTIONS.map((x) => [x.key, x.because])),
+  closingExtended: "Closing date was amended",
+  fellThrough: "Deal fell through",
+};
+
+/** Training gates that stop this deal being submitted (Broker OS onboarding → Transact). */
+export function gateBlocks(
+  tx: Transaction,
+  data: AppData,
+): Array<{ gate: GateId; via: string; label: string }> {
+  const { closed } = agentGates(data, tx.agentId);
+  const hits: GateId[] = ["submit_transactions"];
+  if (tx.conditions.manufactured) hits.push("list_manufactured");
+  if (tx.conditions.floodZone) hits.push("flood_disclosure");
+  return hits
+    .filter((g) => closed.has(g))
+    .map((g) => ({ gate: g, via: closed.get(g)!, label: GATE_LABEL[g] }));
+}
 
 export const PHASES: Phase[] = ["start", "contract", "pre_closing", "post_closing"];
 export const PHASE_LABEL: Record<Phase | "termination", string> = {
@@ -116,6 +173,12 @@ export function canSubmit(tx: Transaction, reqs: Requirement[], data: AppData, s
   if (tx.locked) return { ok: false, reason: "Submitted and locked for review." };
   if (!strict) return { ok: true, reason: "" };
   if (!submissionWindowOpen(tx)) return { ok: false, reason: "Submission opens at Pre-Closing." };
+  const gate = gateBlocks(tx, data)[0];
+  if (gate)
+    return {
+      ok: false,
+      reason: `Training required first: ${gate.via}. Complete it in Onboarding.`,
+    };
   const missing = reqs.filter((r) => r.blocking).length;
   if (missing > 0 && data.settings.submitMode === "block")
     return {

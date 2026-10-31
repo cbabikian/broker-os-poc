@@ -119,7 +119,10 @@ const RECRUIT_LOGIN = person(
   "70/30 split",
 );
 
-export const PEOPLE: Person[] = [...STAFF, ...AGENTS, RECRUIT_LOGIN];
+/** Activated last week through Broker OS onboarding; her training record follows her. */
+const NEW_AGENT = person("farah", "Farah Siddiqui", "agent", "Agent", "sat", "90/10 cap");
+
+export const PEOPLE: Person[] = [...STAFF, ...AGENTS, RECRUIT_LOGIN, NEW_AGENT];
 
 const STREETS = [
   "Ivy Bend Ln",
@@ -270,6 +273,42 @@ const SCENARIOS: Spec[] = [
     closingIn: -1,
     fundingType: "table",
     conditions: { financed: true },
+  },
+  {
+    scenario: "Preliminary review done, waiting on broker approval",
+    agentId: "agent-5",
+    type: "sale",
+    side: "seller",
+    phase: "pre_closing",
+    lane: "pending_review",
+    docFill: 1,
+    closingIn: 2,
+    fundingType: "table",
+    conditions: { financed: true },
+  },
+  {
+    scenario: "Price change requested on a locked file",
+    agentId: "jordan",
+    type: "sale",
+    side: "buyer",
+    phase: "pre_closing",
+    lane: "pending_review",
+    docFill: 1,
+    closingIn: 8,
+    fundingType: "standard",
+    conditions: { financed: true },
+  },
+  {
+    scenario: "Training gate blocks a manufactured-home listing",
+    agentId: "farah",
+    type: "sale",
+    side: "seller",
+    phase: "pre_closing",
+    lane: "submission_required",
+    docFill: 1,
+    closingIn: 6,
+    fundingType: "standard",
+    conditions: { financed: true, manufactured: true },
   },
   {
     scenario: "Lease ready for review",
@@ -470,10 +509,13 @@ export function buildSeed(): AppData {
       lane: s.lane,
       locked: s.lane === "pending_review",
       ...(s.lane === "pending_review" || s.lane === "needs_correction" || s.lane === "approved"
-        ? { submittedAt: day(-1 - Math.floor(r() * 3), 14) }
+        ? { submittedAt: day((s.lane === "approved" ? -6 : -1) - Math.floor(r() * 3), 14) }
         : {}),
       stages: stagesFor(s.stagesDone ?? 0),
       exemptions: [],
+      changeRequests: [],
+      brokerOSAtStart: true,
+      ...(s.lane === "pending_review" ? { reviewStep: "preliminary" as const } : {}),
       history: [{ at: day(-40, 9), by: agent.id, text: "Transaction created" }],
       ...(s.scenario ? { scenario: s.scenario } : {}),
     };
@@ -560,6 +602,35 @@ export function buildSeed(): AppData {
     }
     if (tx.submittedAt)
       tx.history.push({ at: tx.submittedAt, by: agent.id, text: "Submitted for review" });
+    if (s.scenario === "Preliminary review done, waiting on broker approval") {
+      tx.reviewStep = "broker";
+      documents
+        .filter((d) => d.txId === tx.id)
+        .forEach((d) => {
+          d.review = "approved";
+          d.reviewedBy = "priya";
+        });
+      tx.history.push({
+        at: day(0, 8),
+        by: "priya",
+        text: "Preliminary review complete. Sent to Melissa Davis for broker approval.",
+      });
+    }
+    if (s.scenario === "Price change requested on a locked file") {
+      tx.changeRequests.push({
+        id: `cr-${tx.id}`,
+        field: "price",
+        from: String(tx.price),
+        to: String(tx.price - 7500),
+        reason: "Repair credit negotiated after inspection (amendment uploaded).",
+        by: agent.id,
+        at: day(0, 8),
+        state: "requested",
+      });
+      tx.history.push({ at: day(0, 8), by: agent.id, text: "Requested a sale price change" });
+    }
+    if (s.scenario === "Approved, waiting on funding")
+      tx.funding = { requestedAt: day(0, 7), by: agent.id, recipe: "table" };
     transactions.push(tx);
   });
 
@@ -739,7 +810,7 @@ export function buildSeed(): AppData {
     }
 
   return {
-    version: 2,
+    version: 3,
     now: DEMO_NOW,
     offices: OFFICES,
     people: PEOPLE,
@@ -749,9 +820,29 @@ export function buildSeed(): AppData {
     tasks,
     events,
     notices,
-    settings: { submitMode: "block", backOffice: true },
+    settings: { submitMode: "block", backOffice: true, reviewTiers: 2 },
     licenses: { brokerOS: true, aiReview: true },
     aiReviewsUsed: 37,
     recruits,
+    applicants: [
+      {
+        id: "ap-1",
+        name: "Marisol Vega",
+        email: "marisol.vega@mail.example",
+        officeId: "sat",
+        signedAt: day(0, 7),
+        form: "Join Summit: agent application (sign-link on summitrealty.example)",
+        status: "new",
+      },
+      {
+        id: "ap-2",
+        name: "Trent Holloway",
+        email: "trent.h@mail.example",
+        officeId: "aus",
+        signedAt: day(-1, 21),
+        form: "Join Summit: agent application (sign-link on summitrealty.example)",
+        status: "new",
+      },
+    ],
   };
 }

@@ -10,13 +10,15 @@ import type { AppData, ClientContext } from "./types";
 export interface Session {
   actorId: string;
   client: ClientContext;
+  /** Evidence mode: show trace tags on every traced feature. */
+  trace?: boolean;
 }
 export interface State {
   data: AppData;
   session: Session;
 }
 
-const KEY = "brokeros-poc-v1";
+const KEY = "brokeros-poc-v2";
 const initial = (): State => ({
   data: buildSeed(),
   session: { actorId: "priya", client: "brokerage" },

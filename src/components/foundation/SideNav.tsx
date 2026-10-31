@@ -1,6 +1,7 @@
 import { useEffect, useState, type ElementType, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+  FileSearch,
   ArrowLeftRight,
   BadgeDollarSign,
   BarChart3,
@@ -138,12 +139,28 @@ function useEntries(): Entry[] {
       ...(can(actor, "onboarding.manage") ||
       data.recruits.some((r) => r.personId === actor.id && r.status === "open")
         ? [{ kind: "item" as const, label: "Onboarding", icon: UserPlus, to: "/onboarding" }]
-        : []),
+        : data.recruits.some((r) => r.personId === actor.id && r.status === "active")
+          ? [{ kind: "item" as const, label: "My training", icon: UserPlus, to: "/onboarding" }]
+          : []),
       { kind: "item", label: "Policies", icon: ScrollText, to: placeholder("broker-os/policies") },
       ...(can(actor, "reports.view") || can(actor, "queue.view")
         ? [{ kind: "item" as const, label: "Office Reports", icon: Building2, to: "/reports" }]
         : []),
     );
+  }
+
+  // Critic C5: a new agent before activation has a limited identity: no Transact or Authentisign
+  // until setup grants the seats.
+  if (data.recruits.some((r) => r.personId === actor.id && r.status === "open")) {
+    const keep = new Set(["Home", "Tasks", "Calendar", "Onboarding", "Notices", "Policies"]);
+    const limited = entries.filter(
+      (e) => e.kind === "section" || (e.kind === "item" && keep.has(e.label)),
+    );
+    limited.push(
+      { kind: "section", label: "Prototype" },
+      { kind: "item", label: "Evidence trace", icon: FileSearch, to: "/trace" },
+    );
+    return limited;
   }
 
   entries.push(
@@ -157,6 +174,8 @@ function useEntries(): Entry[] {
     },
     { kind: "item", label: "Boost", icon: Rocket, to: placeholder("connected/boost") },
     { kind: "item", label: "Spacio", icon: DoorOpen, to: placeholder("connected/spacio") },
+    { kind: "section", label: "Prototype" },
+    { kind: "item", label: "Evidence trace", icon: FileSearch, to: "/trace" },
   );
   return entries;
 }

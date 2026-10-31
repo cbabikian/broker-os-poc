@@ -32,9 +32,12 @@ import {
   returnToAgent,
   reviewDoc,
   runAIReview,
+  sendToBroker,
 } from "@/domain/actions";
+import { LockedTerms } from "@/features/transaction/DealPanels";
+import { TraceTag } from "@/trace/TraceUI";
 import { personOf, relDay, shortDate, STAGE_LABEL, txKind } from "@/domain/format";
-import { brokerOSOn, can } from "@/domain/permissions";
+import { brokerOSOn, strictFor, can } from "@/domain/permissions";
 import { computeRequirements, PHASE_LABEL, type Requirement } from "@/domain/requirements";
 import { useActor, useData, useSession } from "@/domain/store";
 import type { DocFile } from "@/domain/types";
@@ -51,7 +54,7 @@ function ReviewFile() {
   const actor = useActor();
   const { client } = useSession();
   const tx = data.transactions.find((t) => t.id === txId);
-  const strict = brokerOSOn(data, client);
+  const strict = tx ? strictFor(data, client, tx) : brokerOSOn(data, client);
   const reqs = tx ? computeRequirements(tx, data, strict) : [];
   const firstToReview =
     reqs.find((r) => r.status === "on_file" || r.status === "exemption_requested") ?? reqs[0];
@@ -68,6 +71,7 @@ function ReviewFile() {
   const current = reqs.find((r) => r.rule.id === selected) ?? firstToReview;
   const doc = current?.docs.at(-1);
   const canReview = can(actor, "doc.review") && tx.lane === "pending_review";
+  const step = tx.reviewStep;
   const blockers = strict ? approvalBlockers(tx.id) : [];
   const next = nextStage(tx.stages);
   const goNext = () => {
@@ -221,7 +225,11 @@ function ReviewFile() {
             canReview={canReview}
             blockersCount={blockers.length}
             txId={tx.id}
+            step={step}
+            canFinal={can(actor, "review.final")}
+            brokerName={data.people.find((p) => p.role === "broker")?.name ?? "the broker"}
           />
+          {strict && (tx.changeRequests.length > 0 || tx.locked) && <LockedTerms tx={tx} />}
           {strict && tx.lane === "approved" && next && (
             <div className="surface-card p-4">
               <div className="mb-2 flex items-center gap-2">
@@ -259,11 +267,17 @@ function FileDecision({
   canReview,
   blockersCount,
   txId,
+  step,
+  canFinal,
+  brokerName,
 }: {
   reqs: Requirement[];
   canReview: boolean;
   blockersCount: number;
   txId: string;
+  step: "preliminary" | "broker" | undefined;
+  canFinal: boolean;
+  brokerName: string;
 }) {
   const denied = reqs.filter((r) => r.status === "denied").length;
   const toReview = reqs.filter(
@@ -276,14 +290,39 @@ function FileDecision({
       <p className="mt-1 text-xs text-muted-foreground">
         {toReview} to review · {denied} denied · {blockersCount} blocking approval
       </p>
+      {step && (
+        <div className="mt-2 flex items-center gap-1.5 text-xs">
+          <Chip tone={step === "broker" ? "info" : "muted"}>
+            {step === "broker"
+              ? "Step 2 of 2 · Broker approval"
+              : "Step 1 of 2 · Preliminary review"}
+          </Chip>
+          <TraceTag id="two-tier-review" />
+        </div>
+      )}
       <div className="mt-3 flex flex-col gap-2">
-        <Btn
-          disabled={blockersCount > 0}
-          title={blockersCount ? "Every required item must be approved or exempt" : ""}
-          onClick={() => completeStage(txId, "approval")}
-        >
-          <Check className="size-4" /> Approve file
-        </Btn>
+        {step === "preliminary" ? (
+          <Btn
+            disabled={blockersCount > 0}
+            title={blockersCount ? "Every required item must be approved or exempt" : ""}
+            onClick={() => sendToBroker(txId)}
+          >
+            <Check className="size-4" /> Send to {brokerName.split(" ")[0]} for approval
+          </Btn>
+        ) : step === "broker" && !canFinal ? (
+          <p className="rounded-lg bg-info-soft px-3 py-2 text-xs text-info">
+            Waiting on {brokerName} for final approval.
+          </p>
+        ) : (
+          <Btn
+            disabled={blockersCount > 0}
+            title={blockersCount ? "Every required item must be approved or exempt" : ""}
+            onClick={() => completeStage(txId, "approval")}
+          >
+            <Check className="size-4" />{" "}
+            {step === "broker" ? "Give final approval" : "Approve file"}
+          </Btn>
+        )}
         <Btn variant="outline" disabled={denied === 0} onClick={() => returnToAgent(txId)}>
           <Send className="size-4" /> Return to agent with summary
         </Btn>
@@ -340,18 +379,25 @@ function DocPreview({ doc }: { doc: DocFile }) {
 }
 
 function AIPanel({ doc }: { doc: DocFile }) {
+  const used = useData().aiReviewsUsed;
   const open = doc.ai?.findings.filter((f) => !f.resolution) ?? [];
   return (
     <div className="surface-card p-4">
       <div className="flex items-center gap-2">
         <Sparkles className="size-4 text-brand" />
         <p className="text-sm font-semibold">AI review</p>
-        <Chip tone="brand">Add-on</Chip>
+        <Chip tone="brand">Paid add-on</Chip>
+        <TraceTag id="ai-metering" className="ml-auto" />
       </div>
+      <p className="mt-1 text-[11px] text-muted-foreground">
+        Billed per file · {used} files reviewed this month · metering is not built yet
+      </p>
       {!doc.ai ? (
-        <Btn size="sm" variant="outline" onClick={() => runAIReview(doc.id)}>
-          <Sparkles className="size-3" /> Review with AI
-        </Btn>
+        <div className="mt-2">
+          <Btn size="sm" variant="outline" onClick={() => runAIReview(doc.id)}>
+            <Sparkles className="size-3" /> Review with AI (1 file)
+          </Btn>
+        </div>
       ) : open.length === 0 ? (
         <p className="mt-2 text-xs text-muted-foreground">Reviewed by AI · no open suggestions.</p>
       ) : (

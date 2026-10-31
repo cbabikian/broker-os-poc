@@ -4,7 +4,8 @@ import type { AppData, Notice, Person, Transaction } from "./types";
 
 /** What this person can act on next: reviewers approve/confirm, office managers fund/file. */
 export function actionableFor(tx: Transaction, actor: Person) {
-  if (tx.lane === "pending_review") return can(actor, "doc.review");
+  if (tx.lane === "pending_review")
+    return tx.reviewStep === "broker" ? can(actor, "review.final") : can(actor, "doc.review");
   if (tx.lane === "approved") {
     const next = nextStage(tx.stages);
     return next ? can(actor, `stage.${next}`) : false;

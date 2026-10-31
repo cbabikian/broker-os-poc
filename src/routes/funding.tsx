@@ -13,9 +13,10 @@ import {
   Stat,
   StageTrack,
 } from "@/components/kit";
-import { completeStage, nextStage } from "@/domain/actions";
-import { money, personOf, relDay, STAGE_LABEL } from "@/domain/format";
-import { brokerOSOn, can } from "@/domain/permissions";
+import { completeStage, nextStage, postCDA, requestFunding } from "@/domain/actions";
+import { TraceTag } from "@/trace/TraceUI";
+import { daysFrom, money, personOf, relDay, STAGE_LABEL } from "@/domain/format";
+import { brokerOSOn, can, canIn, coversOffice } from "@/domain/permissions";
 import { useActor, useData, useSession } from "@/domain/store";
 import type { Person, Transaction } from "@/domain/types";
 
@@ -24,7 +25,11 @@ export const Route = createFileRoute("/funding")({
   component: FundingPage,
 });
 
-/** Mock of the CDA Back Office would hold for this deal (Back Office is the system of record). */
+/**
+ * Mock of the CDA Back Office would hold for this deal. Back Office is the system of record:
+ * splits, caps and fees are computed there and only displayed here (BHHS @5:34 asks for
+ * tier/cap automation; that stays Back Office's job). Fee lines follow JLA @29:22, @11:01.
+ */
 function cda(tx: Transaction, agent?: Person) {
   const gross = tx.type === "lease" ? tx.price * 0.5 : tx.price * (tx.commissionPct / 100);
   const brokerPct = agent?.plan?.startsWith("70")
@@ -34,9 +39,28 @@ function cda(tx: Transaction, agent?: Person) {
       : agent?.plan?.startsWith("90")
         ? 0.1
         : 0;
-  const fee = agent?.plan?.startsWith("100") ? 395 : 0;
-  const broker = gross * brokerPct + fee;
-  return { gross, broker, agent: gross - broker, plan: agent?.plan ?? "—" };
+  const n = Number(tx.id.slice(3));
+  const lines: Array<{ label: string; amount: number; to: string }> = [
+    {
+      label: `Brokerage split (${agent?.plan ?? "—"})`,
+      amount: gross * brokerPct,
+      to: "Summit Realty",
+    },
+    {
+      label: "Transaction fee",
+      amount: agent?.plan?.startsWith("100") ? 395 : 150,
+      to: "Summit Realty",
+    },
+    { label: "E&O fee", amount: 45, to: "Summit Realty" },
+    ...(n % 2 === 1
+      ? [{ label: "Recruiter referral (5%)", amount: gross * 0.05, to: "Referral agent" }]
+      : []),
+    ...(n % 3 === 0 ? [{ label: "Charity donation", amount: 100, to: "Summit Cares" }] : []),
+  ];
+  const deductions = lines.reduce((t, l) => t + l.amount, 0);
+  const cap = agent?.plan?.includes("cap") ? { paid: 11250 + (n % 5) * 900, of: 18000 } : null;
+  // These figures stand in for Back Office's CDA (api/trade lw21 CDA); Broker OS doesn't compute them.
+  return { gross, lines, agent: gross - deductions, plan: agent?.plan ?? "—", cap };
 }
 
 function FundingPage() {
@@ -56,13 +80,16 @@ function FundingPage() {
       </FoundationShell>
     );
 
+  // Critic K4: office managers see their own office; the broker sees all.
   const rows = data.transactions
-    .filter((t) => t.lane === "approved")
+    .filter((t) => t.lane === "approved" && coversOffice(actor, t.officeId))
     .map((t) => ({ t, next: nextStage(t.stages) }))
     .filter((r) => r.next && r.next !== "approval")
     .sort((a, b) => (a.t.closingDate ?? "9").localeCompare(b.t.closingDate ?? "9"));
   const ready = rows.filter((r) => r.next === "funding");
-  const funded = data.transactions.filter((t) => t.stages.find((s) => s.id === "funding")?.done);
+  const funded = data.transactions.filter(
+    (t) => coversOffice(actor, t.officeId) && t.stages.find((s) => s.id === "funding")?.done,
+  );
   const source = data.settings.backOffice ? "Lone Wolf Back Office" : "QuickBooks Online";
 
   return (
@@ -71,9 +98,15 @@ function FundingPage() {
         eyebrow="Broker OS"
         icon={BadgeDollarSign}
         title="Funding"
-        subtitle="Approved files move through Confirmation, Funding and Filing. Commission figures come from Back Office — Broker OS never calculates pay."
+        subtitle={
+          data.settings.backOffice
+            ? "Approved files move through Confirmation, Funding and Filing. The CDA posts to Back Office, which calculates splits, caps and fees; Broker OS never calculates pay."
+            : "Approved files move through Confirmation, Funding and Filing. This brokerage keeps its books in QuickBooks: the CDA posts there as a journal entry (sync not built yet)."
+        }
         actions={
           <>
+            <TraceTag id="funding-cda" />
+            <TraceTag id="qbo-sync" />
             <BrokerOSTag />
             <Chip tone="info">
               {data.settings.backOffice ? (
@@ -103,7 +136,7 @@ function FundingPage() {
         <Stat
           label="Funded this month"
           value={funded.length}
-          hint={money(funded.reduce((n, t) => n + cda(t, personOf(data, t.agentId)).gross, 0))}
+          hint={`${money(funded.reduce((n, t) => n + cda(t, personOf(data, t.agentId)).gross, 0))} gross`}
         />
       </div>
 
@@ -134,12 +167,17 @@ function FundingPage() {
               }
               action={
                 <>
+                  {t.fundingType === "table" &&
+                    next === "funding" &&
+                    (daysFrom(data.now, t.closingDate) ?? 1) < 0 && (
+                      <Chip tone="urgent">Closed unfunded: table funding is late</Chip>
+                    )}
                   <FundingChip type={t.fundingType} />
                   <StageTrack stages={t.stages} compact />
                 </>
               }
             >
-              <div className="grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-center">
+              <div className="grid gap-4 md:grid-cols-[1fr_1.2fr_auto] md:items-center">
                 <div className="space-y-1 text-sm">
                   <PersonChip person={agent} sub={`Plan: ${c.plan}`} />
                   <p className="text-xs text-muted-foreground">
@@ -147,22 +185,62 @@ function FundingPage() {
                     {title ? `${title.name} (${title.company})` : "No title company"}
                   </p>
                 </div>
-                <dl className="grid grid-cols-3 gap-2 text-center text-sm">
-                  <div className="rounded-lg bg-secondary/60 py-1.5">
-                    <dt className="text-[11px] text-muted-foreground">Gross commission</dt>
-                    <dd className="font-semibold tabular-nums">{money(c.gross)}</dd>
+                <div className="text-sm">
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-muted-foreground">Gross commission</span>
+                    <span className="font-semibold tabular-nums">{money(c.gross)}</span>
                   </div>
-                  <div className="rounded-lg bg-secondary/60 py-1.5">
-                    <dt className="text-[11px] text-muted-foreground">Brokerage</dt>
-                    <dd className="font-semibold tabular-nums">{money(c.broker)}</dd>
+                  {c.lines.map((l) => (
+                    <div key={l.label} className="flex items-baseline justify-between text-xs">
+                      <span className="text-muted-foreground">
+                        − {l.label} <span className="opacity-70">→ {l.to}</span>
+                      </span>
+                      <span className="tabular-nums">{money(l.amount)}</span>
+                    </div>
+                  ))}
+                  <div className="mt-1 flex items-baseline justify-between border-t border-border pt-1">
+                    <span className="font-medium">Agent net</span>
+                    <span className="font-semibold tabular-nums">{money(c.agent)}</span>
                   </div>
-                  <div className="rounded-lg bg-secondary/60 py-1.5">
-                    <dt className="text-[11px] text-muted-foreground">Agent net</dt>
-                    <dd className="font-semibold tabular-nums">{money(c.agent)}</dd>
-                  </div>
-                </dl>
+                  {c.cap && data.settings.backOffice && (
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      Cap: {money(c.cap.paid)} of {money(c.cap.of)} paid this year (Back Office)
+                    </p>
+                  )}
+                </div>
                 <div className="flex flex-col items-end gap-1">
-                  {next && can(actor, `stage.${next}`) ? (
+                  {next === "funding" && !t.funding ? (
+                    <>
+                      <span className="text-xs text-muted-foreground">
+                        Waiting on funding request
+                      </span>
+                      {canIn(actor, "funding.request", t.officeId) && (
+                        <Btn size="sm" variant="outline" onClick={() => requestFunding(t.id)}>
+                          Request for agent
+                        </Btn>
+                      )}
+                    </>
+                  ) : next === "funding" && t.funding ? (
+                    <>
+                      <Chip tone="info">
+                        {t.funding.recipe === "table"
+                          ? "Table: CDA to title before closing"
+                          : "Standard: CDA after closing"}
+                      </Chip>
+                      {canIn(actor, "stage.funding", t.officeId) ? (
+                        <Btn onClick={() => postCDA(t.id)}>
+                          <Check className="size-4" />{" "}
+                          {data.settings.backOffice
+                            ? "Send to Back Office to finalize"
+                            : "Post to QuickBooks (not built)"}
+                        </Btn>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          Office manager posts the CDA
+                        </span>
+                      )}
+                    </>
+                  ) : next && canIn(actor, `stage.${next}`, t.officeId) ? (
                     <Btn onClick={() => completeStage(t.id, next)}>
                       <Check className="size-4" /> Complete {STAGE_LABEL[next]}
                     </Btn>
@@ -172,7 +250,9 @@ function FundingPage() {
                     </span>
                   )}
                   <span className="text-[11px] text-muted-foreground">
-                    CDA from {source} (mock)
+                    {data.settings.backOffice
+                      ? "CDA figures calculated by Back Office (mocked here)"
+                      : "Splits typed by the bookkeeper; no QuickBooks sync yet (mocked)"}
                   </span>
                 </div>
               </div>

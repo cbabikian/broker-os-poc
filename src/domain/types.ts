@@ -39,6 +39,8 @@ export interface BrokerageSettings {
   submitMode: "block" | "warn";
   /** Brokerage has Lone Wolf Back Office; otherwise funding syncs to QuickBooks. */
   backOffice: boolean;
+  /** 1 = one reviewer approves; 2 = preliminary review, then broker approval. */
+  reviewTiers: 1 | 2;
 }
 
 // ---------- Transact: transactions, documents, rules ----------
@@ -60,6 +62,7 @@ export type ConditionKey =
   | "closingExtended"
   | "coopBroker"
   | "waterDistrict"
+  | "manufactured"
   | "fellThrough";
 
 export interface RuleItem {
@@ -162,8 +165,39 @@ export interface Transaction {
   stages: StageState[];
   exemptions: Exemption[];
   history: HistoryEntry[];
+  /** D4: deals started under Broker OS finish under its rules even if the licence lapses. */
+  brokerOSAtStart?: boolean;
+  /** Two-tier review: which reviewer the file is waiting on while pending review. */
+  reviewStep?: "preliminary" | "broker";
+  /** Critical fields are locked after submission; changes route to compliance. */
+  changeRequests: ChangeRequest[];
+  /** Funding request (Workspace funding → CDA). Money itself lives in Back Office. */
+  funding?: FundingRequest;
   /** Seeded demo story this deal tells, if any. */
   scenario?: string;
+}
+
+export type LockedField = "price" | "closingDate" | "commissionPct";
+export interface ChangeRequest {
+  id: string;
+  field: LockedField;
+  from: string;
+  to: string;
+  reason: string;
+  by: string;
+  at: string;
+  state: "requested" | "approved" | "denied";
+  decidedBy?: string;
+}
+
+export interface FundingRequest {
+  requestedAt: string;
+  by: string;
+  /** Recipe follows the funding type: table-funded CDA goes to title before closing. */
+  recipe: FundingType;
+  /** Where the approved CDA was posted. */
+  postedTo?: "backoffice" | "quickbooks";
+  postedAt?: string;
 }
 
 // ---------- Foundation: tasks, calendar, notices ----------
@@ -222,6 +256,19 @@ export interface AppData {
   licenses: Licenses;
   aiReviewsUsed: number;
   recruits: Recruit[];
+  /** Applicants who signed the brokerage's public Authentisign sign-link. */
+  applicants: Applicant[];
+}
+
+export interface Applicant {
+  id: string;
+  name: string;
+  email: string;
+  officeId: string;
+  signedAt: string;
+  form: string;
+  status: "new" | "accepted" | "declined";
+  recruitId?: string;
 }
 
 // ---------- Broker OS: agent onboarding ----------
@@ -265,6 +312,7 @@ export type ProvisionSystem =
   | "Roster Service"
   | "Authentisign"
   | "Back Office"
+  | "eCommerce"
   | "Broker OS";
 /** Capability check result for each setup step (see intelligence-layer dossier). */
 export type ProvisionClass = "reuse" | "extend" | "build" | "unknown";
@@ -274,9 +322,17 @@ export interface ProvisionStep {
   system: ProvisionSystem;
   cls: ProvisionClass;
   evidence: string;
-  /** "manual" = no integration exists; staff do it and confirm. */
-  state: "pending" | "done" | "manual";
+  /**
+   * pending → done (integration exists), manual (no integration: staff must do it and tick it),
+   * manual_done (staff confirmed), not_built (Build new: shown, never faked), revoked (withdrawn).
+   */
+  state: "pending" | "done" | "manual" | "manual_done" | "not_built" | "revoked";
+  by?: string;
   at?: string;
+  /** Runs when the invitation goes out, not at activation. */
+  atInvite?: boolean;
+  /** The pieces exist but no API: a person does it and ticks it. */
+  needsPerson?: boolean;
 }
 
 export interface Recruit {

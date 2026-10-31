@@ -1,0 +1,91 @@
+import { useSyncExternalStore } from "react";
+import { buildSeed } from "./seed";
+import type { AppData, ClientContext } from "./types";
+
+/**
+ * One store for the whole POC. Plain module state + useSyncExternalStore, persisted to
+ * localStorage (per viewer). Server render and first client render use the seed so
+ * hydration matches; stored state is loaded right after mount.
+ */
+export interface Session {
+  actorId: string;
+  client: ClientContext;
+}
+export interface State {
+  data: AppData;
+  session: Session;
+}
+
+const KEY = "brokeros-poc-v1";
+const initial = (): State => ({
+  data: buildSeed(),
+  session: { actorId: "priya", client: "brokerage" },
+});
+
+let state: State = initial();
+let hydrated = false;
+// Pages are client-rendered (router defaultSsr: false), so load saved state immediately.
+if (typeof window !== "undefined") queueMicrotask(() => hydrateFromStorage());
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+
+function persist() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    /* storage blocked: state lives for this tab only */
+  }
+}
+
+export function hydrateFromStorage() {
+  if (hydrated || typeof window === "undefined") return;
+  hydrated = true;
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as State;
+      if (parsed?.data?.version === state.data.version) {
+        state = parsed;
+        emit();
+      }
+    }
+  } catch {
+    /* ignore corrupt storage */
+  }
+}
+
+export const getState = () => state;
+
+/** Mutate a deep copy and publish it. */
+export function update(fn: (draft: State) => void) {
+  const draft = structuredClone(state);
+  fn(draft);
+  state = draft;
+  persist();
+  emit();
+}
+
+export function resetDemo() {
+  const session = state.session;
+  state = { ...initial(), session };
+  persist();
+  emit();
+}
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+export function useStore<T>(select: (s: State) => T): T {
+  return useSyncExternalStore(
+    subscribe,
+    () => select(state),
+    () => select(state),
+  );
+}
+
+export const useData = () => useStore((s) => s.data);
+export const useSession = () => useStore((s) => s.session);
+export const useActor = () =>
+  useStore((s) => s.data.people.find((p) => p.id === s.session.actorId) ?? s.data.people[0]!);

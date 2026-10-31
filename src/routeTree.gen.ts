@@ -18,11 +18,24 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as TasksRouteImport } from './routes/tasks'
+import { Route as TraceRouteImport } from './routes/trace'
 import { Route as TransactionsRouteImport } from './routes/transactions'
 import { Route as OnboardingRecruitIdRouteImport } from './routes/onboarding_.$recruitId'
 import { Route as PSplatRouteImport } from './routes/p.$'
 import { Route as ReviewsTxIdRouteImport } from './routes/reviews_.$txId'
 import { Route as TransactionsTxIdRouteImport } from './routes/transactions_.$txId'
+import { Route as V1IndexRouteImport } from './routes/v1/index'
+import { Route as V1CalendarRouteImport } from './routes/v1/calendar'
+import { Route as V1ChecklistsRouteImport } from './routes/v1/checklists'
+import { Route as V1FundingRouteImport } from './routes/v1/funding'
+import { Route as V1NoticesRouteImport } from './routes/v1/notices'
+import { Route as V1ReportsRouteImport } from './routes/v1/reports'
+import { Route as V1ReviewsRouteImport } from './routes/v1/reviews'
+import { Route as V1TasksRouteImport } from './routes/v1/tasks'
+import { Route as V1TransactionsRouteImport } from './routes/v1/transactions'
+import { Route as V1PSplatRouteImport } from './routes/v1/p.$'
+import { Route as V1ReviewsTxIdRouteImport } from './routes/v1/reviews_.$txId'
+import { Route as V1TransactionsTxIdRouteImport } from './routes/v1/transactions_.$txId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -69,6 +82,11 @@ const TasksRoute = TasksRouteImport.update({
   path: '/tasks',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TraceRoute = TraceRouteImport.update({
+  id: '/trace',
+  path: '/trace',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TransactionsRoute = TransactionsRouteImport.update({
   id: '/transactions',
   path: '/transactions',
@@ -94,6 +112,66 @@ const TransactionsTxIdRoute = TransactionsTxIdRouteImport.update({
   path: '/transactions/$txId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const V1IndexRoute = V1IndexRouteImport.update({
+  id: '/v1/',
+  path: '/v1/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V1CalendarRoute = V1CalendarRouteImport.update({
+  id: '/v1/calendar',
+  path: '/v1/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V1ChecklistsRoute = V1ChecklistsRouteImport.update({
+  id: '/v1/checklists',
+  path: '/v1/checklists',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V1FundingRoute = V1FundingRouteImport.update({
+  id: '/v1/funding',
+  path: '/v1/funding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V1NoticesRoute = V1NoticesRouteImport.update({
+  id: '/v1/notices',
+  path: '/v1/notices',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V1ReportsRoute = V1ReportsRouteImport.update({
+  id: '/v1/reports',
+  path: '/v1/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V1ReviewsRoute = V1ReviewsRouteImport.update({
+  id: '/v1/reviews',
+  path: '/v1/reviews',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V1TasksRoute = V1TasksRouteImport.update({
+  id: '/v1/tasks',
+  path: '/v1/tasks',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V1TransactionsRoute = V1TransactionsRouteImport.update({
+  id: '/v1/transactions',
+  path: '/v1/transactions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V1PSplatRoute = V1PSplatRouteImport.update({
+  id: '/v1/p/$',
+  path: '/v1/p/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V1ReviewsTxIdRoute = V1ReviewsTxIdRouteImport.update({
+  id: '/v1/reviews_/$txId',
+  path: '/v1/reviews/$txId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V1TransactionsTxIdRoute = V1TransactionsTxIdRouteImport.update({
+  id: '/v1/transactions_/$txId',
+  path: '/v1/transactions/$txId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -105,11 +183,24 @@ export interface FileRoutesByFullPath {
   '/reports': typeof ReportsRoute
   '/reviews': typeof ReviewsRoute
   '/tasks': typeof TasksRoute
+  '/trace': typeof TraceRoute
   '/transactions': typeof TransactionsRoute
   '/onboarding/$recruitId': typeof OnboardingRecruitIdRoute
   '/p/$': typeof PSplatRoute
   '/reviews/$txId': typeof ReviewsTxIdRoute
   '/transactions/$txId': typeof TransactionsTxIdRoute
+  '/v1/calendar': typeof V1CalendarRoute
+  '/v1/checklists': typeof V1ChecklistsRoute
+  '/v1/funding': typeof V1FundingRoute
+  '/v1/notices': typeof V1NoticesRoute
+  '/v1/reports': typeof V1ReportsRoute
+  '/v1/reviews': typeof V1ReviewsRoute
+  '/v1/tasks': typeof V1TasksRoute
+  '/v1/transactions': typeof V1TransactionsRoute
+  '/v1/': typeof V1IndexRoute
+  '/v1/p/$': typeof V1PSplatRoute
+  '/v1/reviews/$txId': typeof V1ReviewsTxIdRoute
+  '/v1/transactions/$txId': typeof V1TransactionsTxIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -121,11 +212,24 @@ export interface FileRoutesByTo {
   '/reports': typeof ReportsRoute
   '/reviews': typeof ReviewsRoute
   '/tasks': typeof TasksRoute
+  '/trace': typeof TraceRoute
   '/transactions': typeof TransactionsRoute
   '/onboarding/$recruitId': typeof OnboardingRecruitIdRoute
   '/p/$': typeof PSplatRoute
   '/reviews/$txId': typeof ReviewsTxIdRoute
   '/transactions/$txId': typeof TransactionsTxIdRoute
+  '/v1/calendar': typeof V1CalendarRoute
+  '/v1/checklists': typeof V1ChecklistsRoute
+  '/v1/funding': typeof V1FundingRoute
+  '/v1/notices': typeof V1NoticesRoute
+  '/v1/reports': typeof V1ReportsRoute
+  '/v1/reviews': typeof V1ReviewsRoute
+  '/v1/tasks': typeof V1TasksRoute
+  '/v1/transactions': typeof V1TransactionsRoute
+  '/v1': typeof V1IndexRoute
+  '/v1/p/$': typeof V1PSplatRoute
+  '/v1/reviews/$txId': typeof V1ReviewsTxIdRoute
+  '/v1/transactions/$txId': typeof V1TransactionsTxIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -138,11 +242,24 @@ export interface FileRoutesById {
   '/reports': typeof ReportsRoute
   '/reviews': typeof ReviewsRoute
   '/tasks': typeof TasksRoute
+  '/trace': typeof TraceRoute
   '/transactions': typeof TransactionsRoute
   '/onboarding_/$recruitId': typeof OnboardingRecruitIdRoute
   '/p/$': typeof PSplatRoute
   '/reviews_/$txId': typeof ReviewsTxIdRoute
   '/transactions_/$txId': typeof TransactionsTxIdRoute
+  '/v1/calendar': typeof V1CalendarRoute
+  '/v1/checklists': typeof V1ChecklistsRoute
+  '/v1/funding': typeof V1FundingRoute
+  '/v1/notices': typeof V1NoticesRoute
+  '/v1/reports': typeof V1ReportsRoute
+  '/v1/reviews': typeof V1ReviewsRoute
+  '/v1/tasks': typeof V1TasksRoute
+  '/v1/transactions': typeof V1TransactionsRoute
+  '/v1/': typeof V1IndexRoute
+  '/v1/p/$': typeof V1PSplatRoute
+  '/v1/reviews_/$txId': typeof V1ReviewsTxIdRoute
+  '/v1/transactions_/$txId': typeof V1TransactionsTxIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -156,11 +273,24 @@ export interface FileRouteTypes {
     | '/reports'
     | '/reviews'
     | '/tasks'
+    | '/trace'
     | '/transactions'
     | '/onboarding/$recruitId'
     | '/p/$'
     | '/reviews/$txId'
     | '/transactions/$txId'
+    | '/v1/calendar'
+    | '/v1/checklists'
+    | '/v1/funding'
+    | '/v1/notices'
+    | '/v1/reports'
+    | '/v1/reviews'
+    | '/v1/tasks'
+    | '/v1/transactions'
+    | '/v1/'
+    | '/v1/p/$'
+    | '/v1/reviews/$txId'
+    | '/v1/transactions/$txId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -172,11 +302,24 @@ export interface FileRouteTypes {
     | '/reports'
     | '/reviews'
     | '/tasks'
+    | '/trace'
     | '/transactions'
     | '/onboarding/$recruitId'
     | '/p/$'
     | '/reviews/$txId'
     | '/transactions/$txId'
+    | '/v1/calendar'
+    | '/v1/checklists'
+    | '/v1/funding'
+    | '/v1/notices'
+    | '/v1/reports'
+    | '/v1/reviews'
+    | '/v1/tasks'
+    | '/v1/transactions'
+    | '/v1'
+    | '/v1/p/$'
+    | '/v1/reviews/$txId'
+    | '/v1/transactions/$txId'
   id:
     | '__root__'
     | '/'
@@ -188,11 +331,24 @@ export interface FileRouteTypes {
     | '/reports'
     | '/reviews'
     | '/tasks'
+    | '/trace'
     | '/transactions'
     | '/onboarding_/$recruitId'
     | '/p/$'
     | '/reviews_/$txId'
     | '/transactions_/$txId'
+    | '/v1/calendar'
+    | '/v1/checklists'
+    | '/v1/funding'
+    | '/v1/notices'
+    | '/v1/reports'
+    | '/v1/reviews'
+    | '/v1/tasks'
+    | '/v1/transactions'
+    | '/v1/'
+    | '/v1/p/$'
+    | '/v1/reviews_/$txId'
+    | '/v1/transactions_/$txId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -205,11 +361,24 @@ export interface RootRouteChildren {
   ReportsRoute: typeof ReportsRoute
   ReviewsRoute: typeof ReviewsRoute
   TasksRoute: typeof TasksRoute
+  TraceRoute: typeof TraceRoute
   TransactionsRoute: typeof TransactionsRoute
   OnboardingRecruitIdRoute: typeof OnboardingRecruitIdRoute
   PSplatRoute: typeof PSplatRoute
   ReviewsTxIdRoute: typeof ReviewsTxIdRoute
   TransactionsTxIdRoute: typeof TransactionsTxIdRoute
+  V1CalendarRoute: typeof V1CalendarRoute
+  V1ChecklistsRoute: typeof V1ChecklistsRoute
+  V1FundingRoute: typeof V1FundingRoute
+  V1NoticesRoute: typeof V1NoticesRoute
+  V1ReportsRoute: typeof V1ReportsRoute
+  V1ReviewsRoute: typeof V1ReviewsRoute
+  V1TasksRoute: typeof V1TasksRoute
+  V1TransactionsRoute: typeof V1TransactionsRoute
+  V1IndexRoute: typeof V1IndexRoute
+  V1PSplatRoute: typeof V1PSplatRoute
+  V1ReviewsTxIdRoute: typeof V1ReviewsTxIdRoute
+  V1TransactionsTxIdRoute: typeof V1TransactionsTxIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -277,6 +446,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TasksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trace': {
+      id: '/trace'
+      path: '/trace'
+      fullPath: '/trace'
+      preLoaderRoute: typeof TraceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/transactions': {
       id: '/transactions'
       path: '/transactions'
@@ -312,6 +488,90 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TransactionsTxIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/v1/': {
+      id: '/v1/'
+      path: '/v1'
+      fullPath: '/v1/'
+      preLoaderRoute: typeof V1IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v1/calendar': {
+      id: '/v1/calendar'
+      path: '/v1/calendar'
+      fullPath: '/v1/calendar'
+      preLoaderRoute: typeof V1CalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v1/checklists': {
+      id: '/v1/checklists'
+      path: '/v1/checklists'
+      fullPath: '/v1/checklists'
+      preLoaderRoute: typeof V1ChecklistsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v1/funding': {
+      id: '/v1/funding'
+      path: '/v1/funding'
+      fullPath: '/v1/funding'
+      preLoaderRoute: typeof V1FundingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v1/notices': {
+      id: '/v1/notices'
+      path: '/v1/notices'
+      fullPath: '/v1/notices'
+      preLoaderRoute: typeof V1NoticesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v1/reports': {
+      id: '/v1/reports'
+      path: '/v1/reports'
+      fullPath: '/v1/reports'
+      preLoaderRoute: typeof V1ReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v1/reviews': {
+      id: '/v1/reviews'
+      path: '/v1/reviews'
+      fullPath: '/v1/reviews'
+      preLoaderRoute: typeof V1ReviewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v1/tasks': {
+      id: '/v1/tasks'
+      path: '/v1/tasks'
+      fullPath: '/v1/tasks'
+      preLoaderRoute: typeof V1TasksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v1/transactions': {
+      id: '/v1/transactions'
+      path: '/v1/transactions'
+      fullPath: '/v1/transactions'
+      preLoaderRoute: typeof V1TransactionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v1/p/$': {
+      id: '/v1/p/$'
+      path: '/v1/p/$'
+      fullPath: '/v1/p/$'
+      preLoaderRoute: typeof V1PSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v1/reviews_/$txId': {
+      id: '/v1/reviews_/$txId'
+      path: '/v1/reviews/$txId'
+      fullPath: '/v1/reviews/$txId'
+      preLoaderRoute: typeof V1ReviewsTxIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v1/transactions_/$txId': {
+      id: '/v1/transactions_/$txId'
+      path: '/v1/transactions/$txId'
+      fullPath: '/v1/transactions/$txId'
+      preLoaderRoute: typeof V1TransactionsTxIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -325,11 +585,24 @@ const rootRouteChildren: RootRouteChildren = {
   ReportsRoute: ReportsRoute,
   ReviewsRoute: ReviewsRoute,
   TasksRoute: TasksRoute,
+  TraceRoute: TraceRoute,
   TransactionsRoute: TransactionsRoute,
   OnboardingRecruitIdRoute: OnboardingRecruitIdRoute,
   PSplatRoute: PSplatRoute,
   ReviewsTxIdRoute: ReviewsTxIdRoute,
   TransactionsTxIdRoute: TransactionsTxIdRoute,
+  V1CalendarRoute: V1CalendarRoute,
+  V1ChecklistsRoute: V1ChecklistsRoute,
+  V1FundingRoute: V1FundingRoute,
+  V1NoticesRoute: V1NoticesRoute,
+  V1ReportsRoute: V1ReportsRoute,
+  V1ReviewsRoute: V1ReviewsRoute,
+  V1TasksRoute: V1TasksRoute,
+  V1TransactionsRoute: V1TransactionsRoute,
+  V1IndexRoute: V1IndexRoute,
+  V1PSplatRoute: V1PSplatRoute,
+  V1ReviewsTxIdRoute: V1ReviewsTxIdRoute,
+  V1TransactionsTxIdRoute: V1TransactionsTxIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

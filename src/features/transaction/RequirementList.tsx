@@ -2,7 +2,7 @@ import { useState } from "react";
 import { FileText, Lock, ShieldQuestion, Sparkles, Upload } from "lucide-react";
 import { Btn, Chip, ReqChip } from "@/components/kit";
 import { requestExemption, uploadDoc } from "@/domain/actions";
-import { PHASE_LABEL, type Requirement } from "@/domain/requirements";
+import { CONDITION_BECAUSE, PHASE_LABEL, type Requirement } from "@/domain/requirements";
 import type { Transaction } from "@/domain/types";
 import { cn } from "@/lib/utils";
 
@@ -93,7 +93,9 @@ function RequirementRow({
             <span className="ml-1.5 text-[11px] font-medium text-brand">Summit addition</span>
           )}
           {r.rule.when && (
-            <span className="ml-1.5 text-[11px] text-muted-foreground">(conditional)</span>
+            <span className="ml-1.5 rounded-full bg-info-soft px-1.5 py-0.5 text-[11px] font-medium text-info">
+              Because: {CONDITION_BECAUSE[r.rule.when] ?? "conditional"}
+            </span>
           )}
         </span>
         {latest && (

@@ -1,10 +1,18 @@
 # Broker OS POC
 
-First-pass rapid prototype of Broker OS inside the Foundation OS shell (Helix 3 nav).
-Run `npm install` then `npm run dev`. Use the **Demo** button in the top bar to switch
-persona (Jordan agent, Priya compliance, Marcus office manager, Melissa broker), turn the
-Broker OS license on/off, toggle block/warn, AI review and Back Office, jump to scenario
-deals, and reset demo data. See AGENTS.md for the architecture.
+Rapid prototype of Broker OS inside the Foundation OS shell (Helix 3 nav). **Second pass,
+Oct 31**, rebuilt against 50 Gong calls, two years of win/loss, support cases and the Back
+Office / Workspace code scans. Fictional data throughout.
+
+Run `npm install` then `npm run dev`. In the top bar:
+- **First pass / Second pass** flips any screen to the frozen Oct 28 version (`/v1`).
+- **Evidence** shows a tag on every traced feature; click one for its sources, decisions,
+  capability check and what the AI critic said. `/trace` lists all of them.
+- **Demo** switches persona (Jordan agent, Ava new agent, Farah newly activated agent, Priya
+  compliance, Marcus and Grace office managers, Melissa broker), licences, block/warn, two-tier
+  review, Back Office vs QuickBooks, scenario deals, and resets demo data.
+
+See AGENTS.md for the architecture and the honesty rules.
 
 ---
 

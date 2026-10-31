@@ -23,39 +23,62 @@ import { useActor, useData, useSession } from "@/domain/store";
 import { actionableFor } from "@/domain/queue";
 import type { ReviewLane } from "@/domain/types";
 import { cn } from "@/lib/utils";
+import { TraceTag } from "@/trace/TraceUI";
 
 export const Route = createFileRoute("/reviews")({
   head: () => ({ meta: [{ title: "Reviews | Transact" }] }),
   component: ReviewsPage,
 });
 
-type LaneFilter = Exclude<ReviewLane, "none">;
+type LaneFilter = Exclude<ReviewLane, "none"> | "broker_approval";
+type Kind = "all" | "listing" | "contract" | "lease";
+const kindOf = (t: { type: string; side: string }): Exclude<Kind, "all"> =>
+  t.type === "lease" ? "lease" : t.side === "seller" ? "listing" : "contract";
 
 function ReviewsPage() {
   const data = useData();
   const actor = useActor();
   const { client } = useSession();
   const strict = brokerOSOn(data, client);
-  const [lane, setLane] = useState<LaneFilter>("pending_review");
+  const [lane, setLane] = useState<LaneFilter>(
+    actor.role === "broker" && data.settings.reviewTiers === 2
+      ? "broker_approval"
+      : "pending_review",
+  );
   const [mine, setMine] = useState(true);
   const [office, setOffice] = useState("all");
   const [funding, setFunding] = useState<"all" | "table" | "standard">("all");
+  const [kind, setKind] = useState<Kind>("all");
+  const tiers = data.settings.reviewTiers;
+  const inLane = (t: (typeof data.transactions)[number], l: LaneFilter) =>
+    l === "broker_approval"
+      ? t.lane === "pending_review" && t.reviewStep === "broker"
+      : l === "pending_review"
+        ? t.lane === "pending_review" && t.reviewStep !== "broker"
+        : t.lane === l;
 
   const all = data.transactions.filter((t) => t.lane !== "none");
   const counts = Object.fromEntries(
-    (["pending_review", "needs_correction", "submission_required", "approved"] as LaneFilter[]).map(
-      (l) => [
-        l,
-        all.filter((t) => t.lane === l && (l !== "approved" || nextStage(t.stages))).length,
-      ],
-    ),
+    (
+      [
+        "pending_review",
+        "broker_approval",
+        "needs_correction",
+        "submission_required",
+        "approved",
+      ] as LaneFilter[]
+    ).map((l) => [
+      l,
+      all.filter((t) => inLane(t, l) && (l !== "approved" || nextStage(t.stages))).length,
+    ]),
   ) as Record<LaneFilter, number>;
 
   const rows = useMemo(
     () =>
       all
-        .filter((t) => t.lane === lane)
+        .filter((t) => inLane(t, lane))
         .filter((t) => lane !== "approved" || nextStage(t.stages))
+        .filter((t) => kind === "all" || kindOf(t) === kind)
         .filter((t) => office === "all" || t.officeId === office)
         .filter((t) => funding === "all" || t.fundingType === funding)
         .filter(
@@ -67,7 +90,8 @@ function ReviewsPage() {
             actionableFor(t, actor),
         )
         .sort((a, b) => (a.closingDate ?? "9").localeCompare(b.closingDate ?? "9")),
-    [all, lane, office, funding, mine, actor, data, strict],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all, lane, office, funding, kind, mine, actor, data, strict],
   );
 
   if (!can(actor, "queue.view") || client !== "brokerage")
@@ -107,7 +131,17 @@ function ReviewsPage() {
             ? "Every office's files in one queue, ordered by closing date."
             : "Files sent for review in this office."
         }
-        actions={strict ? <BrokerOSTag /> : <Chip>Light Transact review</Chip>}
+        actions={
+          strict ? (
+            <>
+              <TraceTag id="two-tier-review" />
+              {tiers === 2 && <Chip tone="info">Two-tier review</Chip>}
+              <BrokerOSTag />
+            </>
+          ) : (
+            <Chip>Light Transact review</Chip>
+          )
+        }
       />
 
       {strict && (
@@ -134,6 +168,7 @@ function ReviewsPage() {
           options={(strict
             ? ([
                 "pending_review",
+                ...(tiers === 2 ? (["broker_approval"] as const) : []),
                 "needs_correction",
                 "submission_required",
                 "approved",
@@ -141,7 +176,14 @@ function ReviewsPage() {
             : (["pending_review", "needs_correction"] as LaneFilter[])
           ).map((l) => ({
             value: l,
-            label: l === "approved" ? "Funding & filing" : LANE_LABEL[l],
+            label:
+              l === "approved"
+                ? "Funding & filing"
+                : l === "broker_approval"
+                  ? "Broker approval"
+                  : l === "pending_review" && strict && tiers === 2
+                    ? "Preliminary review"
+                    : LANE_LABEL[l],
             count: counts[l],
           }))}
         />
@@ -165,6 +207,18 @@ function ReviewsPage() {
                 ...data.offices.map((o) => ({ value: o.id, label: o.name })),
               ]}
             />
+            <Select
+              label="File type"
+              value={kind}
+              onChange={setKind}
+              options={[
+                { value: "all", label: "All files" },
+                { value: "listing", label: "Listings" },
+                { value: "contract", label: "Contracts & offers" },
+                { value: "lease", label: "Leases" },
+              ]}
+            />
+            <TraceTag id="queue-split" />
             <Select
               label="Funding"
               value={funding}
@@ -261,6 +315,9 @@ function ReviewsPage() {
                           <div className="flex flex-wrap gap-1">
                             <FundingChip type={t.fundingType} />
                             {ex > 0 && <Chip tone="warn">{ex} exemption</Chip>}
+                            {t.changeRequests.some((c) => c.state === "requested") && (
+                              <Chip tone="warn">Change request</Chip>
+                            )}
                             {ai > 0 && data.licenses.aiReview && (
                               <Chip tone="brand">
                                 <Sparkles className="size-3" /> {ai}

@@ -4,7 +4,7 @@
  *
  * Evidence for this feature (products/broker-os/agent-onboarding in the intelligence layer):
  * a BC brokerage onboarding 2-3 agents a month through a TD "personnel" template plus a
- * Google Drive link, asking for "here's this form, go do everything"; training gates kept
+ * Google Drive link, asking for one action that sets the agent up everywhere (BC p46); training gates kept
  * in a spreadsheet; roadmap row 81 (Agent Onboarding Workflow).
  */
 import type {
@@ -152,6 +152,14 @@ export const ONBOARDING_TEMPLATE: OnbTemplateItem[] = [
     "TX",
     { required: false, gate: "list_manufactured" },
   ),
+  t(
+    "sr-pay",
+    "Fee payment setup",
+    "Card on file for monthly and transaction fees, billed by Back Office. Collected after the invitation, never on the public sign-link.",
+    "profile",
+    "brokerage",
+    "TX",
+  ),
   // Office addition
   t(
     "hou-flood",
@@ -268,7 +276,11 @@ export const CLASS_LABEL: Record<ProvisionClass, string> = {
 };
 
 /** Policy acknowledgements and course completions need no staff review. */
-export const selfCompleting = (kind: OnbKind) => kind === "policy" || kind === "training";
+/**
+ * Policy acknowledgements need no staff review. Training does (critic K2b): the agent reports it
+ * done and staff verify, until a learning system can report completion itself.
+ */
+export const selfCompleting = (kind: OnbKind) => kind === "policy";
 
 export const isSatisfied = (s: OnbItemState) => s === "approved" || s === "waived";
 
@@ -340,7 +352,7 @@ export const loginAccepted = (r: Recruit) =>
   Boolean(r.personId) ||
   itemsWithTemplate(r).some((x) => x.tpl.owner === "recruit" && x.item.state !== "not_started");
 
-export const setupComplete = (r: Recruit) => r.setup.every((s) => s.state !== "pending");
+export const setupComplete = (r: Recruit) => r.setup.every(stepSettled);
 
 export function canActivate(r: Recruit) {
   return r.status === "open" && stageOf(r) === "ready" && setupComplete(r);
@@ -349,66 +361,104 @@ export function canActivate(r: Recruit) {
 /**
  * The activation setup plan. Each step carries the capability-check result and the evidence
  * behind it, so the demo shows what Lone Wolf already has versus what Broker OS must build.
+ *
+ * Second pass (critic C2-C4, 2026-10-29): the customer's headline ask leads (signing packet,
+ * agent record, Back Office, fee payment); labels cite edge direction, not just existence;
+ * Build-new steps never turn green; Unknown steps need a person to tick them.
  */
-export function buildSetupPlan(officeName: string): ProvisionStep[] {
+export function buildSetupPlan(officeName: string, backOffice = true): ProvisionStep[] {
   const step = (
     id: string,
     label: string,
     system: ProvisionStep["system"],
     cls: ProvisionClass,
     evidence: string,
-  ): ProvisionStep => ({ id, label, system, cls, evidence, state: "pending" });
+    extra: Partial<ProvisionStep> = {},
+  ): ProvisionStep => ({ id, label, system, cls, evidence, state: "pending", ...extra });
   return [
     step(
       "invite",
       "Send Lone Wolf account invitation",
       "Authentication API",
       "reuse",
-      "authentication-api creates invitations today (Transact uses it). Code-verified in the capability map.",
+      "authentication-api POST /v1/invitations; Transact calls it today (edge api-authentication-api--transact-workflow).",
+      { atInvite: true },
     ),
     step(
-      "user",
-      `Create agent user in ${officeName} with the Agent role`,
-      "Platform",
+      "packet",
+      "Send the onboarding packet for signature (contractor agreement, plan addendum)",
+      "Authentisign",
       "reuse",
-      "Transact already creates and deactivates Platform users and assigns roles. Code-verified.",
+      "Authentisign envelope from a brokerage template, sent with the invitation. Today brokers do this by hand from a TD template (BC p27; Luxe @50:26). The checklist's signature items complete when the agent signs.",
+      { atInvite: true },
+    ),
+    step(
+      "agent",
+      `Create the agent in ${officeName} with the Agent role`,
+      "Platform",
+      "extend",
+      "Platform user, office and role endpoints exist but only Transact calls them. One orchestrated 'create agent' call is the D9 Agent API (new).",
     ),
     step(
       "licenses",
-      "Grant Transact, Authentisign and Forms licenses",
-      "Platform",
-      "reuse",
-      "Platform license and role.license events are consumed by every app. Code-verified.",
+      "Assign Transact, Authentisign and Forms seats",
+      "eCommerce",
+      "extend",
+      "Licences come from eCommerce orders (edge ecommerce--platform); check a seat is free first. Forms Editor only caches role permissions.",
     ),
     step(
       "roster",
-      "Add to roster, office and team",
+      "Publish the agent to roster and downstream apps",
       "Roster Service",
-      "reuse",
-      "Roster Service publishes user and office events to Platform. Code-verified.",
+      "extend",
+      "Roster Service only publishes to Platform; nothing writes into it. Downstream sync rides Platform user events; agent.* events are new (D9).",
     ),
+    backOffice
+      ? step(
+          "backoffice",
+          "Agent, commission plan and fees in Back Office",
+          "Back Office",
+          "extend",
+          "Back Office creates agents only through the I.1.1 screen flow (LWI11 addcode/store-code: plan on page 3, fees on page 7); there is no API. Until D9's Back Office consumer exists, staff enter it and tick here.",
+          { needsPerson: true },
+        )
+      : step(
+          "backoffice",
+          "Add the agent as a 1099 vendor in QuickBooks",
+          "Broker OS",
+          "build",
+          "This brokerage keeps its books in QuickBooks. No QuickBooks client exists in Back Office; Workspace posts via APINation only on review. Not built.",
+        ),
     step(
-      "backoffice",
-      "Create agent and commission plan in Back Office",
-      "Back Office",
-      "unknown",
-      "No Platform → Back Office agent flow in the capability map. Staff do this by hand until confirmed.",
+      "welcome",
+      "Welcome notice to the office",
+      "Broker OS",
+      "extend",
+      "Notifications service is live (foundation--notifications); targeted Notices with acknowledgement are Broker OS.",
     ),
     step(
       "resources",
-      "Open the agent resources & policies library",
+      "Open the resources & training library",
       "Broker OS",
       "build",
-      "Roadmap row 65, Learning Materials Repository. New in Broker OS.",
-    ),
-    step(
-      "welcome",
-      "Send a welcome notice to the office",
-      "Broker OS",
-      "build",
-      "Roadmap row 36, In-App Notices. Notices exist in this POC, not in production.",
+      "Roadmap row 65, Learning Materials Repository. Not built: shown so nobody assumes it exists.",
     ),
   ];
+}
+
+/** A step is finished when it ran, a person confirmed it, or it is honestly marked not built. */
+export const stepSettled = (s: ProvisionStep) =>
+  s.state === "done" || s.state === "manual_done" || s.state === "not_built";
+
+/**
+ * Training gates for a person. Agents with no onboarding record are treated as cleared
+ * (existing agents are grandfathered); new agents carry their record after activation.
+ */
+export function agentGates(data: AppData, personId: string) {
+  const r = data.recruits.find((x) => x.personId === personId && x.status !== "withdrawn");
+  const closed = new Map<GateId, string>();
+  if (r) for (const g of gates(r)) if (!g.open) closed.set(g.gate, g.via);
+  return { recruit: r, closed };
 }
 
 // ---------- seed ----------
@@ -437,7 +487,8 @@ export function seedRecruits(now: string, officeName: (id: string) => string): R
       const f = fill[tpl.id];
       const state = (Array.isArray(f) ? f[0] : f) ?? "not_started";
       const note = Array.isArray(f) ? f[1] : undefined;
-      const by = tpl.owner === "staff" || state === "approved" ? SPONSOR[officeId]! : id;
+      // Critic C13: the agent did their own items; staff did verifications.
+      const by = tpl.owner === "staff" ? SPONSOR[officeId]! : id;
       return {
         templateId: tpl.id,
         state,
@@ -454,8 +505,12 @@ export function seedRecruits(now: string, officeName: (id: string) => string): R
     const start = new Date(now);
     start.setDate(start.getDate() + startInDays);
     const setup = buildSetupPlan(officeName(officeId));
-    setup[0]!.state = "done";
-    setup[0]!.at = ago(now, invitedDaysAgo);
+    setup
+      .filter((x) => x.atInvite)
+      .forEach((x) => {
+        x.state = "done";
+        x.at = ago(now, invitedDaysAgo);
+      });
     return {
       id,
       name,
@@ -570,6 +625,7 @@ export function seedRecruits(now: string, officeName: (id: string) => string): R
       activatedAt: ago(now, 6, 15),
       previousBrokerage: "River Walk Realty",
       plan: "90/10 cap",
+      personId: "farah",
     }),
     make(
       "r-hailey",
@@ -590,13 +646,14 @@ export function seedRecruits(now: string, officeName: (id: string) => string): R
   farah.setupPreparedAt = ago(now, 7, 14);
   farah.setup = farah.setup.map((s) => ({
     ...s,
-    state: s.cls === "unknown" ? "manual" : "done",
+    state: s.cls === "build" ? "not_built" : s.needsPerson ? "manual_done" : "done",
     at: ago(now, 6, 15),
+    ...(s.needsPerson ? { by: "grace" } : {}),
   }));
   farah.history.push({
     at: ago(now, 6, 15),
     by: "grace",
-    text: "Activated. Setup ran; Back Office entered by hand.",
+    text: "Activated. Setup ran; Grace entered the agent, plan and fees in Back Office by hand.",
   });
   return recruits;
 }
