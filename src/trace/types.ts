@@ -48,6 +48,7 @@ export type SourceKey =
   | "CRITIC1"
   | "CRITIC2"
   | "OPP"
+  | "WSCODE"
   | "DAN";
 
 export interface Dependency {

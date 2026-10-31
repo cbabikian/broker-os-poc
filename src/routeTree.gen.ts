@@ -15,6 +15,7 @@ import { Route as ChecklistsRouteImport } from './routes/checklists'
 import { Route as FundingRouteImport } from './routes/funding'
 import { Route as NoticesRouteImport } from './routes/notices'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PromosRouteImport } from './routes/promos'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ReviewsRouteImport } from './routes/reviews'
 import { Route as TasksRouteImport } from './routes/tasks'
@@ -65,6 +66,11 @@ const NoticesRoute = NoticesRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PromosRoute = PromosRouteImport.update({
+  id: '/promos',
+  path: '/promos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportsRoute = ReportsRouteImport.update({
@@ -180,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/funding': typeof FundingRoute
   '/notices': typeof NoticesRoute
   '/onboarding': typeof OnboardingRoute
+  '/promos': typeof PromosRoute
   '/reports': typeof ReportsRoute
   '/reviews': typeof ReviewsRoute
   '/tasks': typeof TasksRoute
@@ -209,6 +216,7 @@ export interface FileRoutesByTo {
   '/funding': typeof FundingRoute
   '/notices': typeof NoticesRoute
   '/onboarding': typeof OnboardingRoute
+  '/promos': typeof PromosRoute
   '/reports': typeof ReportsRoute
   '/reviews': typeof ReviewsRoute
   '/tasks': typeof TasksRoute
@@ -239,6 +247,7 @@ export interface FileRoutesById {
   '/funding': typeof FundingRoute
   '/notices': typeof NoticesRoute
   '/onboarding': typeof OnboardingRoute
+  '/promos': typeof PromosRoute
   '/reports': typeof ReportsRoute
   '/reviews': typeof ReviewsRoute
   '/tasks': typeof TasksRoute
@@ -270,6 +279,7 @@ export interface FileRouteTypes {
     | '/funding'
     | '/notices'
     | '/onboarding'
+    | '/promos'
     | '/reports'
     | '/reviews'
     | '/tasks'
@@ -299,6 +309,7 @@ export interface FileRouteTypes {
     | '/funding'
     | '/notices'
     | '/onboarding'
+    | '/promos'
     | '/reports'
     | '/reviews'
     | '/tasks'
@@ -328,6 +339,7 @@ export interface FileRouteTypes {
     | '/funding'
     | '/notices'
     | '/onboarding'
+    | '/promos'
     | '/reports'
     | '/reviews'
     | '/tasks'
@@ -358,6 +370,7 @@ export interface RootRouteChildren {
   FundingRoute: typeof FundingRoute
   NoticesRoute: typeof NoticesRoute
   OnboardingRoute: typeof OnboardingRoute
+  PromosRoute: typeof PromosRoute
   ReportsRoute: typeof ReportsRoute
   ReviewsRoute: typeof ReviewsRoute
   TasksRoute: typeof TasksRoute
@@ -423,6 +436,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/promos': {
+      id: '/promos'
+      path: '/promos'
+      fullPath: '/promos'
+      preLoaderRoute: typeof PromosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reports': {
@@ -582,6 +602,7 @@ const rootRouteChildren: RootRouteChildren = {
   FundingRoute: FundingRoute,
   NoticesRoute: NoticesRoute,
   OnboardingRoute: OnboardingRoute,
+  PromosRoute: PromosRoute,
   ReportsRoute: ReportsRoute,
   ReviewsRoute: ReviewsRoute,
   TasksRoute: TasksRoute,

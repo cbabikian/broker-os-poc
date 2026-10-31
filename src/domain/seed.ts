@@ -1,5 +1,5 @@
 import { TX_STATE_DEFAULTS } from "./rules.tx";
-import { seedRecruits, templateById } from "./onboarding";
+import { buildOffboardPlan, seedRecruits, templateById } from "./onboarding";
 import type {
   AppData,
   CalendarEvent,
@@ -311,6 +311,17 @@ const SCENARIOS: Spec[] = [
     conditions: { financed: true, manufactured: true },
   },
   {
+    scenario: "New manufactured-home listing waiting on training",
+    agentId: "farah",
+    type: "sale",
+    side: "seller",
+    phase: "start",
+    lane: "none",
+    docFill: 1,
+    fundingType: "standard",
+    conditions: { manufactured: true },
+  },
+  {
     scenario: "Lease ready for review",
     agentId: "agent-4",
     type: "lease",
@@ -602,6 +613,7 @@ export function buildSeed(): AppData {
     }
     if (tx.submittedAt)
       tx.history.push({ at: tx.submittedAt, by: agent.id, text: "Submitted for review" });
+    if (tx.side === "seller" && tx.phase !== "start") tx.listingPublishedAt = tx.listDate;
     if (s.scenario === "Preliminary review done, waiting on broker approval") {
       tx.reviewStep = "broker";
       documents
@@ -810,7 +822,7 @@ export function buildSeed(): AppData {
     }
 
   return {
-    version: 3,
+    version: 4,
     now: DEMO_NOW,
     offices: OFFICES,
     people: PEOPLE,
@@ -820,10 +832,91 @@ export function buildSeed(): AppData {
     tasks,
     events,
     notices,
-    settings: { submitMode: "block", backOffice: true, reviewTiers: 2 },
+    settings: {
+      submitMode: "block",
+      backOffice: true,
+      reviewTiers: 2,
+      vendorPromos: true,
+      lonewolfPromos: true,
+    },
     licenses: { brokerOS: true, aiReview: true },
     aiReviewsUsed: 37,
     recruits,
+    onbTemplate: { custom: [], retired: [] },
+    offboardings: [
+      {
+        id: "off-1",
+        personId: "agent-7",
+        officeId: "sat",
+        reason: "Joining another brokerage",
+        lastDay: day(5),
+        reassignTo: "agent-4",
+        startedBy: "grace",
+        startedAt: day(-1, 11),
+        status: "open",
+        steps: buildOffboardPlan(true),
+        history: [
+          { at: day(-1, 11), by: "grace", text: "Started offboarding: Joining another brokerage" },
+        ],
+      },
+    ],
+    promos: [
+      {
+        id: "pr-1",
+        source: "vendor",
+        sponsor: "Hill Country Title",
+        title: "Closing gift bags on us",
+        body: "Hill Country Title covers branded closing gifts for every Summit buyer this quarter.",
+        cta: "Order gift bags",
+        audience: { officeIds: "all", roles: ["agent"] },
+        start: day(-20),
+        end: day(40),
+        createdBy: "melissa",
+        impressions: 1840,
+        clicks: 37,
+      },
+      {
+        id: "pr-2",
+        source: "vendor",
+        sponsor: "Two Guys Moving Co.",
+        title: "10% off moves for Summit clients",
+        body: "Houston-area clients get 10% off local moves booked through Summit.",
+        cta: "Get the referral code",
+        audience: { officeIds: ["hou"], roles: ["agent"] },
+        start: day(-5),
+        end: day(25),
+        createdBy: "melissa",
+        impressions: 410,
+        clicks: 6,
+      },
+      {
+        id: "pr-3",
+        source: "brokerage",
+        title: "Fall agent mixer, Nov 7",
+        body: "Drinks and awards at Austin Central. Bring a colleague you're recruiting.",
+        cta: "RSVP",
+        audience: { officeIds: "all", roles: "all" },
+        start: day(-3),
+        end: day(10),
+        createdBy: "melissa",
+        impressions: 960,
+        clicks: 58,
+      },
+      {
+        id: "pr-4",
+        source: "lonewolf",
+        sponsor: "Boost by Lone Wolf",
+        title: "Advertise your new listings in two clicks",
+        body: "Push new listings to Facebook, Instagram and Google from your listing.",
+        cta: "See Boost",
+        audience: { officeIds: "all", roles: ["agent"] },
+        start: day(-30),
+        end: day(60),
+        createdBy: "lonewolf",
+        impressions: 2210,
+        clicks: 19,
+      },
+    ],
     applicants: [
       {
         id: "ap-1",

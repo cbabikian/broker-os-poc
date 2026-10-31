@@ -33,7 +33,9 @@ import { SubmissionWizard } from "@/features/transaction/SubmissionWizard";
 import {
   DealQuestions,
   FundingPanel,
+  AnswerCheckBanner,
   GateBanner,
+  ListingPanel,
   LockedTerms,
 } from "@/features/transaction/DealPanels";
 import { cn } from "@/lib/utils";
@@ -199,7 +201,8 @@ function TransactionRecord() {
         </div>
       </div>
 
-      {strict && tx.lane === "submission_required" && <GateBanner tx={tx} />}
+      {strict && tx.status === "active" && <GateBanner tx={tx} />}
+      {strict && <AnswerCheckBanner tx={tx} />}
 
       {/* Tabs */}
       <div className="mb-4 flex gap-1 border-b border-border">
@@ -306,6 +309,10 @@ function TransactionRecord() {
                 <DateRow label="Submitted" v={tx.submittedAt ? dateTime(tx.submittedAt) : "—"} />
               </dl>
             </Card>
+            {strict &&
+              tx.side === "seller" &&
+              tx.type === "sale" &&
+              tx.phase !== "post_closing" && <ListingPanel tx={tx} />}
             {strict && <LockedTerms tx={tx} />}
             {strict && tx.type === "sale" && <FundingPanel tx={tx} />}
             {strict && (

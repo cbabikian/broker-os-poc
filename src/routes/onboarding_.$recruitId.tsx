@@ -96,7 +96,7 @@ function RecruitPage() {
         eyebrow={`Onboarding · ${office?.name ?? ""}`}
         icon={UserPlus}
         title={r.name}
-        subtitle={`${r.previousBrokerage ?? ""} · ${r.plan} · starts ${shortDate(r.startDate)}`}
+        subtitle={`${r.previousBrokerage ?? ""}${canIn(actor, "onboarding.sensitive", r.officeId) ? ` · ${r.plan}` : ""} · starts ${shortDate(r.startDate)}`}
         actions={
           <>
             <TraceTag id="onboarding-packet" />
@@ -152,9 +152,9 @@ function RecruitPage() {
               ))}
             </ul>
             <p className="mt-2 text-xs text-muted-foreground">
-              Enforced at submission: Transact won't accept a file that needs a locked capability
-              (see Farah Siddiqui's manufactured-home listing). Listing-time enforcement is not
-              built.
+              Enforced in Transact when the agent publishes a listing or submits a file that needs a
+              locked capability (see Farah Siddiqui's deals). It can't stop a listing entered
+              directly in the MLS.
             </p>
           </Card>
           <Card title="Details">
@@ -226,9 +226,12 @@ function RequirementRow({ r, item, tpl }: { r: Recruit; item: OnbItem; tpl: OnbT
   const [note, setNote] = useState("");
   const Icon = KIND_ICON[tpl.kind];
   // Training stays reviewable after activation: the agent's record follows them (critic C9).
+  // Critic K4b: tax and pay documents are for the office manager and broker only.
+  const restricted = Boolean(tpl.sensitive) && !canIn(actor, "onboarding.sensitive", r.officeId);
   const open =
     (r.status === "open" || (r.status === "active" && tpl.kind === "training")) &&
-    canIn(actor, "onboarding.review", r.officeId);
+    canIn(actor, "onboarding.review", r.officeId) &&
+    !restricted;
   const staffToDo =
     tpl.owner === "staff" && (item.state === "not_started" || item.state === "submitted");
   const toReview = tpl.owner === "recruit" && item.state === "submitted";
@@ -240,11 +243,19 @@ function RequirementRow({ r, item, tpl }: { r: Recruit; item: OnbItem; tpl: OnbT
           <p className="flex flex-wrap items-center gap-2 font-medium">
             {tpl.title}
             {!tpl.required && <Chip>Recommended</Chip>}
+            {tpl.sensitive && (
+              <Chip tone={restricted ? "urgent" : "muted"}>
+                {restricted
+                  ? "Restricted: office manager or broker"
+                  : `${tpl.sensitive === "tax" ? "Tax" : "Pay"} document`}
+              </Chip>
+            )}
+            {tpl.sensitive && <TraceTag id="sensitive-docs" />}
           </p>
           <p className="text-xs text-muted-foreground">
             {KIND_LABEL[tpl.kind]} · {SOURCE_LABEL[tpl.source]} ·{" "}
             {tpl.owner === "staff" ? "Office staff" : "New agent"}
-            {item.fileName ? ` · ${item.fileName}` : ""}
+            {item.fileName && !restricted ? ` · ${item.fileName}` : ""}
             {item.at
               ? ` · ${shortDate(item.at)}${item.by ? ` by ${personOf(data, item.by)?.name ?? r.name}` : ""}`
               : ""}

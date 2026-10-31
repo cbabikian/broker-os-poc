@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { setTemplateOverrides } from "./onboarding";
 import { buildSeed } from "./seed";
 import type { AppData, ClientContext } from "./types";
 
@@ -12,6 +13,10 @@ export interface Session {
   client: ClientContext;
   /** Evidence mode: show trace tags on every traced feature. */
   trace?: boolean;
+  /** Home banners this viewer hid, with when. */
+  hiddenPromos?: Record<string, string>;
+  /** Banners this viewer was already counted for today (one impression per viewer per day). */
+  seenPromos?: Record<string, string>;
 }
 export interface State {
   data: AppData;
@@ -25,6 +30,7 @@ const initial = (): State => ({
 });
 
 let state: State = initial();
+setTemplateOverrides(state.data.onbTemplate);
 let hydrated = false;
 // Pages are client-rendered (router defaultSsr: false), so load saved state immediately.
 if (typeof window !== "undefined") queueMicrotask(() => hydrateFromStorage());
@@ -48,6 +54,7 @@ export function hydrateFromStorage() {
       const parsed = JSON.parse(raw) as State;
       if (parsed?.data?.version === state.data.version) {
         state = parsed;
+        setTemplateOverrides(state.data.onbTemplate);
         emit();
       }
     }
@@ -63,6 +70,7 @@ export function update(fn: (draft: State) => void) {
   const draft = structuredClone(state);
   fn(draft);
   state = draft;
+  setTemplateOverrides(state.data.onbTemplate);
   persist();
   emit();
 }
@@ -70,6 +78,7 @@ export function update(fn: (draft: State) => void) {
 export function resetDemo() {
   const session = state.session;
   state = { ...initial(), session };
+  setTemplateOverrides(state.data.onbTemplate);
   persist();
   emit();
 }

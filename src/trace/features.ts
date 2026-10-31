@@ -72,6 +72,10 @@ export const SOURCES: Record<SourceKey, { label: string; file: string }> = {
     file: "products/broker-os/agent-onboarding/critic-2026-10-29.md",
   },
   DAN: { label: "Dan's decisions", file: "products/broker-os/decisions.md" },
+  WSCODE: {
+    label: "workspace-main master @ e9f726b",
+    file: "Documents/Repo/git/workspace-main/master",
+  },
   OPP: {
     label: "Competitive opportunities (scored), Oct 31",
     file: "intelligence/competitive/opportunities.md",
@@ -139,7 +143,7 @@ export const FEATURES: FeatureTrace[] = [
   },
   {
     id: "training-gates",
-    title: "Training gates enforced at submission",
+    title: "Training gates enforced at listing and at submission",
     route: "/transactions/tx-010 (as Farah)",
     area: "Broker OS",
     status: "partial",
@@ -178,7 +182,7 @@ export const FEATURES: FeatureTrace[] = [
       },
     ],
     sinceV1:
-      "New in the second pass. Checked at submission only (the customer's rule bites at listing). Course completion is reported by the agent and verified by staff; turning a gated answer to No raises a compliance task.",
+      "Phase 2: Publish listing in Transact is gated too, whoever opens the deal; turning a gated answer to No holds listing and submission until compliance confirms (P1). It can't stop an agent listing directly in the MLS. Only agents who came through Broker OS onboarding have gates: migrated Workspace agents need a training import (not built, P2).",
     validate:
       "Who marks a course complete: the agent, staff, or an LMS feed? Ask 2-3 Workspace multi-office brokers.",
   },
@@ -614,6 +618,179 @@ export const FEATURES: FeatureTrace[] = [
     ],
     build: [{ need: "Measures", cls: "build", evidence: "Derived from Broker OS data." }],
     sinceV1: "Unchanged.",
+  },
+  {
+    id: "home-banner",
+    title: "Home banner slot: brokerage, vendor and Lone Wolf offers",
+    route: "/ (Home) and /promos",
+    area: "Broker OS",
+    status: "hypothesis",
+    decisions: [],
+    capabilities: ["ops.intranet_notices"],
+    why: "Workspace has a rotating banner and our reps say brokers resell it to vendors. The value is the broker's (reach, revenue) and Lone Wolf's, not the agent's. So: last on the agent's Home, agents only (not recruits or staff), always labelled with who it's from, hideable for a week. Vendor and Lone Wolf offers are brokerage opt-ins, off for a new brokerage. Impressions count once per agent per day.",
+    evidence: [
+      {
+        source: "GONG",
+        loc: "Tatum @4:20; Ranch @2:58 (Lone Wolf rep demoing Workspace)",
+        shows:
+          "Reps tell prospects that brokers sell the banner to vendors (stagers, movers, lenders) and that Lone Wolf rotates its own products in. No prospect raised it.",
+      },
+      {
+        source: "WSCODE",
+        loc: "WorkspaceLib/Data/Promote/BannerData.vb; Util/Banner.vb:119-141",
+        shows:
+          "Workspace stores banner campaigns per brokerage with start/end dates, marquee and side positions, and click metrics.",
+      },
+      {
+        source: "RM",
+        loc: "rows 35, 38, 77",
+        shows:
+          "Banners are part of the MVP intranet portal (r35); Banner Ads & Sponsored Content (r38) and the vendor catalog (r77) are post-MVP.",
+      },
+    ],
+    against: [
+      {
+        source: "GONG",
+        shows:
+          "No buyer or agent asked for banners in 50 calls, and the usage export doesn't count campaigns. Demand is unproven.",
+      },
+    ],
+    build: [
+      {
+        need: "Campaigns, dates, click tracking",
+        cls: "extend",
+        evidence: "Workspace banner campaigns (OrgSet_Banner_Campaign_*); not in Foundation.",
+      },
+      {
+        need: "Targeting by office and role, per-viewer hide, Lone Wolf opt-out",
+        cls: "build",
+        evidence: "Not in Workspace's banner code.",
+      },
+    ],
+    sinceV1:
+      "New in phase 2, then reworked after the phase 2 critic (P7-P10): moved below notices, agents only, opt-ins, de-duplicated impressions, office managers limited to their office's campaigns. Tension with D5 (targeted parity on the core): brokerage banners are MVP on the roadmap (row 35); vendor and sponsored content is post-MVP (row 38).",
+    validate:
+      "Pull banner campaign counts per SiteTag (Workspace OrgSet_Banner_Campaign) and split brokerage vs vendor. If few run vendor campaigns, ship brokerage-only for MVP. Kill test: agents hide it more than they click it.",
+  },
+  {
+    id: "offboarding",
+    title: "Offboarding an active agent",
+    route: "/onboarding → Agents & offboarding",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D9"],
+    capabilities: ["ops.agent_offboarding", "ops.roster_hr"],
+    why: "Agents leave constantly. One plan reassigns open deals, turns off the login, releases seats and walks staff through Back Office, Authentisign and the licence release.",
+    evidence: [
+      { source: "RM", loc: "row 82", shows: "Agent Offboarding is MVP on the roadmap." },
+      {
+        source: "SUPPORT",
+        shows:
+          "340 cases in under four months match offboarding / agent leaving by keyword (99 in Back Office Classic).",
+      },
+      {
+        source: "BOSCAN",
+        loc: "deactivate / offboard row",
+        shows:
+          "Back Office term date blocks Back Office access, but nothing revokes the Lone Wolf login or Platform user.",
+      },
+    ],
+    build: [
+      {
+        need: "Deactivate the Lone Wolf user",
+        cls: "reuse",
+        evidence: "Platform POST /v1/users/{id}/deactivate (agent-api dossier).",
+      },
+      {
+        need: "Release seats; roster removal",
+        cls: "extend",
+        evidence:
+          "eCommerce licences and Platform user events exist; agent.terminated is new (D9).",
+      },
+      {
+        need: "Back Office term date and balances",
+        cls: "extend",
+        evidence: "I.1.1 screen flow only; staff tick it.",
+      },
+      {
+        need: "Bulk deal reassignment",
+        cls: "build",
+        evidence: "No bulk reassignment in Transact.",
+      },
+      {
+        need: "Hand over pending envelopes",
+        cls: "unknown",
+        evidence: "Unverified whether Authentisign envelopes can change owner.",
+      },
+    ],
+    sinceV1:
+      "New in phase 2 (critic C7), reworked after P4-P6: the receiving agent is validated, deals already in review or approved stay with the leaving agent until the broker settles the split in Back Office, and seat release and roster removal are manual ticks. This is parity with Workspace's terminate (Back Office scan), not new value. Support split: 99 Back Office Classic, 85 zipForm, 54 TD, 14 Workspace, 9 Transact.",
+  },
+  {
+    id: "onb-template",
+    title: "Brokerage-editable onboarding requirements",
+    route: "/onboarding → Requirements template",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D3"],
+    capabilities: ["ops.agent_onboarding", "tm.checklists"],
+    why: "Every brokerage onboards differently. State defaults stay locked; the broker adds brokerage-wide items and office managers add office items. Edits apply to new invitations only.",
+    evidence: [
+      {
+        source: "CRITIC1",
+        loc: "C10",
+        shows: "The template was read-only with an invented maintenance claim.",
+      },
+      {
+        source: "BOS",
+        loc: "slide 6",
+        shows: "Onboarding runs off a checklist that varies by office.",
+      },
+    ],
+    build: [{ need: "Template editor", cls: "build", evidence: "Broker OS rules (D3)." }],
+    sinceV1: "New in phase 2. The state-default maintenance claim is now an open question.",
+  },
+  {
+    id: "sensitive-docs",
+    title: "Tax and pay documents restricted to managers",
+    route: "/onboarding/r-chloe (as Priya vs Grace)",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D9"],
+    capabilities: ["ops.roster_hr"],
+    why: "Compliance reviews licensing and policy items; the W-9, commission plan and fee setup are for the office manager and broker. Enforced in the actions, not just hidden.",
+    evidence: [
+      {
+        source: "CRITIC2",
+        loc: "K4b",
+        shows: "Compliance could open the W-9 and the plan addendum.",
+      },
+    ],
+    build: [
+      {
+        need: "Document-level permissions",
+        cls: "unknown",
+        evidence:
+          "Whether Platform or Transact can restrict a single document by role is unverified.",
+      },
+    ],
+    sinceV1:
+      "New in phase 2. Reviewing and completing tax/pay items is enforced in the actions (P3); the plan is hidden from compliance in the UI (P12). The data still reaches the browser in this prototype.",
+  },
+  {
+    id: "domain-tests",
+    title: "Automated domain tests",
+    route: "npm test",
+    area: "Platform",
+    status: "grounded",
+    decisions: [],
+    capabilities: [],
+    why: "The rules (permissions, gates, change requests, setup and offboarding states, banner targeting) live in src/domain and are tested there, so the POC can't quietly regress.",
+    evidence: [
+      { source: "CRITIC2", loc: "K16, C15", shows: "No automated tests and few test hooks." },
+    ],
+    build: [],
+    sinceV1: "New in phase 2.",
   },
   {
     id: "version-flip",

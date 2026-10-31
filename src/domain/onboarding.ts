@@ -75,7 +75,10 @@ export const ONBOARDING_TEMPLATE: OnbTemplateItem[] = [
     "TX",
     { owner: "staff" },
   ),
-  t("tx-w9", "W-9", "Tax form for 1099 reporting.", "document", "state", "TX"),
+  {
+    ...t("tx-w9", "W-9", "Tax form for 1099 reporting.", "document", "state", "TX"),
+    sensitive: "tax",
+  },
   t(
     "tx-iabs",
     "Information About Brokerage Services (IABS)",
@@ -102,14 +105,17 @@ export const ONBOARDING_TEMPLATE: OnbTemplateItem[] = [
     "brokerage",
     "TX",
   ),
-  t(
-    "sr-plan",
-    "Commission plan addendum",
-    "The agent's split or cap plan, signed.",
-    "signature",
-    "brokerage",
-    "TX",
-  ),
+  {
+    ...t(
+      "sr-plan",
+      "Commission plan addendum",
+      "The agent's split or cap plan, signed.",
+      "signature",
+      "brokerage",
+      "TX",
+    ),
+    sensitive: "pay",
+  },
   t(
     "sr-eo",
     "E&O insurance enrollment",
@@ -152,14 +158,17 @@ export const ONBOARDING_TEMPLATE: OnbTemplateItem[] = [
     "TX",
     { required: false, gate: "list_manufactured" },
   ),
-  t(
-    "sr-pay",
-    "Fee payment setup",
-    "Card on file for monthly and transaction fees, billed by Back Office. Collected after the invitation, never on the public sign-link.",
-    "profile",
-    "brokerage",
-    "TX",
-  ),
+  {
+    ...t(
+      "sr-pay",
+      "Fee payment setup",
+      "Card on file for monthly and transaction fees, billed by Back Office. Collected after the invitation, never on the public sign-link.",
+      "profile",
+      "brokerage",
+      "TX",
+    ),
+    sensitive: "pay",
+  },
   // Office addition
   t(
     "hou-flood",
@@ -206,14 +215,17 @@ export const ONBOARDING_TEMPLATE: OnbTemplateItem[] = [
     "brokerage",
     "BC",
   ),
-  t(
-    "bc-deposit",
-    "Direct deposit & fee payment setup",
-    "Banking details for commission and fee collection.",
-    "document",
-    "brokerage",
-    "BC",
-  ),
+  {
+    ...t(
+      "bc-deposit",
+      "Direct deposit & fee payment setup",
+      "Banking details for commission and fee collection.",
+      "document",
+      "brokerage",
+      "BC",
+    ),
+    sensitive: "pay",
+  },
   t(
     "bc-resources",
     "Agent resources & procedures",
@@ -233,15 +245,32 @@ export const ONBOARDING_TEMPLATE: OnbTemplateItem[] = [
   ),
 ];
 
-export const templateById = (id: string) => ONBOARDING_TEMPLATE.find((i) => i.id === id);
+/**
+ * Brokerage edits to the template (critic C10). State defaults stay locked; brokerage and office
+ * items can be added or retired. The store keeps this in sync with AppData.onbTemplate so every
+ * reader resolves the same template. Retired items still resolve by id: recruits already invited
+ * keep their checklist; edits apply to new invitations only.
+ */
+let OVERRIDES: { custom: OnbTemplateItem[]; retired: string[] } = { custom: [], retired: [] };
+export function setTemplateOverrides(o: AppData["onbTemplate"] | undefined) {
+  OVERRIDES = o ?? { custom: [], retired: [] };
+}
+const allTemplateItems = () => [...ONBOARDING_TEMPLATE, ...OVERRIDES.custom];
+export const isRetired = (id: string) => OVERRIDES.retired.includes(id);
+
+export const templateById = (id: string) => allTemplateItems().find((i) => i.id === id);
 
 /** The requirements a new agent in this office gets: jurisdiction defaults + brokerage + office. */
 export const templateFor = (officeId: string) => {
   const j = OFFICE_JURISDICTION[officeId] ?? "TX";
-  return ONBOARDING_TEMPLATE.filter(
-    (i) => i.jurisdiction === j && (!i.officeId || i.officeId === officeId),
+  return allTemplateItems().filter(
+    (i) => i.jurisdiction === j && (!i.officeId || i.officeId === officeId) && !isRetired(i.id),
   );
 };
+
+/** Library view: every item for a jurisdiction, including retired ones (shown struck out). */
+export const templateLibrary = (j: Jurisdiction) =>
+  allTemplateItems().filter((i) => i.jurisdiction === j);
 
 export const KIND_LABEL: Record<OnbKind, string> = {
   profile: "Profile",
@@ -442,6 +471,86 @@ export function buildSetupPlan(officeName: string, backOffice = true): Provision
       "Broker OS",
       "build",
       "Roadmap row 65, Learning Materials Repository. Not built: shown so nobody assumes it exists.",
+    ),
+  ];
+}
+
+/**
+ * Offboarding an active agent (roadmap row 82, MVP; critic C7). 340 support cases in under four
+ * months match "agent leaving". Classes from the Back Office scan and the Agent API dossier.
+ */
+export function buildOffboardPlan(backOffice = true): ProvisionStep[] {
+  const step = (
+    id: string,
+    label: string,
+    system: ProvisionStep["system"],
+    cls: ProvisionClass,
+    evidence: string,
+    extra: Partial<ProvisionStep> = {},
+  ): ProvisionStep => ({ id, label, system, cls, evidence, state: "pending", ...extra });
+  return [
+    step(
+      "reassign",
+      "Reassign open transactions to the receiving agent",
+      "Broker OS",
+      "build",
+      "Transact has no bulk reassignment. In this prototype the deals move; in production it's new work.",
+      { needsPerson: false },
+    ),
+    step(
+      "deactivate",
+      "Deactivate the Lone Wolf user",
+      "Platform",
+      "reuse",
+      "Platform POST /v1/users/{id}/deactivate; Transact already calls it (agent-api dossier).",
+    ),
+    step(
+      "seats",
+      "Release Transact, Authentisign and Forms seats",
+      "eCommerce",
+      "extend",
+      "Licences come from eCommerce orders; releasing a seat on deactivation isn't wired (edge ecommerce--platform). Staff release it and tick here.",
+      { needsPerson: true },
+    ),
+    step(
+      "roster",
+      "Remove from roster and downstream apps",
+      "Roster Service",
+      "extend",
+      "Roster Service only publishes; nothing removes an agent from it today. An agent.terminated event is new (D9). Staff remove and tick here.",
+      { needsPerson: true },
+    ),
+    backOffice
+      ? step(
+          "backoffice",
+          "Set the term date in Back Office and settle what the agent owes",
+          "Back Office",
+          "extend",
+          "Term date exists in the I.1.1 flow (store-code Agt_Terminated) and blocks Back Office access; nothing revokes the Lone Wolf login (BOSCAN). Staff do it and tick here.",
+          { needsPerson: true },
+        )
+      : step(
+          "backoffice",
+          "Close the agent's vendor record in QuickBooks",
+          "Broker OS",
+          "build",
+          "No QuickBooks client exists. Not built.",
+        ),
+    step(
+      "signings",
+      "Hand over in-flight Authentisign envelopes",
+      "Authentisign",
+      "unknown",
+      "Unverified whether pending envelopes can change owner. Staff check and tick.",
+      { needsPerson: true },
+    ),
+    step(
+      "license",
+      "Release the licence with TREC and the MLS",
+      "Broker OS",
+      "unknown",
+      "Done on the TREC portal and with the MLS; no integration. Staff tick when done.",
+      { needsPerson: true },
     ),
   ];
 }

@@ -65,6 +65,23 @@ Summit Realty Group, three Texas offices. Not production code.
 - Permissions are checked inside `domain/actions.ts` (`allowed()` / `canIn()` with the record's
   office), not only by hiding buttons.
 
+## Phase 2 (Oct 31)
+- **Home banner slot** (`features/home/SponsoredSlot.tsx`, `/promos`): last on an active agent's Home,
+  labelled by source (brokerage / sponsored vendor / Lone Wolf), hideable for a week. Vendor and
+  Lone Wolf offers are brokerage opt-ins. Impressions count once per agent per day (browser-side
+  here; server-side in production). Targeting and opt-ins live in `promosFor` (queue.ts).
+- **Offboarding** (`features/onboarding/Offboarding.tsx`): working deals move to a validated
+  receiver; deals already in review or approved stay put for the broker to settle in Back Office.
+- **Template edits** go through `setTemplateOverrides` (onboarding.ts), kept in sync by the store.
+  State defaults are locked; edits apply to new invitations only.
+- **Tax/pay documents** carry `sensitive` and need `onboarding.sensitive` to complete or review.
+- **Training gates** apply to brokerage-owned deals whoever opens them, at Publish listing and at
+  submission; a gated answer turned to No sets `answerCheck` until compliance resolves it.
+
+## Tests
+`npm test` runs `tests/domain.test.ts` (vitest) against `src/domain`. Every critic finding that
+was fixed in the domain gets a regression test there.
+
 ## Conventions
 - Pages render client-side only (`defaultSsr: false` in `src/start.ts`) because demo state
   lives in localStorage.

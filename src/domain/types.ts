@@ -25,6 +25,8 @@ export interface Person {
   email: string;
   /** Agent commission plan, read from Back Office (mock). */
   plan?: string;
+  /** Offboarded: login deactivated, kept for history. */
+  inactive?: boolean;
 }
 
 export type ClientContext = "brokerage" | "personal";
@@ -41,6 +43,10 @@ export interface BrokerageSettings {
   backOffice: boolean;
   /** 1 = one reviewer approves; 2 = preliminary review, then broker approval. */
   reviewTiers: 1 | 2;
+  /** Brokerage opted in to selling the Home banner slot to vendors (off for a new brokerage). */
+  vendorPromos: boolean;
+  /** Brokerage opted in to Lone Wolf offers in the slot (off for a new brokerage). */
+  lonewolfPromos: boolean;
 }
 
 // ---------- Transact: transactions, documents, rules ----------
@@ -165,6 +171,13 @@ export interface Transaction {
   stages: StageState[];
   exemptions: Exemption[];
   history: HistoryEntry[];
+  /**
+   * A gated answer was turned off while the agent's training is open (critic P1). Listing and
+   * submission wait until compliance confirms the change.
+   */
+  answerCheck?: { key: string; at: string; by: string };
+  /** When the listing was published (seller side). Training gates are checked here too. */
+  listingPublishedAt?: string;
   /** D4: deals started under Broker OS finish under its rules even if the licence lapses. */
   brokerOSAtStart?: boolean;
   /** Two-tier review: which reviewer the file is waiting on while pending review. */
@@ -258,6 +271,44 @@ export interface AppData {
   recruits: Recruit[];
   /** Applicants who signed the brokerage's public Authentisign sign-link. */
   applicants: Applicant[];
+  /** Brokerage edits to the onboarding template (state defaults stay locked). */
+  onbTemplate: { custom: OnbTemplateItem[]; retired: string[] };
+  offboardings: Offboarding[];
+  /** Home banner slot: brokerage, vendor and Lone Wolf campaigns. */
+  promos: Promo[];
+}
+
+export interface Offboarding {
+  id: string;
+  personId: string;
+  officeId: string;
+  reason: string;
+  lastDay: string;
+  /** Agent who takes over open deals. */
+  reassignTo?: string;
+  startedBy: string;
+  startedAt: string;
+  status: "open" | "done";
+  steps: ProvisionStep[];
+  history: HistoryEntry[];
+}
+
+export type PromoSource = "brokerage" | "vendor" | "lonewolf";
+export interface Promo {
+  id: string;
+  source: PromoSource;
+  title: string;
+  body: string;
+  cta: string;
+  /** Vendor or Lone Wolf product paying for / behind the slot. */
+  sponsor?: string;
+  audience: { officeIds: string[] | "all"; roles: RoleId[] | "all" };
+  start: string;
+  end: string;
+  paused?: boolean;
+  createdBy: string;
+  impressions: number;
+  clicks: number;
 }
 
 export interface Applicant {
@@ -294,6 +345,8 @@ export interface OnbTemplateItem {
   /** Who does the work: the new agent, or office staff. */
   owner: "recruit" | "staff";
   gate?: GateId;
+  /** Tax or pay documents: only the office manager and broker can open or review them. */
+  sensitive?: "tax" | "pay";
 }
 
 export type OnbItemState = "not_started" | "submitted" | "approved" | "needs_correction" | "waived";

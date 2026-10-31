@@ -21,6 +21,11 @@ export const CRITIC_RUNS = [
     scope: "Second pass, pre-fix snapshot",
     file: "products/broker-os/poc-v2/critic-2026-10-31.md",
   },
+  {
+    date: "2026-10-31",
+    scope: "Phase 2, pre-fix snapshot",
+    file: "products/broker-os/poc-v2/critic-2026-10-31-phase2.md",
+  },
 ];
 
 const f = (
@@ -32,6 +37,19 @@ const f = (
 
 export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
   "training-gates": [
+    f(
+      "P1",
+      "blocker",
+      "fixed",
+      "Listing gate bypassed via personal context or answering No. Now brokerage-owned and held for compliance.",
+    ),
+    f(
+      "P2",
+      "major",
+      "accepted",
+      "Only agents onboarded through Broker OS have gates; migrated agents need a training import.",
+    ),
+
     f(
       "C1",
       "blocker",
@@ -51,7 +69,12 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
       "Answering No cleared the gate. Now logged and sent to compliance.",
     ),
     f("K2b", "blocker", "fixed", "One click completed a course. Staff now verify training."),
-    f("K2c", "blocker", "accepted", "Checked at submission, not at listing time. Labelled."),
+    f(
+      "K2c",
+      "blocker",
+      "fixed",
+      "Phase 2: Publish listing is blocked too. Direct MLS listing can't be stopped (labelled).",
+    ),
   ],
   "onboarding-packet": [
     f("C2", "blocker", "fixed", "Build-new steps turned green. Now 'Not built'."),
@@ -69,11 +92,30 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
       "open",
       "Aspen's draft is a timestamp, not derived content. Plan now follows the Back Office setting.",
     ),
-    f("C7", "major", "open", "No offboarding for active agents (roadmap row 82)."),
-    f("C10", "major", "open", "Requirements template is read-only."),
+    f("C7", "major", "fixed", "Phase 2: offboarding plan for active agents."),
+    f(
+      "C10",
+      "major",
+      "fixed",
+      "Phase 2: brokerage and office items are editable; state defaults locked.",
+    ),
     f("C11", "minor", "open", "'Waiting on' shows one party when both owe work."),
   ],
   "onboarding-scope": [
+    f(
+      "P3",
+      "blocker",
+      "fixed",
+      "Anyone could complete a recruit's items, including the W-9. Now the recruit, or staff with rights.",
+    ),
+    f(
+      "P12",
+      "minor",
+      "fixed",
+      "Compliance saw commission plans in headers and the agents table. Hidden (UI only).",
+    ),
+    f("P15", "minor", "fixed", "Offboarded people could still act and see banners."),
+
     f("C6", "major", "fixed", "No office scoping in onboarding."),
     f(
       "K3",
@@ -82,7 +124,12 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
       "Most writes had no permission check. Guards now live in actions.ts.",
     ),
     f("K4", "major", "fixed", "Funding, filing and invites weren't office-scoped."),
-    f("K4b", "major", "accepted", "Compliance can still open the W-9 and plan addendum."),
+    f(
+      "K4b",
+      "major",
+      "fixed",
+      "Phase 2: tax and pay documents are managers-only, enforced in actions.",
+    ),
     f(
       "C5",
       "major",
@@ -135,10 +182,56 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
       "Turning the licence off stripped rules from in-flight deals (D4). Deals now finish strict.",
     ),
   ],
+  offboarding: [
+    f(
+      "P4",
+      "major",
+      "fixed",
+      "Receiving agent wasn't validated (nobody, self, broker, someone leaving).",
+    ),
+    f("P5", "major", "fixed", "Unwired seat and roster steps showed done. Now manual ticks."),
+    f(
+      "P6",
+      "major",
+      "fixed",
+      "Deals in review moved to a new agent, changing who gets paid. They now stay; broker decides.",
+    ),
+    f("P11", "minor", "fixed", "Trace didn't say this is parity with Workspace terminate."),
+  ],
+  "home-banner": [
+    f("P7", "major", "fixed", "Office managers could pause any campaign."),
+    f(
+      "P8",
+      "major",
+      "fixed",
+      "Impressions inflated on every load and by staff. Now once per agent per day.",
+    ),
+    f(
+      "P9",
+      "major",
+      "fixed",
+      "Slot sat above must-acknowledge notices and showed to staff and recruits.",
+    ),
+    f(
+      "P10",
+      "major",
+      "fixed",
+      "Trace overstated support (D5) and didn't flag sponsored content as post-MVP.",
+    ),
+    f("P14", "minor", "fixed", "Banners accepted empty audiences, bad dates, unnamed vendors."),
+    f(
+      "P8b",
+      "minor",
+      "accepted",
+      "Counting happens in the browser in this prototype; production counts on the server.",
+    ),
+  ],
   "office-reports": [
     f("K12", "minor", "fixed", "Turnaround showed 0.0d; staff-hours claim overstated."),
   ],
   "version-flip": [
+    f("P16", "minor", "fixed", "Tests missed the P1-P8 holes. Added as regression tests."),
+
     f(
       "K1",
       "blocker",
@@ -146,7 +239,7 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
       "This page claimed 8 of 8 critic findings fixed. Now lists all of them honestly.",
     ),
     f("K13", "minor", "accepted", "First pass has its own demo data, so deal numbers differ."),
-    f("K16", "minor", "open", "No automated tests; few test hooks."),
+    f("K16", "minor", "fixed", "Phase 2: domain tests (npm test)."),
     f("C15", "minor", "open", "Accessibility and testability gaps remain."),
   ],
 };

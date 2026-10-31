@@ -19,7 +19,10 @@ export type Action =
   | "onboarding.activate"
   | "review.final"
   | "change.decide"
-  | "funding.request";
+  | "funding.request"
+  | "onboarding.sensitive"
+  | "offboard"
+  | "promos.manage";
 
 const MATRIX: Record<Action, RoleId[]> = {
   "queue.view": ["reviewer", "tc", "office_manager", "broker"],
@@ -44,6 +47,10 @@ const MATRIX: Record<Action, RoleId[]> = {
   "review.final": ["broker"],
   "change.decide": ["reviewer", "broker"],
   "funding.request": ["agent", "tc", "office_manager", "broker"],
+  // Tax and pay documents (W-9, plan addendum, fee setup): not compliance (critic K4b).
+  "onboarding.sensitive": ["broker", "office_manager"],
+  offboard: ["broker", "office_manager"],
+  "promos.manage": ["broker", "office_manager"],
 };
 
 export const can = (actor: Person, action: Action) => MATRIX[action].includes(actor.role);
@@ -77,6 +84,13 @@ export function visibleTransactions(
     return data.transactions.filter((t) => t.agentId === actor.id);
   return data.transactions;
 }
+
+/**
+ * Training gates belong to the brokerage, not to the viewer's context (critic P1): a deal owned
+ * by a Broker OS brokerage is gated whoever opens it.
+ */
+export const gatesApply = (data: AppData, tx: Transaction) =>
+  data.licenses.brokerOS || Boolean(tx.brokerOSAtStart && tx.status === "active");
 
 /**
  * D4: the strict module applies to licensed brokerages, and to deals that started under Broker OS

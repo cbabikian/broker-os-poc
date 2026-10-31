@@ -29,6 +29,7 @@ import { computeRequirements, PHASE_LABEL, requirementSummary } from "@/domain/r
 import { useActor, useData, useSession } from "@/domain/store";
 import type { AppData, Person } from "@/domain/types";
 import { cn } from "@/lib/utils";
+import { SponsoredSlot } from "@/features/home/SponsoredSlot";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Home | Foundation" }] }),
@@ -74,6 +75,8 @@ function Home() {
         )}
 
       {client === "brokerage" && strict && <NoticesModule />}
+      {/* Last on the page, agents only: the slot serves the brokerage, not the agent's day. */}
+      {client === "brokerage" && strict && <SponsoredSlot />}
     </FoundationShell>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState, type ElementType, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   FileSearch,
+  GalleryHorizontal,
   ArrowLeftRight,
   BadgeDollarSign,
   BarChart3,
@@ -143,6 +144,9 @@ function useEntries(): Entry[] {
           ? [{ kind: "item" as const, label: "My training", icon: UserPlus, to: "/onboarding" }]
           : []),
       { kind: "item", label: "Policies", icon: ScrollText, to: placeholder("broker-os/policies") },
+      ...(can(actor, "promos.manage")
+        ? [{ kind: "item" as const, label: "Home banners", icon: GalleryHorizontal, to: "/promos" }]
+        : []),
       ...(can(actor, "reports.view") || can(actor, "queue.view")
         ? [{ kind: "item" as const, label: "Office Reports", icon: Building2, to: "/reports" }]
         : []),

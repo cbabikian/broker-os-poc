@@ -6,7 +6,9 @@ import {
   changeError,
   decideChange,
   LOCKED_FIELD_LABEL,
+  publishListing,
   requestChange,
+  resolveAnswerCheck,
   requestFunding,
   setCondition,
 } from "@/domain/actions";
@@ -79,10 +81,11 @@ export function DealQuestions({ tx, editable }: { tx: Transaction; editable: boo
   );
 }
 
-/** Training gate from Broker OS onboarding, enforced in Transact's submit. */
+/** Training gate from Broker OS onboarding, enforced at listing and at submit. */
 export function GateBanner({ tx }: { tx: Transaction }) {
   const data = useData();
-  const hits = gateBlocks(tx, data);
+  const atSubmit = tx.lane === "submission_required" || tx.lane === "needs_correction";
+  const hits = gateBlocks(tx, data, atSubmit ? "submit" : "listing");
   if (hits.length === 0) return null;
   const agent = personOf(data, tx.agentId);
   return (
@@ -90,11 +93,12 @@ export function GateBanner({ tx }: { tx: Transaction }) {
       <GraduationCap className="size-5 text-urgent" />
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-urgent">
-          {agent?.name.split(" ")[0]} can't submit this file yet
+          {agent?.name.split(" ")[0]} can't {atSubmit ? "submit this file" : "publish this listing"}{" "}
+          yet
         </p>
         <p className="text-foreground/80">
           {hits.map((h) => `${h.label} needs ${h.via}`).join(" · ")}. Set during onboarding; Broker
-          OS enforces it here.
+          OS enforces it in Transact. It can't stop an agent listing directly in the MLS.
         </p>
       </div>
       <TraceTag id="training-gates" />
@@ -298,6 +302,82 @@ export function FundingPanel({ tx }: { tx: Transaction }) {
         <p className="text-sm text-muted-foreground">
           Funding opens once the file is approved. Nobody gets paid on an unapproved file.
         </p>
+      )}
+    </Card>
+  );
+}
+
+/** A gated answer turned to No waits for compliance before listing or submitting (critic P1). */
+export function AnswerCheckBanner({ tx }: { tx: Transaction }) {
+  const actor = useActor();
+  if (!tx.answerCheck) return null;
+  const decide = can(actor, "change.decide");
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-warn/40 bg-warn-soft px-4 py-3 text-sm">
+      <p className="min-w-0 flex-1">
+        <b>Answer changed to No while training is open.</b> Listing and submission wait for
+        compliance to confirm the change.
+      </p>
+      <TraceTag id="training-gates" />
+      {decide ? (
+        <>
+          <Btn size="sm" variant="danger" onClick={() => resolveAnswerCheck(tx.id, false)}>
+            Reverse to Yes
+          </Btn>
+          <Btn size="sm" onClick={() => resolveAnswerCheck(tx.id, true)}>
+            Confirm No
+          </Btn>
+        </>
+      ) : (
+        <Chip tone="warn">Waiting on compliance</Chip>
+      )}
+    </div>
+  );
+}
+
+/** Seller side: publishing the listing is the first place a listing gate bites (critic K2c). */
+export function ListingPanel({ tx }: { tx: Transaction }) {
+  const data = useData();
+  const actor = useActor();
+  const hits = gateBlocks(tx, data, "listing");
+  const mine = actor.id === tx.agentId || actor.role === "tc" || actor.role === "broker";
+  return (
+    <Card
+      title="Listing"
+      action={
+        <>
+          <TraceTag id="training-gates" />
+          <BrokerOSTag />
+        </>
+      }
+    >
+      {tx.listingPublishedAt ? (
+        <p className="text-sm">
+          <Chip tone="ok">Published</Chip>{" "}
+          <span className="text-muted-foreground">
+            {dateTime(tx.listingPublishedAt)} · sent to MLS (simulated)
+          </span>
+        </p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="flex-1 text-sm text-muted-foreground">
+            {hits.length
+              ? `Blocked: ${hits.map((h) => h.via).join(", ")} isn't done.`
+              : tx.answerCheck
+                ? "Waiting on compliance to confirm a changed answer."
+                : "Ready to publish to the MLS."}
+          </p>
+          {mine && (
+            <Btn
+              size="sm"
+              disabled={hits.length > 0 || Boolean(tx.answerCheck)}
+              title={hits.length ? "Training required first" : ""}
+              onClick={() => publishListing(tx.id)}
+            >
+              Publish listing
+            </Btn>
+          )}
+        </div>
       )}
     </Card>
   );

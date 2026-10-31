@@ -48,9 +48,10 @@ export const CONDITION_BECAUSE: Partial<Record<ConditionKey, string>> = {
 export function gateBlocks(
   tx: Transaction,
   data: AppData,
+  at: "submit" | "listing" = "submit",
 ): Array<{ gate: GateId; via: string; label: string }> {
   const { closed } = agentGates(data, tx.agentId);
-  const hits: GateId[] = ["submit_transactions"];
+  const hits: GateId[] = at === "submit" ? ["submit_transactions"] : [];
   if (tx.conditions.manufactured) hits.push("list_manufactured");
   if (tx.conditions.floodZone) hits.push("flood_disclosure");
   return hits
@@ -173,6 +174,8 @@ export function canSubmit(tx: Transaction, reqs: Requirement[], data: AppData, s
   if (tx.locked) return { ok: false, reason: "Submitted and locked for review." };
   if (!strict) return { ok: true, reason: "" };
   if (!submissionWindowOpen(tx)) return { ok: false, reason: "Submission opens at Pre-Closing." };
+  if (tx.answerCheck)
+    return { ok: false, reason: "Compliance is checking a changed answer on this file." };
   const gate = gateBlocks(tx, data)[0];
   if (gate)
     return {

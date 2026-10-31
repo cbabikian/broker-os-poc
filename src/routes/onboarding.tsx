@@ -16,18 +16,23 @@ import {
 } from "@/components/kit";
 import {
   acceptApplicant,
+  addTemplateItem,
   completeOnbItem,
   declineApplicant,
   inviteRecruit,
+  retireTemplateItem,
 } from "@/domain/actions";
+import { AgentsTab } from "@/features/onboarding/Offboarding";
+import { cn } from "@/lib/utils";
 import { TraceTag } from "@/trace/TraceUI";
 import { officeOf, personOf, shortDate } from "@/domain/format";
 import {
   GATE_LABEL,
   JURISDICTION_LABEL,
   KIND_LABEL,
-  ONBOARDING_TEMPLATE,
+  isRetired,
   OFFICE_JURISDICTION,
+  templateLibrary,
   SOURCE_LABEL,
   gates,
   itemsWithTemplate,
@@ -92,7 +97,7 @@ type Filter = "open" | RecruitStage;
 function StaffOnboarding() {
   const data = useData();
   const actor = useActor();
-  const [tab, setTab] = useState<"pipeline" | "template">("pipeline");
+  const [tab, setTab] = useState<"pipeline" | "agents" | "template">("pipeline");
   const [filter, setFilter] = useState<Filter>("open");
   const [inviting, setInviting] = useState(false);
 
@@ -155,6 +160,7 @@ function StaffOnboarding() {
           onChange={setTab}
           options={[
             { value: "pipeline", label: "Pipeline" },
+            { value: "agents", label: "Agents & offboarding" },
             { value: "template", label: "Requirements template" },
           ]}
         />
@@ -209,6 +215,8 @@ function StaffOnboarding() {
             )}
           </Card>
         </>
+      ) : tab === "agents" ? (
+        <AgentsTab />
       ) : (
         <TemplateView />
       )}
@@ -458,16 +466,19 @@ function InviteForm({ onDone }: { onDone: () => void }) {
 
 function TemplateView() {
   const data = useData();
+  const actor = useActor();
   const [j, setJ] = useState<Jurisdiction>("TX");
   const [officeId, setOfficeId] = useState<string>("all");
-  const rows = ONBOARDING_TEMPLATE.filter(
-    (i) => i.jurisdiction === j && (officeId === "all" || !i.officeId || i.officeId === officeId),
+  const [adding, setAdding] = useState(false);
+  const rows = templateLibrary(j).filter(
+    (i) => officeId === "all" || !i.officeId || i.officeId === officeId,
   );
+  const inFlight = data.recruits.filter((r) => r.status === "open").length;
   const groups: { source: OnbSource; title: string; note: string }[] = [
     {
       source: "state",
       title: "State defaults",
-      note: "Locked. Maintained by Lone Wolf per jurisdiction.",
+      note: "Locked. A Lone Wolf-provided starting point; who maintains it per state is still open.",
     },
     {
       source: "brokerage",
@@ -500,12 +511,23 @@ function TemplateView() {
             ]}
           />
         )}
+        {j === "TX" && can(actor, "onboarding.provision") && (
+          <Btn size="sm" onClick={() => setAdding((v) => !v)}>
+            <Plus className="size-3.5" /> Add requirement
+          </Btn>
+        )}
+        <TraceTag id="onb-template" />
         <span className="text-sm text-muted-foreground">
           {usedBy(j).length
             ? `Used by ${usedBy(j).join(", ")}`
             : "Not used by any Summit office. Shown to prove requirements are set per jurisdiction."}
         </span>
       </div>
+      {adding && <AddRequirement onDone={() => setAdding(false)} />}
+      <p className="text-xs text-muted-foreground">
+        Changes apply to new invitations. The {inFlight} people already in onboarding keep the
+        checklist they were invited with.
+      </p>
       {groups.map((g) => {
         const items = rows.filter((r) => r.source === g.source);
         if (!items.length) return null;
@@ -535,9 +557,15 @@ function TemplateRow({
   item: OnbTemplateItem;
   officeName?: string | undefined;
 }) {
+  const actor = useActor();
   const Icon = KIND_ICON[item.kind];
+  const retired = isRetired(item.id);
+  const editable =
+    item.source !== "state" &&
+    canIn(actor, "onboarding.provision", item.officeId ?? actor.officeId) &&
+    (Boolean(item.officeId) || actor.role === "broker");
   return (
-    <li className="flex flex-wrap items-start gap-3 px-4 py-3">
+    <li className={cn("flex flex-wrap items-start gap-3 px-4 py-3", retired && "opacity-50")}>
       <Icon className="mt-0.5 size-4 shrink-0 text-primary" />
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2 font-medium">
@@ -554,8 +582,111 @@ function TemplateRow({
           {item.required ? "Required" : "Recommended"}
         </Chip>
         {item.gate && <Chip tone="brand">Unlocks: {GATE_LABEL[item.gate]}</Chip>}
+        {item.sensitive && (
+          <Chip tone="urgent">{item.sensitive === "tax" ? "Tax" : "Pay"}: managers only</Chip>
+        )}
+        {retired && <Chip>Retired</Chip>}
+        {editable && (
+          <Btn size="sm" variant="ghost" onClick={() => retireTemplateItem(item.id, !retired)}>
+            {retired ? "Restore" : "Retire"}
+          </Btn>
+        )}
       </div>
     </li>
+  );
+}
+
+function AddRequirement({ onDone }: { onDone: () => void }) {
+  const data = useData();
+  const actor = useActor();
+  const [title, setTitle] = useState("");
+  const [detail, setDetail] = useState("");
+  const [kind, setKind] = useState<OnbKind>("document");
+  const [scope, setScope] = useState(actor.role === "broker" ? "brokerage" : actor.officeId);
+  const [required, setRequired] = useState("required");
+  const [owner, setOwner] = useState<"recruit" | "staff">("recruit");
+  const offices = data.offices.filter((o) => canIn(actor, "onboarding.provision", o.id));
+  const field = "h-9 rounded-full border border-border bg-surface px-3 text-sm";
+  return (
+    <Card title="Add a requirement">
+      <div className="grid gap-3 md:grid-cols-2">
+        <input
+          className={field}
+          placeholder="Title"
+          aria-label="Requirement title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <input
+          className={field}
+          placeholder="What the agent or staff need to do"
+          aria-label="Requirement detail"
+          value={detail}
+          onChange={(e) => setDetail(e.target.value)}
+        />
+        <div className="flex flex-wrap items-center gap-2 md:col-span-2">
+          <Select
+            label="Type"
+            value={kind}
+            onChange={setKind}
+            options={(Object.keys(KIND_LABEL) as OnbKind[]).map((k) => ({
+              value: k,
+              label: KIND_LABEL[k],
+            }))}
+          />
+          <Select
+            label="Applies to"
+            value={scope}
+            onChange={setScope}
+            options={[
+              ...(actor.role === "broker" ? [{ value: "brokerage", label: "Every office" }] : []),
+              ...offices.map((o) => ({ value: o.id, label: `${o.name} only` })),
+            ]}
+          />
+          <Select
+            label="Done by"
+            value={owner}
+            onChange={setOwner}
+            options={[
+              { value: "recruit", label: "New agent" },
+              { value: "staff", label: "Office staff" },
+            ]}
+          />
+          <Select
+            label="Level"
+            value={required}
+            onChange={setRequired}
+            options={[
+              { value: "required", label: "Required to activate" },
+              { value: "recommended", label: "Recommended" },
+            ]}
+          />
+          <div className="ml-auto flex gap-2">
+            <Btn variant="ghost" onClick={onDone}>
+              Cancel
+            </Btn>
+            <Btn
+              disabled={!title.trim()}
+              onClick={() => {
+                addTemplateItem({
+                  title: title.trim(),
+                  detail: detail.trim() || title.trim(),
+                  kind,
+                  source: scope === "brokerage" ? "brokerage" : "office",
+                  ...(scope === "brokerage" ? {} : { officeId: scope }),
+                  required: required === "required",
+                  waivable: true,
+                  owner,
+                });
+                onDone();
+              }}
+            >
+              Add to template
+            </Btn>
+          </div>
+        </div>
+      </div>
+    </Card>
   );
 }
 
@@ -672,8 +803,8 @@ function MyOnboarding({ recruit }: { recruit: Recruit }) {
             </ul>
             <p className="mt-2 text-xs text-muted-foreground">
               Each is opened by a training item on your checklist. You report a course done and your
-              office verifies it. Locked items block submitting a file that needs them (checked at
-              submission, not yet at listing).
+              office verifies it. Locked items block publishing a listing or submitting a file that
+              needs them.
             </p>
           </Card>
         </div>
