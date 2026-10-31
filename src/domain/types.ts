@@ -302,6 +302,10 @@ export interface Promo {
   cta: string;
   /** Vendor or Lone Wolf product paying for / behind the slot. */
   sponsor?: string;
+  /** Small line above the headline, e.g. "Live training · Tue, Nov 4 · 12:00 PM". */
+  kicker?: string;
+  /** Background image (public path). Demo images are generated placeholders. */
+  image?: string;
   audience: { officeIds: string[] | "all"; roles: RoleId[] | "all" };
   start: string;
   end: string;

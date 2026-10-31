@@ -822,7 +822,7 @@ export function buildSeed(): AppData {
     }
 
   return {
-    version: 4,
+    version: 5,
     now: DEMO_NOW,
     offices: OFFICES,
     people: PEOPLE,
@@ -863,6 +863,8 @@ export function buildSeed(): AppData {
     promos: [
       {
         id: "pr-1",
+        kicker: "Closing gifts · this quarter",
+        image: "/banners/banner-1.jpg",
         source: "vendor",
         sponsor: "Hill Country Title",
         title: "Closing gift bags on us",
@@ -877,6 +879,8 @@ export function buildSeed(): AppData {
       },
       {
         id: "pr-2",
+        kicker: "Houston clients · moving",
+        image: "/banners/banner-3.jpg",
         source: "vendor",
         sponsor: "Two Guys Moving Co.",
         title: "10% off moves for Summit clients",
@@ -891,6 +895,8 @@ export function buildSeed(): AppData {
       },
       {
         id: "pr-3",
+        kicker: "Brokerage event · Thu, Nov 7 · 5:00 PM",
+        image: "/banners/banner-2.jpg",
         source: "brokerage",
         title: "Fall agent mixer, Nov 7",
         body: "Drinks and awards at Austin Central. Bring a colleague you're recruiting.",
@@ -904,6 +910,8 @@ export function buildSeed(): AppData {
       },
       {
         id: "pr-4",
+        kicker: "Listing marketing",
+        image: "/banners/banner-3.jpg",
         source: "lonewolf",
         sponsor: "Boost by Lone Wolf",
         title: "Advertise your new listings in two clicks",

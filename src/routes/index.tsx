@@ -65,6 +65,9 @@ function Home() {
         </p>
       </div>
 
+      {/* Home banner at the top (Dan, Oct 31). Agents only; compact so their work stays in view. */}
+      {client === "brokerage" && strict && <SponsoredSlot />}
+
       <SecondPassBanner />
 
       {!staffView && <AgentHome />}
@@ -75,8 +78,6 @@ function Home() {
         )}
 
       {client === "brokerage" && strict && <NoticesModule />}
-      {/* Last on the page, agents only: the slot serves the brokerage, not the agent's day. */}
-      {client === "brokerage" && strict && <SponsoredSlot />}
     </FoundationShell>
   );
 }

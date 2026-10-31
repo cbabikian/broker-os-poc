@@ -68,7 +68,7 @@ function PromosPage() {
         eyebrow="Broker OS"
         icon={GalleryHorizontal}
         title="Home banners"
-        subtitle="One slot on everyone's Home, below their work. Use it for brokerage news, or sell it to vendors. Every banner says who it's from, and anyone can hide one for a week."
+        subtitle="One rotating banner at the top of agents' Home. Use it for brokerage news, or sell it to vendors. Every banner says who it's from, and anyone can hide one for a week."
         actions={
           <>
             <TraceTag id="home-banner" />

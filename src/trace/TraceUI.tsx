@@ -151,8 +151,8 @@ export function FeatureDetail({ f }: { f: FeatureTrace }) {
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {c.description}. {c.gongCalls} Gong calls · {c.lostDeals} lost deals ·{" "}
-                  {c.competitors} competitors claim it
+                  {c.description}. {c.gongCalls} Gong calls · {c.wonDeals} won / {c.lostDeals} lost
+                  deals ({c.winSignal}) · {c.competitors} competitors claim it
                   {c.flags.length ? ` · flags: ${c.flags.join(", ")}` : ""}
                 </p>
               </li>

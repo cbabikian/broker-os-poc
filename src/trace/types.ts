@@ -14,6 +14,11 @@ export interface CapabilityTrace {
   strength: number;
   gongCalls: number;
   lostDeals: number;
+  /** Won new-business deals whose comments mention it (Salesforce, 2 years). */
+  wonDeals: number;
+  /** Won / (won + lost) mentions; null under 10 mentions. Read against the ~34% base rate. */
+  winShare: number | null;
+  winSignal: string;
   /** Competitors whose public claims show it offered or partial. */
   competitors: number;
   mapNodes: string[];

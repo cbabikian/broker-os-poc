@@ -202,6 +202,12 @@ export const FEATURES: FeatureTrace[] = [
         shows: "Preliminary-then-broker routing asked for on two calls.",
       },
       {
+        source: "OPP",
+        loc: "win/loss signal",
+        shows:
+          "Compliance review is a win driver: mentioned in 105 won vs 20 lost new-business deals (base rate 34% won). Whatever Broker OS changes here must not weaken it.",
+      },
+      {
         source: "GONG",
         loc: "List Group @34:53",
         shows:
@@ -627,7 +633,7 @@ export const FEATURES: FeatureTrace[] = [
     status: "hypothesis",
     decisions: [],
     capabilities: ["ops.intranet_notices"],
-    why: "Workspace has a rotating banner and our reps say brokers resell it to vendors. The value is the broker's (reach, revenue) and Lone Wolf's, not the agent's. So: last on the agent's Home, agents only (not recruits or staff), always labelled with who it's from, hideable for a week. Vendor and Lone Wolf offers are brokerage opt-ins, off for a new brokerage. Impressions count once per agent per day.",
+    why: "Workspace has a rotating banner and our reps say brokers resell it to vendors. The value is the broker's (reach, revenue) and Lone Wolf's, not the agent's. So: at the top of the agent's Home as a compact rotating hero (Dan's call, matching Melissa's design), agents only (not recruits or staff), always labelled with who it's from, hideable for a week. Vendor and Lone Wolf offers are brokerage opt-ins, off for a new brokerage. Impressions count once per agent per day.",
     evidence: [
       {
         source: "GONG",

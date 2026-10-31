@@ -10,6 +10,12 @@ import { FEATURES } from "@/trace/features";
 import { CLASS_LABEL, CLASS_TONE, FeatureDetail, STATUS_LABEL, STATUS_TONE } from "@/trace/TraceUI";
 import type { BuildClass, EvidenceStatus } from "@/trace/types";
 
+const SIGNAL_TONE: Record<string, "ok" | "urgent" | "warn" | "muted"> = {
+  "win driver": "ok",
+  "loss driver": "urgent",
+  mixed: "warn",
+};
+
 export const Route = createFileRoute("/trace")({
   head: () => ({ meta: [{ title: "Evidence trace | Broker OS POC" }] }),
   component: TracePage,
@@ -135,7 +141,9 @@ function TracePage() {
               <th className="px-4 py-2">Lone Wolf today</th>
               <th className="px-4 py-2">Strength</th>
               <th className="px-4 py-2">Gong calls</th>
+              <th className="px-4 py-2">Won deals</th>
               <th className="px-4 py-2">Lost deals</th>
+              <th className="px-4 py-2">Win/loss signal</th>
               <th className="px-4 py-2">Competitors</th>
             </tr>
           </thead>
@@ -170,7 +178,14 @@ function TracePage() {
                   </div>
                 </td>
                 <td className="px-4 py-2 tabular-nums">{c.gongCalls}</td>
+                <td className="px-4 py-2 tabular-nums">{c.wonDeals}</td>
                 <td className="px-4 py-2 tabular-nums">{c.lostDeals}</td>
+                <td className="px-4 py-2">
+                  <Chip tone={SIGNAL_TONE[c.winSignal] ?? "muted"}>
+                    {c.winSignal}
+                    {c.winShare !== null ? ` · ${Math.round(c.winShare * 100)}% won` : ""}
+                  </Chip>
+                </td>
                 <td className="px-4 py-2 tabular-nums">{c.competitors}</td>
               </tr>
             ))}

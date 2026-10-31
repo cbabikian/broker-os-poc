@@ -209,8 +209,8 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
     f(
       "P9",
       "major",
-      "fixed",
-      "Slot sat above must-acknowledge notices and showed to staff and recruits.",
+      "accepted",
+      "Slot sat above must-acknowledge notices. Dan chose the top (Oct 31): kept compact, agents only, notices stay first in Needs your attention.",
     ),
     f(
       "P10",
