@@ -39,6 +39,7 @@ import {
   LockedTerms,
 } from "@/features/transaction/DealPanels";
 import {
+  OtherDocs,
   BrokerChecklistTab,
   ClosingCheckBanner,
   FileStatusBanner,
@@ -84,7 +85,17 @@ function TransactionRecord() {
     : 0;
   const agent = personOf(data, tx.agentId);
   const isAgent = actor.id === tx.agentId;
-  const editable = (isAgent || actor.role === "tc" || actor.role === "broker") && !tx.locked;
+  const editable =
+    (isAgent || actor.role === "tc" || actor.role === "broker") &&
+    !tx.locked &&
+    !tx.filedAt &&
+    tx.status !== "released";
+  // Critic N2: after approval, post-closing documents still have to be uploaded before filing.
+  const postClosingOpen =
+    (isAgent || actor.role === "tc") &&
+    tx.lane === "approved" &&
+    tx.phase === "post_closing" &&
+    !tx.filedAt;
   const staff = can(actor, "queue.view") && client === "brokerage";
   const amendmentRule = TX_STATE_DEFAULTS.find(
     (r) =>
@@ -395,7 +406,13 @@ function TransactionRecord() {
               Texas rules, phase timing, exemptions and the submit gate.
             </p>
           )}
-          <RequirementList tx={tx} reqs={reqs} strict={strict} editable={editable} />
+          <RequirementList
+            tx={tx}
+            reqs={reqs}
+            strict={strict}
+            editable={editable || postClosingOpen}
+          />
+          <OtherDocs tx={tx} />
         </Card>
       )}
 
@@ -451,6 +468,7 @@ function TransactionRecord() {
             tx.status !== "released" &&
             (isAgent || actor.role === "tc" || actor.role === "broker")
           }
+          locked={tx.locked}
         />
       )}
       {tab === "history" && <History tx={tx} />}

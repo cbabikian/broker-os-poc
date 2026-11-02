@@ -46,6 +46,8 @@ import type { RejectReason } from "@/domain/types";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/reviews_/$txId")({
+  validateSearch: (s: Record<string, unknown>): { doc?: string } =>
+    s["doc"] ? { doc: String(s["doc"]) } : {},
   head: () => ({ meta: [{ title: "Review | Transact" }] }),
   component: ReviewFile,
 });
@@ -60,7 +62,11 @@ function ReviewFile() {
   const reqs = tx ? computeRequirements(tx, data, strict) : [];
   const firstToReview =
     reqs.find((r) => r.status === "on_file" || r.status === "exemption_requested") ?? reqs[0];
-  const [selected, setSelected] = useState<string | undefined>(firstToReview?.rule.id);
+  const { doc: docParam } = Route.useSearch();
+  const linked = docParam ? data.documents.find((d) => d.id === docParam) : undefined;
+  const [selected, setSelected] = useState<string | undefined>(
+    linked ? (linked.ruleId ?? `doc:${linked.id}`) : firstToReview?.rule.id,
+  );
   const [note, setNote] = useState("");
   const [reason, setReason] = useState<RejectReason | "">("");
 
@@ -71,8 +77,11 @@ function ReviewFile() {
       </FoundationShell>
     );
 
-  const current = reqs.find((r) => r.rule.id === selected) ?? firstToReview;
-  const doc = current?.docs.at(-1);
+  // Critic N6: documents with no checklist item (a loose amendment) can be opened and decided.
+  const orphans = data.documents.filter((d) => d.txId === tx.id && !d.ruleId && !d.generated);
+  const orphan = orphans.find((d) => `doc:${d.id}` === selected);
+  const current = orphan ? undefined : (reqs.find((r) => r.rule.id === selected) ?? firstToReview);
+  const doc = orphan ?? current?.docs.at(-1);
   const canReview = can(actor, "doc.review") && tx.lane === "pending_review";
   // Phase 3 (M4): documents can be reviewed as they arrive, before the file is submitted.
   const preReview =
@@ -159,13 +168,51 @@ function ReviewFile() {
               </ul>
             </div>
           ))}
+          {orphans.length > 0 && (
+            <div className="mt-2">
+              <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Other documents
+              </p>
+              <ul className="mt-1 space-y-0.5">
+                {orphans.map((d) => (
+                  <li key={d.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelected(`doc:${d.id}`)}
+                      className={cn(
+                        "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs",
+                        orphan?.id === d.id ? "bg-accent" : "hover:bg-secondary",
+                      )}
+                    >
+                      <span className="min-w-0 flex-1 truncate">{d.name}</span>
+                      <Chip
+                        tone={
+                          d.review === "on_file"
+                            ? "info"
+                            : d.review === "approved"
+                              ? "ok"
+                              : "urgent"
+                        }
+                      >
+                        {d.review === "on_file"
+                          ? "To review"
+                          : d.review === "approved"
+                            ? "Approved"
+                            : "Rejected"}
+                      </Chip>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </aside>
 
         {/* Document */}
         <section className="surface-card flex min-h-[600px] flex-col">
           <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">
-              {current?.rule.title ?? "—"}
+              {orphan ? "Other document" : (current?.rule.title ?? "—")}
             </p>
             {doc && <span className="text-xs text-muted-foreground">{doc.name}</span>}
             {current && <ReqChip status={current.status} />}
@@ -186,70 +233,69 @@ function ReviewFile() {
             )}
           </div>
           {/* Decision bar */}
-          {current &&
-            ((canDecideDoc && current.status === "on_file") ||
-              (canReview && current.status === "exemption_requested")) && (
-              <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
-                {current.status === "on_file" && doc ? (
-                  <>
-                    <select
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value as RejectReason | "")}
-                      aria-label="Reason for rejecting"
-                      className="h-9 rounded-full border border-border bg-surface px-3 text-sm"
-                    >
-                      <option value="">Reason (required to reject)</option>
-                      {(Object.keys(REASON_LABEL) as RejectReason[]).map((r) => (
-                        <option key={r} value={r}>
-                          {REASON_LABEL[r]}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      placeholder="What to fix (the agent and the next reviewer see this)"
-                      aria-label="Correction note"
-                      className="h-9 min-w-56 flex-1 rounded-full border border-border bg-surface px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30"
-                    />
-                    <Btn
-                      variant="danger"
-                      disabled={!note.trim() || !reason}
-                      title={!reason || !note.trim() ? "Pick a reason and say what to fix" : ""}
-                      onClick={() => {
-                        reviewDoc(doc.id, false, note.trim(), reason as RejectReason);
-                        goNext();
-                      }}
-                    >
-                      <X className="size-4" /> Reject
-                    </Btn>
-                    <Btn
-                      onClick={() => {
-                        reviewDoc(doc.id, true);
-                        goNext();
-                      }}
-                    >
-                      <Check className="size-4" /> Approve
-                    </Btn>
-                  </>
-                ) : (
-                  <>
-                    <span className="flex-1 text-sm">
-                      Decide exemption for {current.rule.title}
-                    </span>
-                    <Btn
-                      variant="danger"
-                      onClick={() => decideExemption(tx.id, current.rule.id, false)}
-                    >
-                      <ShieldX className="size-4" /> Deny
-                    </Btn>
-                    <Btn onClick={() => decideExemption(tx.id, current.rule.id, true)}>
-                      <ShieldCheck className="size-4" /> Grant exemption
-                    </Btn>
-                  </>
-                )}
-              </div>
-            )}
+          {((canDecideDoc &&
+            doc?.review === "on_file" &&
+            (orphan || current?.status === "on_file")) ||
+            (canReview && current?.status === "exemption_requested")) && (
+            <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
+              {doc && doc.review === "on_file" && (orphan || current?.status === "on_file") ? (
+                <>
+                  <select
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value as RejectReason | "")}
+                    aria-label="Reason for rejecting"
+                    className="h-9 rounded-full border border-border bg-surface px-3 text-sm"
+                  >
+                    <option value="">Reason (required to reject)</option>
+                    {(Object.keys(REASON_LABEL) as RejectReason[]).map((r) => (
+                      <option key={r} value={r}>
+                        {REASON_LABEL[r]}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="What to fix (the agent and the next reviewer see this)"
+                    aria-label="Correction note"
+                    className="h-9 min-w-56 flex-1 rounded-full border border-border bg-surface px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30"
+                  />
+                  <Btn
+                    variant="danger"
+                    disabled={!note.trim() || !reason}
+                    title={!reason || !note.trim() ? "Pick a reason and say what to fix" : ""}
+                    onClick={() => {
+                      reviewDoc(doc.id, false, note.trim(), reason as RejectReason);
+                      goNext();
+                    }}
+                  >
+                    <X className="size-4" /> Reject
+                  </Btn>
+                  <Btn
+                    onClick={() => {
+                      reviewDoc(doc.id, true);
+                      goNext();
+                    }}
+                  >
+                    <Check className="size-4" /> Approve
+                  </Btn>
+                </>
+              ) : (
+                <>
+                  <span className="flex-1 text-sm">Decide exemption for {current!.rule.title}</span>
+                  <Btn
+                    variant="danger"
+                    onClick={() => decideExemption(tx.id, current!.rule.id, false)}
+                  >
+                    <ShieldX className="size-4" /> Deny
+                  </Btn>
+                  <Btn onClick={() => decideExemption(tx.id, current!.rule.id, true)}>
+                    <ShieldCheck className="size-4" /> Grant exemption
+                  </Btn>
+                </>
+              )}
+            </div>
+          )}
         </section>
 
         {/* Right rail: AI + file decision */}

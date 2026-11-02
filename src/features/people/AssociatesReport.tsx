@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Lock, StickyNote } from "lucide-react";
 import { Btn, Card, Chip, PersonChip, Stat } from "@/components/kit";
-import { addHrNote } from "@/domain/actions";
+import { addHrNote, recordLicenseRenewal } from "@/domain/actions";
 import { daysFrom, officeOf, personOf, shortDate } from "@/domain/format";
 import { can, canIn, ROLE_LABEL } from "@/domain/permissions";
 import { useActor, useData } from "@/domain/store";
@@ -125,6 +125,20 @@ export function AssociatesReport() {
                 >
                   <PersonChip person={p} sub={officeOf(data, p.officeId)?.name} />
                 </button>
+                {can(actor, "hr.notes") && canIn(actor, "hr.notes", p.officeId) && (
+                  <Btn
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      recordLicenseRenewal(
+                        p.id,
+                        new Date(new Date(data.now).getTime() + 2 * 365 * 86_400_000).toISOString(),
+                      )
+                    }
+                  >
+                    Record renewal
+                  </Btn>
+                )}
                 <Chip tone={d! < 0 ? "urgent" : d! <= 30 ? "warn" : "muted"}>
                   {d! < 0 ? `Expired ${shortDate(p.licenseExpires)}` : `${d} days`}
                 </Chip>
@@ -165,8 +179,14 @@ export function AssociatesReport() {
                     from {r.previousBrokerage ?? "new licensee"}
                   </span>
                 </span>
-                <Chip tone={r.status === "active" ? "ok" : "info"}>
-                  {r.status === "active" ? "Joined" : "Onboarding"}
+                <Chip
+                  tone={r.status === "active" ? "ok" : r.status === "withdrawn" ? "muted" : "info"}
+                >
+                  {r.status === "active"
+                    ? "Joined"
+                    : r.status === "withdrawn"
+                      ? "Withdrew"
+                      : "Onboarding"}
                 </Chip>
               </li>
             ))}

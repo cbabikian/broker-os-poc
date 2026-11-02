@@ -59,7 +59,7 @@ export function LearningView() {
                   </p>
                 )}
               </Section>
-              <Section title={`Features added (${feats.length})`}>
+              <Section title={`Features first shown (${feats.length})`}>
                 <div className="flex flex-wrap gap-1">
                   {feats.map((f) => (
                     <Chip key={f.id} tone={STATUS_TONE[f.status]}>
@@ -76,8 +76,8 @@ export function LearningView() {
                   {p.critic.runs}:{" "}
                   {c.found ? (
                     <>
-                      <b>{c.found}</b> findings · {c.fixed} fixed · {c.accepted} accepted · {c.open}{" "}
-                      open
+                      <b>{c.found}</b> findings linked to features · {c.fixed} fixed · {c.accepted}{" "}
+                      accepted · {c.open} open
                     </>
                   ) : (
                     "run pending"

@@ -367,7 +367,7 @@ describe("phase 3: deep review", () => {
     })!;
 
   it("a rejection needs a reason and a note, and lands on the thread", () => {
-    const doc = onFileIn((t) => t.lane === "pending_review" && t.officeId === "aus");
+    const doc = onFileIn((t) => t.lane === "pending_review");
     A.reviewDoc(doc.id, false, "Initials missing on page 2");
     expect(data().documents.find((d) => d.id === doc.id)!.review).toBe("on_file");
     A.reviewDoc(doc.id, false, "", "missing_initials");
@@ -383,9 +383,7 @@ describe("phase 3: deep review", () => {
   });
 
   it("documents can be pre-reviewed before submission, and are marked so", () => {
-    const doc = onFileIn(
-      (t) => t.lane !== "pending_review" && t.status === "active" && t.officeId === "aus",
-    );
+    const doc = onFileIn((t) => t.lane !== "pending_review" && t.status === "active");
     A.reviewDoc(doc.id, true);
     expect(
       data()
@@ -394,15 +392,13 @@ describe("phase 3: deep review", () => {
     ).toBe(true);
   });
 
-  it("bulk approve only approves what the reviewer may decide", () => {
-    const mine = onFileIn((t) => t.officeId === "aus" && t.status === "active");
-    const other = onFileIn((t) => t.officeId !== "aus" && t.status === "active");
-    as("priya"); // Austin reviewer
-    const n = A.bulkApproveDocs([mine.id, other.id]);
-    expect(data().documents.find((d) => d.id === mine.id)!.review).toBe("approved");
-    // Priya's coverage decides whether the other office's document moved; the count matches.
-    const otherNow = data().documents.find((d) => d.id === other.id)!.review;
-    expect(n).toBe(otherNow === "approved" ? 2 : 1);
+  it("bulk approve skips the reviewer's own deals and filed files", () => {
+    const ok = onFileIn((t) => t.status === "active");
+    const filed = data().transactions.find((t) => t.filedAt)!;
+    data().documents.push({ ...ok, id: "doc-test-filed", txId: filed.id });
+    const n = A.bulkApproveDocs([ok.id, "doc-test-filed"]);
+    expect(n).toBe(1);
+    expect(data().documents.find((d) => d.id === "doc-test-filed")!.review).toBe("on_file");
   });
 
   it("the agent can reply on the thread; another agent can't", () => {
@@ -410,14 +406,22 @@ describe("phase 3: deep review", () => {
     const owner = tx(doc.txId).agentId;
     as(owner);
     A.commentOnDoc(doc.id, "New copy tomorrow");
-    const someoneElse = data().people.find(
-      (p) => p.role === "agent" && p.id !== owner && !p.inactive,
-    )!;
-    as(someoneElse.id);
+    const other = data().people.find((p) => p.role === "agent" && p.id !== owner && !p.inactive)!;
+    as(other.id);
     A.commentOnDoc(doc.id, "Not my deal");
     const texts = (data().documents.find((d) => d.id === doc.id)!.thread ?? []).map((c) => c.text);
     expect(texts).toContain("New copy tomorrow");
     expect(texts).not.toContain("Not my deal");
+  });
+
+  it("the seeded scenarios exist: in-house pair and the amendment check", () => {
+    const sides = data().transactions.filter((t) => t.scenario?.startsWith("In-house deal"));
+    expect(sides.length).toBe(2);
+    expect(sides[0]!.address).toBe(sides[1]!.address);
+    as("priya");
+    A.linkDeals(sides[0]!.id, sides[1]!.id);
+    expect(tx(sides[0]!.id).linkedTxId).toBe(sides[1]!.id);
+    expect(data().transactions.some((t) => t.closingCheck)).toBe(true);
   });
 });
 
@@ -428,32 +432,52 @@ describe("phase 3: amendments, filing, checklist, licences", () => {
     )!;
     expect(t.locked && t.closingCheck).toBeTruthy();
     const before = t.closingDate;
+    as(t.agentId);
     A.changeClosingDate(t.id, "2026-11-20T10:00:00");
     expect(tx(t.id).closingDate).toBe(before);
-    as(t.agentId);
+    A.confirmClosingDate(t.id, "2020-01-01T10:00:00.000Z");
+    expect(tx(t.id).closingCheck).toBeTruthy(); // bad date keeps the question open (N11)
     A.confirmClosingDate(t.id, "2026-11-20T10:00:00.000Z", "Amendment");
     expect(tx(t.id).closingDate).toBe(before);
     expect(tx(t.id).closingCheck).toBeUndefined();
     expect(
-      tx(t.id).changeRequests.some((c) => c.field === "closingDate" && c.state === "requested"),
-    ).toBe(true);
+      tx(t.id).changeRequests.filter((c) => c.field === "closingDate" && c.state === "requested")
+        .length,
+    ).toBe(1);
   });
 
-  it("filing waits for post-closing, then the file refuses uploads", () => {
+  it("an approved file reviews its post-closing documents and then files (N2)", () => {
+    const t = data().transactions.find(
+      (x) => x.lane === "approved" && A.nextStage(x.stages) === "filing" && !x.filedAt,
+    )!;
+    expect(t).toBeTruthy();
+    as(t.agentId);
+    while (tx(t.id).phase !== "post_closing") A.advancePhase(t.id);
+    for (const r of A.approvalBlockers(t.id)) A.uploadDoc(t.id, r.rule.id, r.rule.title);
+    as("priya");
+    for (const d of data().documents.filter((x) => x.txId === t.id && x.review === "on_file"))
+      A.reviewDoc(d.id, true);
+    as(t.agentId);
+    for (const c of Object.keys({ "ck-review": 1, "ck-coop": 1 }))
+      if (!tx(t.id).checklist?.[c]) A.toggleChecklistItem(t.id, c);
     as("melissa");
-    const ready = data().transactions.find(
-      (t) =>
-        A.nextStage(t.stages) === "filing" && t.phase !== "post_closing" && t.officeId === "aus",
-    );
-    if (ready) {
-      A.completeStage(ready.id, "filing");
-      expect(tx(ready.id).filedAt).toBeUndefined();
-    }
-    const filed = data().transactions.find((t) => t.filedAt)!;
+    A.completeStage(t.id, "filing");
+    expect(tx(t.id).filedAt).toBeTruthy();
+  });
+
+  it("a filed file refuses every write (N3)", () => {
+    const f = data().transactions.find((t) => t.filedAt)!;
+    const snap = JSON.stringify(tx(f.id));
     const n = data().documents.length;
-    as(filed.agentId);
-    A.uploadDoc(filed.id, null, "Late upload");
+    as(f.agentId);
+    A.uploadDoc(f.id, null, "Late upload");
+    A.requestChange(f.id, "price", "123456", "x");
+    A.markFellThrough(f.id);
+    A.setFundingType(f.id, "table");
+    A.advancePhase(f.id);
+    as("melissa");
     expect(data().documents.length).toBe(n);
+    expect(JSON.stringify(tx(f.id))).toBe(snap);
   });
 
   it("required checklist items due now block submission in block mode", async () => {
@@ -466,10 +490,18 @@ describe("phase 3: amendments, filing, checklist, licences", () => {
     expect(r.reason).toMatch(/Checklist tab/);
   });
 
-  it("an expired licence blocks submission", async () => {
+  it("an expired licence blocks submission and funding until staff record a renewal (N4)", async () => {
     const { licenseExpired } = await import("../src/domain/requirements");
-    expect(licenseExpired(data(), "agent-12")).toBe(true);
-    expect(licenseExpired(data(), "jordan")).toBe(false);
+    const agent = data().people.find((p) => p.licenseExpires && p.licenseExpires < data().now)!;
+    expect(licenseExpired(data(), agent.id)).toBe(true);
+    const t = data().transactions.find((x) => A.nextStage(x.stages) === "funding" && !x.funding)!;
+    t.agentId = agent.id;
+    as(agent.id);
+    A.requestFunding(t.id);
+    expect(tx(t.id).funding).toBeUndefined();
+    as("melissa");
+    A.recordLicenseRenewal(agent.id, "2028-10-28T09:00:00");
+    expect(licenseExpired(data(), agent.id)).toBe(false);
   });
 
   it("HR notes: broker or office manager only", () => {
@@ -484,23 +516,27 @@ describe("phase 3: amendments, filing, checklist, licences", () => {
     expect(notes).not.toContain("compliance note");
   });
 
-  it("offboarding can release a deal to the departing agent", () => {
+  it("a released deal leaves the pipeline and can't be revived (N7)", async () => {
+    const { visibleTransactions } = await import("../src/domain/permissions");
     as("grace");
     const o = data().offboardings[0]!;
     const deal = data().transactions.find(
       (t) => t.agentId === o.personId && t.status === "active" && A.movableDeal(t.lane),
-    );
+    )!;
     expect(deal).toBeTruthy();
-    if (!deal) return;
     A.setOffboardPlan(o.id, { txId: deal.id, choice: "release", destination: "Lone Star Realty" });
     A.runOffboarding(o.id);
     expect(tx(deal.id).status).toBe("released");
     expect(data().offboardings[0]!.destination).toBe("Lone Star Realty");
+    as("melissa");
+    A.advancePhase(deal.id);
+    expect(tx(deal.id).status).toBe("released");
+    const me = data().people.find((p) => p.id === "melissa")!;
+    expect(visibleTransactions(data(), me, "brokerage").some((t) => t.id === deal.id)).toBe(false);
   });
 
   it("without Back Office, posting funding generates the CDA and contribution letters", () => {
     A.setBackOffice(false);
-    as("melissa");
     const t = data().transactions.find((x) => A.nextStage(x.stages) === "funding" && !x.funding)!;
     as(t.agentId);
     A.requestFunding(t.id, {

@@ -22,7 +22,7 @@ import { computeRequirements, requirementSummary } from "@/domain/requirements";
 import { useActor, useData, useSession } from "@/domain/store";
 import { actionableFor } from "@/domain/queue";
 import type { ReviewLane } from "@/domain/types";
-import { NewDocsQueue } from "@/features/review/NewDocsQueue";
+import { NewDocsQueue, newDocRows, recentCutoff } from "@/features/review/NewDocsQueue";
 import { cn } from "@/lib/utils";
 import { TraceTag } from "@/trace/TraceUI";
 
@@ -59,7 +59,7 @@ function ReviewsPage() {
         ? t.lane === "pending_review" && t.reviewStep !== "broker"
         : t.lane === l;
 
-  const all = data.transactions.filter((t) => t.lane !== "none");
+  const all = data.transactions.filter((t) => t.lane !== "none" && t.status !== "released");
   const counts = Object.fromEntries(
     (
       [
@@ -173,25 +173,16 @@ function ReviewsPage() {
               {
                 value: "docs",
                 label: "New documents",
-                count: data.documents.filter((d) => {
-                  const t = data.transactions.find((x) => x.id === d.txId);
-                  return (
-                    d.review === "on_file" &&
-                    !d.generated &&
-                    t?.status === "active" &&
-                    !t.filedAt &&
-                    t.agentId !== actor.id &&
-                    d.uploadedAt >=
-                      new Date(new Date(data.now).getTime() - 3 * 86_400_000).toISOString()
-                  );
-                }).length,
+                count: newDocRows(data, actor, office).filter(
+                  ({ d }) => d.uploadedAt >= recentCutoff(data.now),
+                ).length,
               },
             ]}
           />
         </div>
       )}
       {view === "docs" && strict && can(actor, "doc.review") ? (
-        <NewDocsQueue office={office} />
+        <NewDocsQueue office={office} onOffice={setOffice} />
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-2">

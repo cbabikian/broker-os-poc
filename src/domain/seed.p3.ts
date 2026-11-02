@@ -2,7 +2,7 @@
  * Phase 3 demo data, layered on the phase 2 seed. Fictional, deterministic. Each block names the
  * evidence it stands in for (see src/trace/features.ts and the intelligence layer's poc-v3 plan).
  */
-import type { AppData, ChecklistItem, DocComment, Post, RejectReason } from "./types";
+import type { AppData, ChecklistItem, DocComment, DocFile, Post, RejectReason } from "./types";
 
 const DAY = 86_400_000;
 const at = (now: string, offset: number, hour = 12) => {
@@ -197,32 +197,73 @@ export function enrichPhase3(d: AppData): AppData {
   }
 
   // ---- Dual agency / in-house deal (M8): our listing, our buyer, two files ----
-  const listing = d.transactions.find(
-    (t) =>
-      !t.scenario &&
-      t.type === "sale" &&
-      t.side === "seller" &&
-      t.phase === "pre_closing" &&
-      t.officeId === "aus" &&
-      t.status === "active",
-  );
-  const buyer = d.transactions.find(
-    (t) =>
-      !t.scenario &&
-      t.type === "sale" &&
-      t.side === "buyer" &&
-      t.phase === "pre_closing" &&
-      t.officeId === "aus" &&
-      t.status === "active" &&
-      t.agentId !== listing?.agentId,
-  );
-  if (listing && buyer) {
-    buyer.address = listing.address;
-    buyer.city = listing.city;
-    buyer.price = listing.price;
-    if (listing.closingDate) buyer.closingDate = listing.closingDate;
+  // Critic N5: built explicitly so the scenario always exists.
+  const listing =
+    d.transactions.find(
+      (t) =>
+        !t.scenario &&
+        t.type === "sale" &&
+        t.side === "seller" &&
+        t.status === "active" &&
+        t.phase === "pre_closing" &&
+        t.lane !== "pending_review",
+    ) ??
+    d.transactions.find(
+      (t) =>
+        !t.scenario &&
+        t.type === "sale" &&
+        t.side === "seller" &&
+        t.status === "active" &&
+        t.phase === "contract",
+    );
+  if (listing) {
+    const buyerAgent = d.people.find(
+      (p) =>
+        p.role === "agent" &&
+        p.officeId === listing.officeId &&
+        p.id !== listing.agentId &&
+        !p.inactive &&
+        p.id !== "ava",
+    )!;
+    const buyer: typeof listing = {
+      ...structuredClone(listing),
+      id: "tx-900",
+      ref: `${listing.officeId.toUpperCase()}-26-0900`,
+      side: "buyer",
+      agentId: buyerAgent.id,
+      lane: listing.lane === "none" ? "none" : "submission_required",
+      locked: false,
+      stages: listing.stages.map((x) => ({ id: x.id, done: false })),
+      exemptions: [],
+      changeRequests: [],
+      history: [{ at: at(now, -20, 9), by: buyerAgent.id, text: "Transaction created" }],
+      parties: listing.parties.map((p) =>
+        p.role === "Seller" ? { ...p, role: "Buyer" as const } : p,
+      ),
+      scenario: "In-house deal: our listing, our buyer (buyer side)",
+    };
+    delete buyer.submittedAt;
+    delete buyer.reviewStep;
     listing.scenario = "In-house deal: our listing, our buyer (listing side)";
-    buyer.scenario = "In-house deal: our listing, our buyer (buyer side)";
+    d.transactions.push(buyer);
+    d.documents
+      .filter((x) => x.txId === listing.id && x.review !== "denied")
+      .slice(0, 3)
+      .forEach((x, k) =>
+        d.documents.push({
+          ...structuredClone(x),
+          id: `doc-900-${k}`,
+          txId: buyer.id,
+          uploadedBy: buyerAgent.id,
+          review: "on_file",
+          uploadedAt: at(now, 0, 8 + k),
+        } as DocFile),
+      );
+    for (const x of d.documents.filter((y) => y.txId === buyer.id)) {
+      delete x.reviewedBy;
+      delete x.reviewNote;
+      delete x.thread;
+    }
     // Not linked yet: the reviewer links them during review.
   }
 
@@ -231,25 +272,53 @@ export function enrichPhase3(d: AppData): AppData {
     const done: Record<string, { by: string; at: string }> = {};
     for (const item of BROKER_CHECKLIST) {
       const phases = ["start", "contract", "pre_closing", "post_closing"];
-      if (phases.indexOf(item.phase) >= phases.indexOf(tx.phase)) continue;
+      const submitted = tx.lane !== "none" && tx.lane !== "submission_required";
+      const cur = phases.indexOf(tx.phase);
+      // Submitted files have everything due by their phase done (critic N9).
+      if (phases.indexOf(item.phase) > cur || (!submitted && phases.indexOf(item.phase) === cur))
+        continue;
       if (item.txType !== "any" && item.txType !== tx.type) continue;
       if (item.side !== "any" && item.side !== tx.side) continue;
       done[item.id] = { by: tx.agentId, at: at(now, -12, 11) };
     }
     if (tx.scenario === "Missing required document blocks submission") delete done["ck-tc24"];
+    // Filed files: every required step was done before filing.
     tx.checklist = done;
-    if (tx.stages.every((s) => s.done)) tx.filedAt = at(now, -1, 16);
+    if (tx.stages.every((s) => s.done)) {
+      tx.filedAt = at(now, -1, 16);
+      for (const item of BROKER_CHECKLIST)
+        if (
+          (item.txType === "any" || item.txType === tx.type) &&
+          (item.side === "any" || item.side === tx.side)
+        )
+          tx.checklist[item.id] ??= { by: tx.agentId, at: at(now, -2, 11) };
+    }
   }
 
   // ---- Roster: sign-ins, licences, training (M12, M13) ----
+  // Critic N4: the expired licence goes to an agent with nothing submitted since it lapsed.
+  const expiredAgent =
+    d.people.find(
+      (p) =>
+        p.role === "agent" &&
+        !["jordan", "farah", "ava"].includes(p.id) &&
+        d.transactions.some((t) => t.agentId === p.id && t.lane === "submission_required") &&
+        !d.transactions.some(
+          (t) => t.agentId === p.id && t.submittedAt && t.submittedAt > at(now, -3),
+        ),
+    )?.id ?? "agent-12";
   d.people.forEach((p, i) => {
     if (p.role !== "agent") return;
     p.lastLogin = at(now, -[0, 1, 0, 2, 45, 0, 3, 38, 1, 0, 61, 2, 0, 33, 1, 4, 0, 2][i % 18]!, 9);
     if (p.id === "agent-6") p.licenseExpires = at(now, 21);
     else if (p.id === "agent-9") p.licenseExpires = at(now, 64);
-    else if (p.id === "agent-12") p.licenseExpires = at(now, -3);
+    else if (p.id === expiredAgent) p.licenseExpires = at(now, -3);
     else p.licenseExpires = at(now, 200 + i * 9);
   });
+  for (const id of ["jordan", "farah"]) {
+    const p = d.people.find((x) => x.id === id);
+    if (p) p.lastLogin = at(now, 0, 8);
+  }
   const jordan = d.people.find((p) => p.id === "jordan");
   if (jordan) {
     jordan.training = [

@@ -257,7 +257,7 @@ function BrokerChecklistEditor({ c }: { c: { type: TxType; side: Side; label: st
             <Chip tone={i.required ? "info" : "muted"}>
               {i.required ? "Required" : "Suggested"}
             </Chip>
-            {(i.txType === "any" || i.side === "any") && <Chip>All deals</Chip>}
+            {i.txType === "any" && i.side === "any" && <Chip>All deals</Chip>}
             {manage && (
               <button
                 type="button"

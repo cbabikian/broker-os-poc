@@ -8,7 +8,7 @@ export const FEATURES_P3: FeatureTrace[] = [
     title: "Review along the way: New documents queue",
     route: "/reviews → New documents (as Priya)",
     area: "Broker OS",
-    status: "grounded",
+    status: "partial",
     decisions: ["D2"],
     capabilities: ["tm.compliance_review"],
     why: "Compliance reviews each document as it lands, so most of the file is approved before the agent submits. Final review then catches what's left.",
@@ -54,7 +54,7 @@ export const FEATURES_P3: FeatureTrace[] = [
     title: "Bulk approve in the New documents queue",
     route: "/reviews → New documents",
     area: "Broker OS",
-    status: "grounded",
+    status: "partial",
     decisions: ["D2"],
     capabilities: ["tm.compliance_review"],
     why: "Reviewers clear the clean documents in one go. Rejections still need a file view, a reason and a note.",
@@ -62,7 +62,8 @@ export const FEATURES_P3: FeatureTrace[] = [
       {
         source: "PENDO",
         loc: "zipForms Broker Review – Bulk Approval",
-        shows: "Used by ~2,800 visitors (2,400 accounts) in 90 days.",
+        shows:
+          "Used by ~2,800 zipForms users (one account per user in zipForms) in 90 days. One source: usage, not a stated need.",
       },
       {
         source: "PENDO",
@@ -83,7 +84,7 @@ export const FEATURES_P3: FeatureTrace[] = [
     id: "review-thread",
     phase: 3,
     title: "Reason on every rejection, and a review thread on each document",
-    route: "/reviews/tx-004 (as Tomás, after Priya)",
+    route: "/reviews/tx-006 (as Tomás, after Priya)",
     area: "Broker OS",
     status: "grounded",
     decisions: ["D2"],
@@ -227,7 +228,7 @@ export const FEATURES_P3: FeatureTrace[] = [
   {
     id: "dual-agency",
     phase: 3,
-    title: "In-house deals: two files linked, two CDAs, volume counted once",
+    title: "In-house deals: two files linked, each with its own funding and CDA",
     route: "/transactions (In-house deal scenarios)",
     area: "Broker OS",
     status: "partial",
@@ -258,7 +259,7 @@ export const FEATURES_P3: FeatureTrace[] = [
     title: "CDA and contribution letters for brokerages without Back Office",
     route: "/funding (turn off Back Office in the Demo panel)",
     area: "Broker OS",
-    status: "grounded",
+    status: "partial",
     decisions: ["D3"],
     capabilities: ["bo.disbursement_funding", "bo.quickbooks_sync"],
     why: "QuickBooks doesn't make a disbursement, so QuickBooks shops still need the CDA from somewhere. The agent's funding request lists contributions; each becomes a letter to title. The agent's CDA copy is watermarked unless the broker allows a full copy.",
@@ -438,12 +439,6 @@ export const FEATURES_P3: FeatureTrace[] = [
         source: "MELWS",
         loc: "@35:01–38:38",
         shows: "Brokers want a site-interview step before documents and personal information.",
-      },
-      {
-        source: "ONBCX",
-        loc: "agent onboarding bucket",
-        shows:
-          "Onboarding is named in 51% of onboarding cancellations (confounded: these are onboarding cases).",
       },
     ],
     build: [

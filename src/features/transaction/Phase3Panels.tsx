@@ -26,7 +26,8 @@ export function ClosingCheckBanner({ tx, onAnswer }: { tx: Transaction; onAnswer
   const actor = useActor();
   const data = useData();
   if (!tx.closingCheck) return null;
-  const canAnswer = actor.id === tx.agentId || actor.role === "tc";
+  const canAnswer =
+    actor.id === tx.agentId || actor.role === "tc" || (actor.role === "broker" && !tx.locked);
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-warn/40 bg-warn-soft px-4 py-3 text-sm">
       <CalendarClock className="size-5 text-warn" />
@@ -80,7 +81,7 @@ export function FileStatusBanner({ tx }: { tx: Transaction }) {
         <span className="flex-1">
           {personOf(data, tx.agentId)?.name}'s licence expired{" "}
           {shortDate(personOf(data, tx.agentId)?.licenseExpires)}. Submission and funding wait until
-          the renewal is on file.
+          staff record the renewal (Office Reports → Associates).
         </span>
         <TraceTag id="associate-reports" />
       </div>
@@ -131,7 +132,8 @@ export function LinkedDealCard({ tx }: { tx: Transaction }) {
           </p>
           <p className="text-xs text-muted-foreground">
             Each agent keeps their own funding request and CDA, and neither sees the other's split.
-            Office reports count the sale's volume once.
+            Counting the sale's volume once is a Back Office / Broker Metrics rule (unknown, to
+            confirm); this prototype doesn't report volume.
           </p>
           {canLink && (
             <Btn size="sm" variant="ghost" onClick={() => unlinkDeals(tx.id)}>
@@ -196,16 +198,26 @@ export function GeneratedDocs({ tx }: { tx: Transaction }) {
       </ul>
       <p className="mt-2 text-[11px] text-muted-foreground">
         Figures come from the brokerage's plan data (mocked). Summit sends the CDA to title; the
-        agent's copy is{" "}
-        {data.settings.cdaAgentCopy === "watermarked" ? "watermarked" : "a full copy"} (setting in
-        Funding).
+        agent's copy of this CDA is{" "}
+        {docs.some((d) => d.generated === "cda" && d.agentWatermark)
+          ? "watermarked"
+          : "a full copy"}
+        .
       </p>
     </Card>
   );
 }
 
 /** Broker checklist: things to do, not documents, growing by phase (Melissa WS @24:09). */
-export function BrokerChecklistTab({ tx, editable }: { tx: Transaction; editable: boolean }) {
+export function BrokerChecklistTab({
+  tx,
+  editable,
+  locked = false,
+}: {
+  tx: Transaction;
+  editable: boolean;
+  locked?: boolean;
+}) {
   const data = useData();
   const items = checklistFor(tx, data);
   if (!items.length)
@@ -220,7 +232,8 @@ export function BrokerChecklistTab({ tx, editable }: { tx: Transaction; editable
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <span>
           Summit's own steps for this kind of deal. Required items due by the current phase count
-          toward submission, like documents.
+          toward submission, and post-closing ones toward filing.
+          {locked ? " The file is submitted, so only post-closing steps can change." : ""}
         </span>
         <BrokerOSTag />
         <TraceTag id="broker-checklist" />
@@ -249,7 +262,7 @@ export function BrokerChecklistTab({ tx, editable }: { tx: Transaction; editable
                       role="checkbox"
                       aria-checked={Boolean(done)}
                       aria-label={item.title}
-                      disabled={!editable || !due}
+                      disabled={!editable || !due || (locked && item.phase !== "post_closing")}
                       onClick={() => toggleChecklistItem(tx.id, item.id)}
                       className={cn(
                         "flex size-5 shrink-0 items-center justify-center rounded border",
@@ -373,3 +386,31 @@ export function mergedHistory(tx: Transaction, docs: DocFile[]) {
 }
 
 export const canSeeAllOffices = (a: ReturnType<typeof useActor>) => can(a, "tx.viewAll");
+
+/** Documents with no checklist item: amendments uploaded loose, for example (critic N6). */
+export function OtherDocs({ tx }: { tx: Transaction }) {
+  const data = useData();
+  const docs = data.documents.filter((d) => d.txId === tx.id && !d.ruleId && !d.generated);
+  if (!docs.length) return null;
+  return (
+    <Card title="Other documents" className="mt-4">
+      <ul className="space-y-1.5 text-sm">
+        {docs.map((d) => (
+          <li key={d.id} className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 truncate">{d.name}</span>
+            <span className="text-xs text-muted-foreground">{dateTime(d.uploadedAt)}</span>
+            <Chip
+              tone={d.review === "approved" ? "ok" : d.review === "denied" ? "urgent" : "muted"}
+            >
+              {d.review === "on_file"
+                ? "On file"
+                : d.review === "approved"
+                  ? "Approved"
+                  : "Rejected"}
+            </Chip>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}

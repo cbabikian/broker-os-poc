@@ -1,4 +1,12 @@
-import { allRules, canSubmit, computeRequirements, gateBlocks, PHASES } from "./requirements";
+import {
+  allRules,
+  canSubmit,
+  checklistFor,
+  computeRequirements,
+  gateBlocks,
+  licenseExpired,
+  PHASES,
+} from "./requirements";
 import { getState, update } from "./store";
 import type {
   ClientContext,
@@ -39,6 +47,18 @@ const actorOf = (s: State) => s.data.people.find((p) => p.id === s.session.actor
 const allowed = (s: State, action: Action, officeId?: string) => {
   const a = actorOf(s);
   return Boolean(a && (officeId ? canIn(a, action, officeId) : can(a, action)));
+};
+/** Phase 3 critic N3/N7: filed and released files take no further writes. */
+const writable = (tx: { filedAt?: string; status: string }) =>
+  !tx.filedAt && tx.status !== "released";
+/** The deal's own agent, or a TC/broker covering its office (critic N12). */
+const worksDeal = (s: State, tx: { agentId: string; officeId: string }) => {
+  const a = actorOf(s);
+  return Boolean(
+    a &&
+    (a.id === tx.agentId ||
+      ((a.role === "tc" || a.role === "broker") && canIn(a, "tx.viewAll", tx.officeId))),
+  );
 };
 let seq = 0;
 const uid = (p: string) => `${p}-${Date.now().toString(36)}-${(seq++).toString(36)}`;
@@ -115,7 +135,7 @@ export function uploadDoc(txId: string, ruleId: string | null, title: string) {
 export function requestExemption(txId: string, ruleId: string, reason: string) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
-    if (!tx) return;
+    if (!tx || !writable(tx) || !worksDeal(s, tx) || !reason.trim()) return;
     tx.exemptions = tx.exemptions.filter((e) => e.ruleId !== ruleId);
     tx.exemptions.push({ ruleId, state: "requested", reason, requestedBy: s.session.actorId });
     tx.history.push({ at: now(), by: s.session.actorId, text: "Exemption requested" });
@@ -126,7 +146,7 @@ export function decideExemption(txId: string, ruleId: string, grant: boolean) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
     const ex = tx?.exemptions.find((e) => e.ruleId === ruleId);
-    if (!tx || !ex || !allowed(s, "exemption.decide", tx.officeId)) return;
+    if (!tx || !ex || !writable(tx) || !allowed(s, "exemption.decide", tx.officeId)) return;
     ex.state = grant ? "granted" : "denied";
     ex.decidedBy = s.session.actorId;
     tx.history.push({
@@ -141,7 +161,7 @@ export function decideExemption(txId: string, ruleId: string, grant: boolean) {
 export function setCondition(txId: string, key: string, on: boolean) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
-    if (!tx || tx.locked) return;
+    if (!tx || tx.locked || !writable(tx) || !worksDeal(s, tx)) return;
     const cond = tx.conditions as Record<string, boolean>;
     const was = Boolean(cond[key]);
     cond[key] = on;
@@ -197,7 +217,7 @@ const reviewerFor = (s: State, officeId: string) =>
 export function setFundingType(txId: string, f: "table" | "standard") {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
-    if (tx) tx.fundingType = f;
+    if (tx && writable(tx) && !tx.locked && worksDeal(s, tx)) tx.fundingType = f;
   });
 }
 
@@ -206,7 +226,8 @@ export function changeClosingDate(txId: string, isoDate: string) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
     // Phase 3 critic fix: after submission the closing date is locked; use a change request.
-    if (!tx || tx.locked) return;
+    if (!tx || tx.locked || !writable(tx) || !worksDeal(s, tx)) return;
+    if (changeError("closingDate", isoDate, now())) return;
     const old = tx.closingDate;
     delete tx.closingCheck;
     tx.closingDate = isoDate;
@@ -224,7 +245,7 @@ export function changeClosingDate(txId: string, isoDate: string) {
 export function advancePhase(txId: string) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
-    if (!tx) return;
+    if (!tx || !writable(tx) || !worksDeal(s, tx)) return;
     const i = PHASES.indexOf(tx.phase);
     const next = PHASES[Math.min(i + 1, PHASES.length - 1)] as Phase;
     tx.phase = next;
@@ -241,7 +262,7 @@ export function advancePhase(txId: string) {
 export function markFellThrough(txId: string) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
-    if (!tx) return;
+    if (!tx || !writable(tx) || !worksDeal(s, tx)) return;
     tx.status = "fell_through";
     tx.conditions.fellThrough = true;
     tx.lane = "submission_required";
@@ -267,11 +288,14 @@ export function submitForReview(txId: string) {
 
 // ---------- review ----------
 /** Can this document be decided now? In review, or pre-review on an unsubmitted active deal. */
-function reviewable(tx: { lane: string; status: string; filedAt?: string }) {
+function reviewable(tx: { lane: string; status: string; phase: string; filedAt?: string }) {
   return (
     !tx.filedAt &&
     tx.status !== "released" &&
-    (tx.lane === "pending_review" || tx.status === "active")
+    (tx.lane === "pending_review" ||
+      tx.status === "active" ||
+      // Critic N2: post-closing documents are reviewed on an approved file before filing.
+      (tx.lane === "approved" && tx.phase === "post_closing"))
   );
 }
 
@@ -423,6 +447,11 @@ export function completeStage(txId: string, stage: StageId) {
     // Phase 3 (M5): file only after post-closing docs are in and approved; then it's locked for good.
     if (stage === "filing" && (tx.phase !== "post_closing" || approvalBlockers(tx.id).length))
       return;
+    if (
+      stage === "filing" &&
+      checklistFor(tx, s.data).some((c) => c.due && c.item.required && !c.done)
+    )
+      return;
     const st = tx.stages.find((x) => x.id === stage);
     if (!st) return;
     st.done = true;
@@ -513,7 +542,7 @@ export function requestChange(txId: string, field: LockedField, to: string, reas
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
     const a = actorOf(s);
-    if (!tx || !a || !reason.trim() || changeError(field, to, now())) return;
+    if (!tx || !a || !writable(tx) || !reason.trim() || changeError(field, to, now())) return;
     if (a.id !== tx.agentId && a.role !== "tc") return;
     const from =
       field === "price"
@@ -557,7 +586,14 @@ export function decideChange(txId: string, crId: string, approve: boolean) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
     const cr = tx?.changeRequests.find((c) => c.id === crId);
-    if (!tx || !cr || cr.state !== "requested" || !allowed(s, "change.decide", tx.officeId)) return;
+    if (
+      !tx ||
+      !cr ||
+      cr.state !== "requested" ||
+      !writable(tx) ||
+      !allowed(s, "change.decide", tx.officeId)
+    )
+      return;
     cr.state = approve ? "approved" : "denied";
     cr.decidedBy = s.session.actorId;
     if (approve) {
@@ -603,7 +639,9 @@ export function requestFunding(
     if (!tx || !a || tx.funding || !allowed(s, "funding.request")) return;
     if (a.role === "agent" ? a.id !== tx.agentId : !canIn(a, "funding.request", tx.officeId))
       return;
-    if (!tx.stages.find((x) => x.id === "approval")?.done) return;
+    if (!tx.stages.find((x) => x.id === "approval")?.done || !writable(tx)) return;
+    // Critic N4: an expired licence holds funding as well as submission.
+    if (licenseExpired(s.data, tx.agentId)) return;
     tx.funding = {
       requestedAt: now(),
       by: s.session.actorId,
@@ -634,6 +672,7 @@ export function postCDA(txId: string) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
     if (!tx?.funding || !allowed(s, "stage.funding", tx.officeId)) return;
+    if (licenseExpired(s.data, tx.agentId)) return;
     if (nextStage(tx.stages) !== "funding") return;
     tx.funding.postedTo = s.data.settings.backOffice ? "backoffice" : "quickbooks";
     tx.funding.postedAt = now();
@@ -1322,10 +1361,23 @@ export function confirmClosingDate(txId: string, isoDate: string | null, reason 
   const a = actorOf(st);
   if (!tx?.closingCheck || !a) return;
   if (a.id !== tx.agentId && a.role !== "tc" && a.role !== "broker") return;
+  if (!writable(tx)) return;
   const moved = isoDate && isoDate.slice(0, 10) !== tx.closingDate?.slice(0, 10);
+  // Critic N11: a bad date keeps the question open instead of silently clearing it.
+  if (moved && changeError("closingDate", isoDate, st.data.now)) return;
   if (moved && tx.locked) {
     if (a.role === "broker") return; // the broker decides change requests; the agent or TC asks
-    requestChange(txId, "closingDate", isoDate, reason);
+    const open = tx.changeRequests.find(
+      (c) => c.field === "closingDate" && c.state === "requested",
+    );
+    if (open)
+      update((s) => {
+        const cr = s.data.transactions
+          .find((x) => x.id === txId)
+          ?.changeRequests.find((c) => c.id === open.id);
+        if (cr) Object.assign(cr, { to: isoDate, reason, at: now() });
+      });
+    else requestChange(txId, "closingDate", isoDate, reason);
   } else if (moved) changeClosingDate(txId, isoDate);
   update((s) => {
     const t = s.data.transactions.find((x) => x.id === txId);
@@ -1346,6 +1398,8 @@ export function linkDeals(aId: string, bId: string) {
     const a = s.data.transactions.find((t) => t.id === aId);
     const b = s.data.transactions.find((t) => t.id === bId);
     if (!a || !b || a.id === b.id || a.type !== b.type || a.side === b.side) return;
+    if (a.address !== b.address || a.linkedTxId || b.linkedTxId || !writable(a) || !writable(b))
+      return;
     if (!allowed(s, "doc.review", a.officeId) || !allowed(s, "doc.review", b.officeId)) return;
     a.linkedTxId = b.id;
     b.linkedTxId = a.id;
@@ -1363,6 +1417,8 @@ export function unlinkDeals(txId: string) {
     const a = s.data.transactions.find((t) => t.id === txId);
     const b = s.data.transactions.find((t) => t.id === a?.linkedTxId);
     if (!a || !allowed(s, "doc.review", a.officeId)) return;
+    if (b && !allowed(s, "doc.review", b.officeId)) return;
+    if (b) b.history.push({ at: now(), by: s.session.actorId, text: "Unlinked in-house deal" });
     delete a.linkedTxId;
     if (b) delete b.linkedTxId;
     a.history.push({ at: now(), by: s.session.actorId, text: "Unlinked in-house deal" });
@@ -1374,7 +1430,11 @@ export function toggleChecklistItem(txId: string, itemId: string) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
     const a = actorOf(s);
-    if (!tx || !a || tx.filedAt || tx.status === "released") return;
+    if (!tx || !a || !writable(tx)) return;
+    const item = checklistFor(tx, s.data).find((c) => c.item.id === itemId);
+    if (!item || !item.due) return;
+    // Critic N9: once submitted, only post-closing steps change until the file is filed.
+    if (tx.locked && item.item.phase !== "post_closing") return;
     if (a.id !== tx.agentId && !canIn(a, "tx.viewAll", tx.officeId)) return;
     const c = (tx.checklist ??= {});
     if (c[itemId]) delete c[itemId];
@@ -1409,6 +1469,7 @@ export function createPost(channel: Channel, officeId: string | "all", text: str
   update((s) => {
     const a = actorOf(s);
     if (!a || !s.data.settings.community || !text.trim()) return;
+    if (!["haves_wants", "open_houses", "office_news"].includes(channel)) return;
     if (officeId === "all" && a.role === "agent") return; // agents post to their office
     if (officeId !== "all" && officeId !== a.officeId && !canIn(a, "tx.viewAll", officeId)) return;
     s.data.posts.unshift({
@@ -1444,6 +1505,17 @@ export function setOffboardPlan(
     const o = s.data.offboardings.find((x) => x.id === id);
     if (!o || o.status !== "open" || !allowed(s, "offboard", o.officeId)) return;
     if (patch.destination !== undefined) o.destination = patch.destination;
-    if (patch.txId && patch.choice) (o.dealPlan ??= {})[patch.txId] = patch.choice;
+    const deal = s.data.transactions.find((t) => t.id === patch.txId);
+    if (patch.txId && patch.choice && deal?.agentId === o.personId && movableDeal(deal.lane))
+      (o.dealPlan ??= {})[patch.txId] = patch.choice;
+  });
+}
+
+/** Staff record a licence renewal (critic N4: the expiry block needs a way out). */
+export function recordLicenseRenewal(personId: string, isoDate: string) {
+  update((s) => {
+    const p = s.data.people.find((x) => x.id === personId);
+    if (!p || !allowed(s, "hr.notes", p.officeId) || !(isoDate > s.data.now)) return;
+    p.licenseExpires = isoDate;
   });
 }

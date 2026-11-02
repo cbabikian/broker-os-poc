@@ -1,3 +1,4 @@
+import { TraceTag } from "@/trace/TraceUI";
 import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -134,6 +135,7 @@ function AgentHome() {
 
   return (
     <div className="space-y-4">
+      <SharedNotes />
       <Card
         title={
           <span className="flex items-center gap-2">
@@ -507,5 +509,30 @@ function UpcomingCard() {
         <Sparkles className="size-3" /> Aspen summaries are out of scope for this POC.
       </p>
     </section>
+  );
+}
+
+/** HR notes the broker chose to share with this agent (critic N14). */
+function SharedNotes() {
+  const data = useData();
+  const actor = useActor();
+  const notes = (data.people.find((p) => p.id === actor.id)?.hrNotes ?? []).filter((n) => n.shared);
+  if (!notes.length) return null;
+  return (
+    <div className="surface-card p-4">
+      <p className="mb-1 flex items-center gap-2 text-sm font-semibold">
+        Notes from your broker <TraceTag id="hr-notes" />
+      </p>
+      <ul className="space-y-1 text-sm">
+        {notes.map((n) => (
+          <li key={n.id}>
+            {n.text}{" "}
+            <span className="text-xs text-muted-foreground">
+              · {personOf(data, n.by)?.name}, {shortDate(n.at)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

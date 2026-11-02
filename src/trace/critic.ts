@@ -26,6 +26,11 @@ export const CRITIC_RUNS = [
     scope: "Phase 2, pre-fix snapshot",
     file: "products/broker-os/poc-v2/critic-2026-10-31-phase2.md",
   },
+  {
+    date: "2026-11-02",
+    scope: "Third pass, pre-fix snapshot",
+    file: "products/broker-os/poc-v3/critic-2026-11-02.md",
+  },
 ];
 
 const f = (
@@ -36,6 +41,147 @@ const f = (
 ): CriticFinding => ({ id, sev, state, text });
 
 export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
+  "onb-template": [
+    f(
+      "N22",
+      "minor",
+      "accepted",
+      "Required checklist steps apply to in-flight deals at once (unlike onboarding template edits). 'All deals' chip fixed.",
+    ),
+  ],
+  community: [
+    f(
+      "N21",
+      "minor",
+      "accepted",
+      "Community switch is a demo setting like the others; channel now validated.",
+    ),
+  ],
+  "cda-generation": [
+    f(
+      "N20",
+      "minor",
+      "open",
+      "Contributions are listed but don't change the agent net shown (Back Office calculates).",
+    ),
+  ],
+  "review-thread": [f("N17", "minor", "fixed", "Trace route pointed at the wrong deal.")],
+  "hr-notes": [
+    f(
+      "N14",
+      "major",
+      "fixed",
+      "'Shared with the agent' notes were never shown to the agent. Now on the agent's Home.",
+    ),
+  ],
+  "broker-checklist": [
+    f(
+      "N9",
+      "major",
+      "fixed",
+      "Checklist could be unticked after submission and filing ignored it; seed contradicted the rule.",
+    ),
+  ],
+  "pre-review": [
+    f(
+      "N8",
+      "blocker",
+      "fixed",
+      "Pre-review, bulk approve and CDA generation were 'grounded' on one internal source plus counts. Downgraded to partial.",
+    ),
+    f("N19", "minor", "fixed", "'Resubmitted' chip fired on any comment."),
+  ],
+  "offboard-deals": [
+    f(
+      "N7",
+      "blocker",
+      "fixed",
+      "Released deals could be advanced back into the queue and stayed in lists. Writes refused; hidden from the pipeline.",
+    ),
+    f(
+      "N23",
+      "minor",
+      "accepted",
+      "'Agent closes it here' leaves the deal on an inactive agent; limited login is not built (labelled).",
+    ),
+  ],
+  "closing-check": [
+    f(
+      "N6",
+      "blocker",
+      "fixed",
+      "Loose documents (the seeded amendment) couldn't be opened or rejected. 'Other documents' on both pages, deep link from the queue.",
+    ),
+    f(
+      "N11",
+      "major",
+      "fixed",
+      "A bad date cleared the question silently; a second amendment duplicated the change request.",
+    ),
+    f("N12", "major", "fixed", "changeClosingDate and other deal writes had no actor check."),
+    f(
+      "N18",
+      "minor",
+      "open",
+      "'No, same date' still leaves the 'Amendment to Extend Closing Date' item switched on.",
+    ),
+  ],
+  "dual-agency": [
+    f(
+      "N5",
+      "blocker",
+      "fixed",
+      "The in-house pair was never seeded and 'volume counted once' wasn't built. Seeded explicitly; copy now says it's unknown.",
+    ),
+    f(
+      "N13",
+      "major",
+      "fixed",
+      "Linking didn't check address or existing links; unlink only checked one office.",
+    ),
+  ],
+  "associate-reports": [
+    f(
+      "N4",
+      "blocker",
+      "fixed",
+      "Licence funding block was banner text only, with no way to record a renewal. Enforced in funding; staff record renewals.",
+    ),
+    f(
+      "N16",
+      "minor",
+      "fixed",
+      "Recently active agents showed as quiet; withdrawn recruits showed as onboarding.",
+    ),
+  ],
+  "file-lock": [
+    f(
+      "N2",
+      "blocker",
+      "fixed",
+      "A deal approved before closing could never be filed: post-closing docs couldn't be uploaded or reviewed. Fixed, with a regression test.",
+    ),
+    f(
+      "N3",
+      "blocker",
+      "fixed",
+      "Filed files still took price, date, exemption and status changes. One writable() guard on every deal write.",
+    ),
+  ],
+  "bulk-approve": [
+    f(
+      "N1",
+      "blocker",
+      "fixed",
+      "Bulk approve acted on selections no longer on screen. Now only visible rows; selection clears when filters change.",
+    ),
+    f(
+      "N10",
+      "major",
+      "fixed",
+      "Tab count ignored the office filter and the queue hid the office picker. Same predicate now; picker in the queue.",
+    ),
+  ],
   "training-gates": [
     f(
       "P1",
@@ -230,6 +376,19 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
     f("K12", "minor", "fixed", "Turnaround showed 0.0d; staff-hours claim overstated."),
   ],
   "version-flip": [
+    f(
+      "N15",
+      "major",
+      "fixed",
+      "New tests missed the failing paths and two were vacuous. Rewritten; 34 tests.",
+    ),
+    f(
+      "N24",
+      "minor",
+      "accepted",
+      "Learning view counts findings linked to features; phase 1/2 split for older features is a heuristic.",
+    ),
+
     f("P16", "minor", "fixed", "Tests missed the P1-P8 holes. Added as regression tests."),
 
     f(

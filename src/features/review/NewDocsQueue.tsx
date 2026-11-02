@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, Eye } from "lucide-react";
 import { toast } from "sonner";
-import { Btn, Card, Chip, EmptyState } from "@/components/kit";
+import { Btn, Card, Chip, EmptyState, Select } from "@/components/kit";
+import type { AppData, Person } from "@/domain/types";
 import { bulkApproveDocs } from "@/domain/actions";
 import { dateTime, LANE_LABEL, personOf } from "@/domain/format";
 import { canIn } from "@/domain/permissions";
@@ -15,30 +16,46 @@ import { TraceTag } from "@/trace/TraceUI";
  * every new document on an active deal, newest first, so compliance clears them as they arrive and
  * the file is mostly approved before the agent submits. Bulk approve for the clean ones.
  */
-export function NewDocsQueue({ office }: { office: string }) {
-  const data = useData();
-  const actor = useActor();
-  const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [older, setOlder] = useState(false);
-  const rules = useMemo(() => allRules(data), [data]);
-  const allRows = data.documents
+/** The queue's rows; the Reviews tab count uses the same predicate (critic N10). */
+export function newDocRows(data: AppData, actor: Person, office: string) {
+  return data.documents
     .filter((d) => d.review === "on_file" && !d.generated)
     .map((d) => ({ d, tx: data.transactions.find((t) => t.id === d.txId)! }))
     .filter(
       ({ tx }) =>
         tx &&
-        tx.status === "active" &&
+        (tx.status === "active" || (tx.lane === "approved" && tx.phase === "post_closing")) &&
         !tx.filedAt &&
         tx.agentId !== actor.id &&
         canIn(actor, "doc.review", tx.officeId) &&
         (office === "all" || tx.officeId === office),
     )
     .sort((a, b) => (a.d.uploadedAt < b.d.uploadedAt ? 1 : -1));
-  const cutoff = new Date(new Date(data.now).getTime() - 3 * 86_400_000).toISOString();
+}
+export const recentCutoff = (now: string) =>
+  new Date(new Date(now).getTime() - 3 * 86_400_000).toISOString();
+
+export function NewDocsQueue({
+  office,
+  onOffice,
+}: {
+  office: string;
+  onOffice: (o: string) => void;
+}) {
+  const data = useData();
+  const actor = useActor();
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [older, setOlder] = useState(false);
+  // Critic N1: never approve what's no longer on screen.
+  useEffect(() => setPicked(new Set()), [older, office]);
+  const rules = useMemo(() => allRules(data), [data]);
+  const allRows = newDocRows(data, actor, office);
+  const cutoff = recentCutoff(data.now);
   const recent = allRows.filter(({ d }) => d.uploadedAt >= cutoff);
   const rows = older ? allRows : recent;
   const today = rows.filter(({ d }) => d.uploadedAt.slice(0, 10) === data.now.slice(0, 10)).length;
-  const all = rows.length > 0 && rows.every(({ d }) => picked.has(d.id));
+  const visible = rows.filter(({ d }) => picked.has(d.id)).map(({ d }) => d.id);
+  const all = rows.length > 0 && visible.length === rows.length;
   const toggle = (id: string) =>
     setPicked((p) => {
       const n = new Set(p);
@@ -66,17 +83,25 @@ export function NewDocsQueue({ office }: { office: string }) {
         <TraceTag id="pre-review" />
         <TraceTag id="bulk-approve" />
         <div className="ml-auto flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">{picked.size} selected</span>
+          <Select
+            label="Office"
+            value={office}
+            onChange={onOffice}
+            options={[
+              { value: "all", label: "All offices" },
+              ...data.offices.map((o) => ({ value: o.id, label: o.name })),
+            ]}
+          />
           <Btn
             size="sm"
-            disabled={picked.size === 0}
+            disabled={visible.length === 0}
             onClick={() => {
-              const n = bulkApproveDocs([...picked]);
+              const n = bulkApproveDocs(visible);
               setPicked(new Set());
               toast(`${n} document${n === 1 ? "" : "s"} approved`);
             }}
           >
-            <Check className="size-3" /> Approve selected
+            <Check className="size-3" /> Approve {visible.length || ""} selected
           </Btn>
         </div>
       </div>
@@ -107,15 +132,10 @@ export function NewDocsQueue({ office }: { office: string }) {
             <tbody className="divide-y divide-border">
               {rows.map(({ d, tx }) => {
                 const rule = rules.find((r) => r.id === d.ruleId);
-                const rejectedBefore =
-                  (d.thread ?? []).length > 0 ||
-                  data.documents.some(
-                    (x) =>
-                      x.txId === d.txId &&
-                      x.ruleId === d.ruleId &&
-                      x.review === "denied" &&
-                      d.ruleId,
-                  );
+                const rejectedBefore = data.documents.some(
+                  (x) =>
+                    x.txId === d.txId && x.ruleId === d.ruleId && x.review === "denied" && d.ruleId,
+                );
                 return (
                   <tr key={d.id} className="hover:bg-secondary/40">
                     <td className="px-4 py-2">
@@ -155,6 +175,7 @@ export function NewDocsQueue({ office }: { office: string }) {
                       <Link
                         to="/reviews/$txId"
                         params={{ txId: tx.id }}
+                        search={{ doc: d.id }}
                         className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                       >
                         <Eye className="size-3" /> Open

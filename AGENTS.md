@@ -43,7 +43,7 @@ Summit Realty Group, three Texas offices. Not production code.
   `/p/$` (placeholders, titles in `src/lib/navPages.ts`).
 
 ## Two passes in one app
-- **Second pass** (Oct 31) lives at the root and is the one to change.
+- **Current pass** (phase 3, Nov 2) lives at the root and is the one to change.
 - **First pass** (Oct 28) is frozen under `src/v1/` and `src/routes/v1/` (routes `/v1/...`, its own
   store key `brokeros-poc-v1`). Don't edit it; it exists so reviewers can compare. The top bar's
   First pass / Second pass switch maps the current path between them.
@@ -77,6 +77,20 @@ Summit Realty Group, three Texas offices. Not production code.
 - **Tax/pay documents** carry `sensitive` and need `onboarding.sensitive` to complete or review.
 - **Training gates** apply to brokerage-owned deals whoever opens them, at Publish listing and at
   submission; a gated answer turned to No sets `answerCheck` until compliance resolves it.
+
+## Phase 3 (Nov 2)
+- **Deep review**: New documents queue (`features/review/NewDocsQueue.tsx`, pre-review on unsubmitted
+  deals, bulk approve of visible rows only); every rejection needs a reason + note (`decideDoc` in
+  actions.ts) and lands on the document's `thread`; `confirmClosingDate` answers the amendment check
+  (locked files → change request); filing needs post-closing + approved post-closing items + required
+  checklist steps, then `filedAt` locks the file (`writable()` guards every deal write).
+- **Gaps**: broker checklist (`brokerChecklist`, `checklistFor`), in-house linking, CDA + contribution
+  letters without Back Office, offboarding per-deal plan, Associates report, training record, HR notes,
+  applicant pre-qualification, optional Community module. Seed additions live in `domain/seed.p3.ts`.
+- **Trace per phase**: every feature has a phase (`trace/phases.ts` `phaseOf`); `/trace?tab=learning`
+  shows each phase's evidence, critic and lessons, then the same scenarios at phase 1, 2 and 3.
+  Add new phase features to `trace/features.p3.ts` (or a new file per phase) and extend `PHASES_SUMMARY`.
+- No new AI in phase 3 by design; phase 4 is the AI-native pass.
 
 ## Tests
 `npm test` runs `tests/domain.test.ts` (vitest) against `src/domain`. Every critic finding that

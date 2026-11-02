@@ -83,9 +83,11 @@ export function visibleTransactions(
   actor: Person,
   client: ClientContext,
 ): Transaction[] {
+  // Critic N7: deals released to a departing agent leave Summit's pipeline (still openable by id).
+  const live = data.transactions.filter((t) => t.status !== "released");
   if (client === "personal" || !can(actor, "tx.viewAll"))
-    return data.transactions.filter((t) => t.agentId === actor.id);
-  return data.transactions;
+    return live.filter((t) => t.agentId === actor.id);
+  return live;
 }
 
 /**

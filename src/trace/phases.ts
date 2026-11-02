@@ -148,7 +148,7 @@ export const EVOLUTION: EvolutionScenario[] = [
   },
   {
     id: "ev-roster",
-    title: "A licence expires and two agents go quiet",
+    title: "A licence expires and agents go quiet",
     who: "Melissa (broker)",
     p1: "Not in the prototype.",
     p2: "Not in the prototype.",
