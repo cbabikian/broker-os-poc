@@ -1,3 +1,4 @@
+import { FEATURES_P3 } from "./features.p3";
 import type { FeatureTrace, SourceKey } from "./types";
 
 /**
@@ -83,6 +84,34 @@ export const SOURCES: Record<SourceKey, { label: string; file: string }> = {
   CRITIC2: {
     label: "Independent critic of this second pass, Oct 31",
     file: "products/broker-os/poc-v2/critic-2026-10-31.md",
+  },
+  MELWS: {
+    label: "Dan + Melissa working session on POC v2, Nov 2",
+    file: "intelligence/evidence/transcripts/2026-11-02-dan-melissa-working-session.md",
+  },
+  FEEDBACK: {
+    label: "In-app feedback, Nov 2025 - Nov 2026 (Transact 65,900 ratings, avg 3.85)",
+    file: "intelligence/evidence/feedback/2025-11_2026-11-in-app-feedback-summary.md",
+  },
+  PENDO: {
+    label: "Pendo, TransactionDesk + zipForms, Aug 4 - Nov 2 2026",
+    file: "intelligence/evidence/pendo/td-zipforms-feature-usage.md",
+  },
+  ONBCX: {
+    label: "Onboarding cancellation escalations (444, 2021-26) + Transact implementations (336)",
+    file: "intelligence/evidence/onboarding/2021-2026-implementation-escalations-summary.md",
+  },
+  SUPPORT2: {
+    label: "Support cases Jul 25 - Sep 29 2026 (50,517)",
+    file: "intelligence/evidence/support/2026-07-25_2026-09-29-summary.md",
+  },
+  USAGESIZE: {
+    label: "Workspace usage by site size, same-site cohort and KW check (Oct 31)",
+    file: "Synthesis doc, Workspace usage section",
+  },
+  CRITIC3: {
+    label: "Independent critic of the third pass, Nov 2",
+    file: "products/broker-os/poc-v3/critic-2026-11-02.md",
   },
 };
 
@@ -818,5 +847,7 @@ export const FEATURES: FeatureTrace[] = [
     sinceV1: "New.",
   },
 ];
+
+FEATURES.push(...FEATURES_P3);
 
 export const featureById = (id: string) => FEATURES.find((f) => f.id === id);

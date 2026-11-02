@@ -22,6 +22,7 @@ import { computeRequirements, requirementSummary } from "@/domain/requirements";
 import { useActor, useData, useSession } from "@/domain/store";
 import { actionableFor } from "@/domain/queue";
 import type { ReviewLane } from "@/domain/types";
+import { NewDocsQueue } from "@/features/review/NewDocsQueue";
 import { cn } from "@/lib/utils";
 import { TraceTag } from "@/trace/TraceUI";
 
@@ -46,6 +47,7 @@ function ReviewsPage() {
       : "pending_review",
   );
   const [mine, setMine] = useState(true);
+  const [view, setView] = useState<"files" | "docs">("files");
   const [office, setOffice] = useState("all");
   const [funding, setFunding] = useState<"all" | "table" | "standard">("all");
   const [kind, setKind] = useState<Kind>("all");
@@ -161,188 +163,227 @@ function ReviewsPage() {
         </div>
       )}
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Segmented
-          value={lane}
-          onChange={setLane}
-          options={(strict
-            ? ([
-                "pending_review",
-                ...(tiers === 2 ? (["broker_approval"] as const) : []),
-                "needs_correction",
-                "submission_required",
-                "approved",
-              ] as LaneFilter[])
-            : (["pending_review", "needs_correction"] as LaneFilter[])
-          ).map((l) => ({
-            value: l,
-            label:
-              l === "approved"
-                ? "Funding & filing"
-                : l === "broker_approval"
-                  ? "Broker approval"
-                  : l === "pending_review" && strict && tiers === 2
-                    ? "Preliminary review"
-                    : LANE_LABEL[l],
-            count: counts[l],
-          }))}
-        />
-        {strict && (
-          <>
-            <label className="ml-2 flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={mine}
-                onChange={(e) => setMine(e.target.checked)}
-                className="size-4 accent-[var(--primary)]"
-              />
-              Actionable for me
-            </label>
-            <Select
-              label="Office"
-              value={office}
-              onChange={setOffice}
-              options={[
-                { value: "all", label: "All offices" },
-                ...data.offices.map((o) => ({ value: o.id, label: o.name })),
-              ]}
-            />
-            <Select
-              label="File type"
-              value={kind}
-              onChange={setKind}
-              options={[
-                { value: "all", label: "All files" },
-                { value: "listing", label: "Listings" },
-                { value: "contract", label: "Contracts & offers" },
-                { value: "lease", label: "Leases" },
-              ]}
-            />
-            <TraceTag id="queue-split" />
-            <Select
-              label="Funding"
-              value={funding}
-              onChange={setFunding}
-              options={[
-                { value: "all", label: "Any funding" },
-                { value: "table", label: "Table funded" },
-                { value: "standard", label: "Standard" },
-              ]}
-            />
-          </>
-        )}
-        <span className="ml-auto text-sm text-muted-foreground">{rows.length} files</span>
-      </div>
-
-      <Card pad={false}>
-        {rows.length === 0 ? (
-          <EmptyState
-            title="Queue clear"
-            body={
-              mine
-                ? "Nothing waiting on you in this lane. Untick “Actionable for me” to see everything."
-                : "Nothing in this lane."
-            }
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2.5">Closing</th>
-                  <th className="px-4 py-2.5">File</th>
-                  <th className="px-4 py-2.5">Agent</th>
-                  <th className="px-4 py-2.5">To review</th>
-                  {strict && <th className="px-4 py-2.5">Flags</th>}
-                  {strict && <th className="px-4 py-2.5">Stages</th>}
-                  <th className="px-4 py-2.5">Submitted</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {rows.map((t) => {
-                  const reqs = computeRequirements(t, data, strict);
-                  const s = requirementSummary(reqs);
-                  const d = daysFrom(data.now, t.closingDate);
-                  const ai = data.documents
-                    .filter((x) => x.txId === t.id && x.review === "on_file")
-                    .reduce(
-                      (n, x) => n + (x.ai?.findings.filter((f) => !f.resolution).length ?? 0),
-                      0,
-                    );
-                  const ex = t.exemptions.filter((e) => e.state === "requested").length;
+      {strict && can(actor, "doc.review") && (
+        <div className="mb-3">
+          <Segmented
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "files", label: "Files" },
+              {
+                value: "docs",
+                label: "New documents",
+                count: data.documents.filter((d) => {
+                  const t = data.transactions.find((x) => x.id === d.txId);
                   return (
-                    <tr key={t.id} className="hover:bg-secondary/40">
-                      <td className="px-4 py-2.5">
-                        <span
-                          className={cn(
-                            "font-semibold",
-                            d !== null && d <= 1
-                              ? "text-urgent"
-                              : d !== null && d <= 3
-                                ? "text-warn"
-                                : "",
-                          )}
-                        >
-                          {relDay(data.now, t.closingDate)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <Link
-                          to="/reviews/$txId"
-                          params={{ txId: t.id }}
-                          className="font-medium hover:text-primary hover:underline"
-                        >
-                          {t.address}
-                        </Link>
-                        <p className="text-xs text-muted-foreground">
-                          {txKind(t)} · {officeOf(data, t.officeId)?.code}
-                        </p>
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <PersonChip person={personOf(data, t.agentId)} />
-                      </td>
-                      <td className="px-4 py-2.5">
-                        {s.toReview > 0 ? (
-                          <Chip tone="info">{s.toReview} items</Chip>
-                        ) : s.requiredNow > 0 ? (
-                          <Chip tone="urgent">{s.requiredNow} missing</Chip>
-                        ) : (
-                          <Chip tone="ok">None</Chip>
-                        )}
-                      </td>
-                      {strict && (
-                        <td className="px-4 py-2.5">
-                          <div className="flex flex-wrap gap-1">
-                            <FundingChip type={t.fundingType} />
-                            {ex > 0 && <Chip tone="warn">{ex} exemption</Chip>}
-                            {t.changeRequests.some((c) => c.state === "requested") && (
-                              <Chip tone="warn">Change request</Chip>
-                            )}
-                            {ai > 0 && data.licenses.aiReview && (
-                              <Chip tone="brand">
-                                <Sparkles className="size-3" /> {ai}
-                              </Chip>
-                            )}
-                            {t.status === "fell_through" && <Chip tone="urgent">Fell through</Chip>}
-                          </div>
-                        </td>
-                      )}
-                      {strict && (
-                        <td className="px-4 py-2.5">
-                          <StageTrack stages={t.stages} compact />
-                        </td>
-                      )}
-                      <td className="px-4 py-2.5 text-muted-foreground">
-                        {t.submittedAt ? relDay(data.now, t.submittedAt) : "—"}
-                      </td>
-                    </tr>
+                    d.review === "on_file" &&
+                    !d.generated &&
+                    t?.status === "active" &&
+                    !t.filedAt &&
+                    t.agentId !== actor.id &&
+                    d.uploadedAt >=
+                      new Date(new Date(data.now).getTime() - 3 * 86_400_000).toISOString()
                   );
-                })}
-              </tbody>
-            </table>
+                }).length,
+              },
+            ]}
+          />
+        </div>
+      )}
+      {view === "docs" && strict && can(actor, "doc.review") ? (
+        <NewDocsQueue office={office} />
+      ) : (
+        <>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <Segmented
+              value={lane}
+              onChange={setLane}
+              options={(strict
+                ? ([
+                    "pending_review",
+                    ...(tiers === 2 ? (["broker_approval"] as const) : []),
+                    "needs_correction",
+                    "submission_required",
+                    "approved",
+                  ] as LaneFilter[])
+                : (["pending_review", "needs_correction"] as LaneFilter[])
+              ).map((l) => ({
+                value: l,
+                label:
+                  l === "approved"
+                    ? "Funding & filing"
+                    : l === "broker_approval"
+                      ? "Broker approval"
+                      : l === "pending_review" && strict && tiers === 2
+                        ? "Preliminary review"
+                        : LANE_LABEL[l],
+                count: counts[l],
+              }))}
+            />
+            {strict && (
+              <>
+                <label className="ml-2 flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={mine}
+                    onChange={(e) => setMine(e.target.checked)}
+                    className="size-4 accent-[var(--primary)]"
+                  />
+                  Actionable for me
+                </label>
+                <Select
+                  label="Office"
+                  value={office}
+                  onChange={setOffice}
+                  options={[
+                    { value: "all", label: "All offices" },
+                    ...data.offices.map((o) => ({ value: o.id, label: o.name })),
+                  ]}
+                />
+                <Select
+                  label="File type"
+                  value={kind}
+                  onChange={setKind}
+                  options={[
+                    { value: "all", label: "All files" },
+                    { value: "listing", label: "Listings" },
+                    { value: "contract", label: "Contracts & offers" },
+                    { value: "lease", label: "Leases" },
+                  ]}
+                />
+                <TraceTag id="queue-split" />
+                <Select
+                  label="Funding"
+                  value={funding}
+                  onChange={setFunding}
+                  options={[
+                    { value: "all", label: "Any funding" },
+                    { value: "table", label: "Table funded" },
+                    { value: "standard", label: "Standard" },
+                  ]}
+                />
+              </>
+            )}
+            <span className="ml-auto text-sm text-muted-foreground">{rows.length} files</span>
           </div>
-        )}
-      </Card>
+
+          <Card pad={false}>
+            {rows.length === 0 ? (
+              <EmptyState
+                title="Queue clear"
+                body={
+                  mine
+                    ? "Nothing waiting on you in this lane. Untick “Actionable for me” to see everything."
+                    : "Nothing in this lane."
+                }
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-2.5">Closing</th>
+                      <th className="px-4 py-2.5">File</th>
+                      <th className="px-4 py-2.5">Agent</th>
+                      <th className="px-4 py-2.5">To review</th>
+                      {strict && <th className="px-4 py-2.5">Flags</th>}
+                      {strict && <th className="px-4 py-2.5">Stages</th>}
+                      <th className="px-4 py-2.5">Submitted</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {rows.map((t) => {
+                      const reqs = computeRequirements(t, data, strict);
+                      const s = requirementSummary(reqs);
+                      const d = daysFrom(data.now, t.closingDate);
+                      const ai = data.documents
+                        .filter((x) => x.txId === t.id && x.review === "on_file")
+                        .reduce(
+                          (n, x) => n + (x.ai?.findings.filter((f) => !f.resolution).length ?? 0),
+                          0,
+                        );
+                      const ex = t.exemptions.filter((e) => e.state === "requested").length;
+                      return (
+                        <tr key={t.id} className="hover:bg-secondary/40">
+                          <td className="px-4 py-2.5">
+                            <span
+                              className={cn(
+                                "font-semibold",
+                                d !== null && d <= 1
+                                  ? "text-urgent"
+                                  : d !== null && d <= 3
+                                    ? "text-warn"
+                                    : "",
+                              )}
+                            >
+                              {relDay(data.now, t.closingDate)}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <Link
+                              to="/reviews/$txId"
+                              params={{ txId: t.id }}
+                              className="font-medium hover:text-primary hover:underline"
+                            >
+                              {t.address}
+                            </Link>
+                            <p className="text-xs text-muted-foreground">
+                              {txKind(t)} · {officeOf(data, t.officeId)?.code}
+                            </p>
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <PersonChip person={personOf(data, t.agentId)} />
+                          </td>
+                          <td className="px-4 py-2.5">
+                            {s.toReview > 0 ? (
+                              <Chip tone="info">{s.toReview} items</Chip>
+                            ) : s.requiredNow > 0 ? (
+                              <Chip tone="urgent">{s.requiredNow} missing</Chip>
+                            ) : (
+                              <Chip tone="ok">None</Chip>
+                            )}
+                          </td>
+                          {strict && (
+                            <td className="px-4 py-2.5">
+                              <div className="flex flex-wrap gap-1">
+                                <FundingChip type={t.fundingType} />
+                                {ex > 0 && <Chip tone="warn">{ex} exemption</Chip>}
+                                {t.changeRequests.some((c) => c.state === "requested") && (
+                                  <Chip tone="warn">Change request</Chip>
+                                )}
+                                {ai > 0 && data.licenses.aiReview && (
+                                  <Chip tone="brand">
+                                    <Sparkles className="size-3" /> {ai}
+                                  </Chip>
+                                )}
+                                {t.status === "fell_through" && (
+                                  <Chip tone="urgent">Fell through</Chip>
+                                )}
+                                {t.closingCheck && (
+                                  <Chip tone="warn">Closing date unconfirmed</Chip>
+                                )}
+                                {t.linkedTxId && <Chip tone="info">In-house</Chip>}
+                              </div>
+                            </td>
+                          )}
+                          {strict && (
+                            <td className="px-4 py-2.5">
+                              <StageTrack stages={t.stages} compact />
+                            </td>
+                          )}
+                          <td className="px-4 py-2.5 text-muted-foreground">
+                            {t.submittedAt ? relDay(data.now, t.submittedAt) : "—"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </>
+      )}
     </FoundationShell>
   );
 }

@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Btn } from "@/components/kit";
-import { changeClosingDate, setCondition, uploadDoc } from "@/domain/actions";
+import { confirmClosingDate, setCondition, uploadDoc } from "@/domain/actions";
 import { shortDate } from "@/domain/format";
 import type { Transaction } from "@/domain/types";
 
@@ -41,7 +41,9 @@ export function AmendmentDialog({
           <DialogDescription>
             {stage === "ask"
               ? `Did this amendment change the closing date? It's currently ${shortDate(tx.closingDate)}.`
-              : "Enter the new closing date. Dates, the calendar and the review queue update immediately."}
+              : tx.locked
+                ? "The file is locked for review, so the new date goes to compliance as a change request. Reviewers see it flagged until it's decided."
+                : "Enter the new closing date. Dates, the calendar and the review queue update immediately."}
           </DialogDescription>
         </DialogHeader>
         {stage === "date" && (
@@ -55,8 +57,14 @@ export function AmendmentDialog({
         <div className="flex justify-end gap-2">
           {stage === "ask" ? (
             <>
-              <Btn variant="ghost" onClick={close}>
-                No
+              <Btn
+                variant="ghost"
+                onClick={() => {
+                  confirmClosingDate(tx.id, null);
+                  close();
+                }}
+              >
+                No, same date
               </Btn>
               <Btn onClick={() => setStage("date")}>Yes, update the date</Btn>
             </>
@@ -64,11 +72,15 @@ export function AmendmentDialog({
             <Btn
               disabled={!date}
               onClick={() => {
-                changeClosingDate(tx.id, new Date(`${date}T10:00:00`).toISOString());
+                confirmClosingDate(
+                  tx.id,
+                  new Date(`${date}T10:00:00`).toISOString(),
+                  "Amendment changed the closing date",
+                );
                 close();
               }}
             >
-              Save closing date
+              {tx.locked ? "Request the change" : "Save closing date"}
             </Btn>
           )}
         </div>

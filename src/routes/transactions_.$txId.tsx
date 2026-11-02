@@ -38,9 +38,18 @@ import {
   ListingPanel,
   LockedTerms,
 } from "@/features/transaction/DealPanels";
+import {
+  BrokerChecklistTab,
+  ClosingCheckBanner,
+  FileStatusBanner,
+  GeneratedDocs,
+  LinkedDealCard,
+  mergedHistory,
+} from "@/features/transaction/Phase3Panels";
+import { checklistFor } from "@/domain/requirements";
 import { cn } from "@/lib/utils";
 
-type Tab = "overview" | "documents" | "details" | "history";
+type Tab = "overview" | "documents" | "details" | "checklist" | "history";
 export const Route = createFileRoute("/transactions_/$txId")({
   validateSearch: (s: Record<string, unknown>): { tab?: string } =>
     s["tab"] ? { tab: String(s["tab"]) } : {},
@@ -70,6 +79,9 @@ function TransactionRecord() {
   const grandfathered = strict && !brokerOSOn(data, client);
   const reqs = computeRequirements(tx, data, strict);
   const sum = requirementSummary(reqs);
+  const checklistTodo = strict
+    ? checklistFor(tx, data).filter((c) => c.due && c.item.required && !c.done).length
+    : 0;
   const agent = personOf(data, tx.agentId);
   const isAgent = actor.id === tx.agentId;
   const editable = (isAgent || actor.role === "tc" || actor.role === "broker") && !tx.locked;
@@ -201,12 +213,18 @@ function TransactionRecord() {
         </div>
       </div>
 
+      <FileStatusBanner tx={tx} />
+      {strict && <ClosingCheckBanner tx={tx} onAnswer={() => setAmend(true)} />}
       {strict && tx.status === "active" && <GateBanner tx={tx} />}
       {strict && <AnswerCheckBanner tx={tx} />}
 
       {/* Tabs */}
       <div className="mb-4 flex gap-1 border-b border-border">
-        {(["overview", "documents", "details", "history"] as Tab[]).map((t) => (
+        {(
+          (strict
+            ? ["overview", "documents", "details", "checklist", "history"]
+            : ["overview", "documents", "details", "history"]) as Tab[]
+        ).map((t) => (
           <button
             key={t}
             type="button"
@@ -222,6 +240,11 @@ function TransactionRecord() {
             {t === "documents" && strict && sum.requiredNow > 0 && (
               <span className="ml-1.5 rounded-full bg-urgent px-1.5 text-[10px] font-bold text-urgent-foreground">
                 {sum.requiredNow}
+              </span>
+            )}
+            {t === "checklist" && checklistTodo > 0 && (
+              <span className="ml-1.5 rounded-full bg-urgent px-1.5 text-[10px] font-bold text-urgent-foreground">
+                {checklistTodo}
               </span>
             )}
           </button>
@@ -291,9 +314,25 @@ function TransactionRecord() {
                 </p>
               </Card>
             )}
-            {strict && <DealQuestions tx={tx} editable={editable} />}
+            {strict && (
+              <Card title="About this deal">
+                <p className="text-sm text-muted-foreground">
+                  The questions that switch documents on now live on the{" "}
+                  <button
+                    type="button"
+                    className="font-medium text-primary hover:underline"
+                    onClick={() => setTab("details")}
+                  >
+                    Details tab
+                  </button>
+                  , next to the dates and parties they change.
+                </p>
+              </Card>
+            )}
           </div>
           <div className="space-y-4">
+            <LinkedDealCard tx={tx} />
+            <GeneratedDocs tx={tx} />
             <Card title="Key dates">
               <dl className="space-y-2 text-sm">
                 <DateRow label="Listed" v={shortDate(tx.listDate)} />
@@ -360,6 +399,11 @@ function TransactionRecord() {
         </Card>
       )}
 
+      {tab === "details" && strict && (
+        <div className="mb-4">
+          <DealQuestions tx={tx} editable={editable} />
+        </div>
+      )}
       {tab === "details" && (
         <div className="grid gap-4 md:grid-cols-2">
           <Card title="Deal">
@@ -399,6 +443,16 @@ function TransactionRecord() {
         </div>
       )}
 
+      {tab === "checklist" && strict && (
+        <BrokerChecklistTab
+          tx={tx}
+          editable={
+            !tx.filedAt &&
+            tx.status !== "released" &&
+            (isAgent || actor.role === "tc" || actor.role === "broker")
+          }
+        />
+      )}
       {tab === "history" && <History tx={tx} />}
 
       <SubmissionWizard
@@ -435,10 +489,13 @@ function History({ tx }: { tx: Transaction }) {
   return (
     <Card pad={false}>
       <ul className="divide-y divide-border">
-        {[...tx.history].reverse().map((h, i) => (
+        {mergedHistory(tx, data.documents).map((h, i) => (
           <li key={i} className="flex items-center gap-3 px-4 py-2.5 text-sm">
             <span className="w-32 shrink-0 text-xs text-muted-foreground">{dateTime(h.at)}</span>
-            <span className="flex-1">{h.text}</span>
+            <span className="flex-1">
+              {h.doc && <span className="mr-1.5 text-xs text-muted-foreground">On {h.doc}:</span>}
+              {h.text}
+            </span>
             <span className="text-xs text-muted-foreground">{personOf(data, h.by)?.name}</span>
           </li>
         ))}

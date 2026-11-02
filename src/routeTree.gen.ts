@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as ChecklistsRouteImport } from './routes/checklists'
+import { Route as CommunityRouteImport } from './routes/community'
 import { Route as FundingRouteImport } from './routes/funding'
 import { Route as NoticesRouteImport } from './routes/notices'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
@@ -51,6 +52,11 @@ const CalendarRoute = CalendarRouteImport.update({
 const ChecklistsRoute = ChecklistsRouteImport.update({
   id: '/checklists',
   path: '/checklists',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommunityRoute = CommunityRouteImport.update({
+  id: '/community',
+  path: '/community',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FundingRoute = FundingRouteImport.update({
@@ -183,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
   '/checklists': typeof ChecklistsRoute
+  '/community': typeof CommunityRoute
   '/funding': typeof FundingRoute
   '/notices': typeof NoticesRoute
   '/onboarding': typeof OnboardingRoute
@@ -213,6 +220,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
   '/checklists': typeof ChecklistsRoute
+  '/community': typeof CommunityRoute
   '/funding': typeof FundingRoute
   '/notices': typeof NoticesRoute
   '/onboarding': typeof OnboardingRoute
@@ -244,6 +252,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
   '/checklists': typeof ChecklistsRoute
+  '/community': typeof CommunityRoute
   '/funding': typeof FundingRoute
   '/notices': typeof NoticesRoute
   '/onboarding': typeof OnboardingRoute
@@ -276,6 +285,7 @@ export interface FileRouteTypes {
     | '/'
     | '/calendar'
     | '/checklists'
+    | '/community'
     | '/funding'
     | '/notices'
     | '/onboarding'
@@ -306,6 +316,7 @@ export interface FileRouteTypes {
     | '/'
     | '/calendar'
     | '/checklists'
+    | '/community'
     | '/funding'
     | '/notices'
     | '/onboarding'
@@ -336,6 +347,7 @@ export interface FileRouteTypes {
     | '/'
     | '/calendar'
     | '/checklists'
+    | '/community'
     | '/funding'
     | '/notices'
     | '/onboarding'
@@ -367,6 +379,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CalendarRoute: typeof CalendarRoute
   ChecklistsRoute: typeof ChecklistsRoute
+  CommunityRoute: typeof CommunityRoute
   FundingRoute: typeof FundingRoute
   NoticesRoute: typeof NoticesRoute
   OnboardingRoute: typeof OnboardingRoute
@@ -415,6 +428,13 @@ declare module '@tanstack/react-router' {
       path: '/checklists'
       fullPath: '/checklists'
       preLoaderRoute: typeof ChecklistsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/community': {
+      id: '/community'
+      path: '/community'
+      fullPath: '/community'
+      preLoaderRoute: typeof CommunityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/funding': {
@@ -599,6 +619,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CalendarRoute: CalendarRoute,
   ChecklistsRoute: ChecklistsRoute,
+  CommunityRoute: CommunityRoute,
   FundingRoute: FundingRoute,
   NoticesRoute: NoticesRoute,
   OnboardingRoute: OnboardingRoute,

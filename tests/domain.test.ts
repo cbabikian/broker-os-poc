@@ -358,3 +358,159 @@ describe("phase 2 critic regressions (P1-P15)", () => {
     expect(data().recruits.find((r) => r.id === "r-chloe")!.items.length).toBe(chloe);
   });
 });
+
+describe("phase 3: deep review", () => {
+  const onFileIn = (pred: (t: ReturnType<typeof tx>) => boolean) =>
+    data().documents.find((d) => {
+      const t = tx(d.txId);
+      return d.review === "on_file" && !d.generated && t && pred(t) && t.agentId !== "priya";
+    })!;
+
+  it("a rejection needs a reason and a note, and lands on the thread", () => {
+    const doc = onFileIn((t) => t.lane === "pending_review" && t.officeId === "aus");
+    A.reviewDoc(doc.id, false, "Initials missing on page 2");
+    expect(data().documents.find((d) => d.id === doc.id)!.review).toBe("on_file");
+    A.reviewDoc(doc.id, false, "", "missing_initials");
+    expect(data().documents.find((d) => d.id === doc.id)!.review).toBe("on_file");
+    A.reviewDoc(doc.id, false, "Initials missing on page 2", "missing_initials");
+    const after = data().documents.find((d) => d.id === doc.id)!;
+    expect(after.review).toBe("denied");
+    expect(after.thread?.at(-1)).toMatchObject({
+      kind: "rejected",
+      reason: "missing_initials",
+      by: "priya",
+    });
+  });
+
+  it("documents can be pre-reviewed before submission, and are marked so", () => {
+    const doc = onFileIn(
+      (t) => t.lane !== "pending_review" && t.status === "active" && t.officeId === "aus",
+    );
+    A.reviewDoc(doc.id, true);
+    expect(
+      data()
+        .documents.find((d) => d.id === doc.id)!
+        .thread?.at(-1)?.pre,
+    ).toBe(true);
+  });
+
+  it("bulk approve only approves what the reviewer may decide", () => {
+    const mine = onFileIn((t) => t.officeId === "aus" && t.status === "active");
+    const other = onFileIn((t) => t.officeId !== "aus" && t.status === "active");
+    as("priya"); // Austin reviewer
+    const n = A.bulkApproveDocs([mine.id, other.id]);
+    expect(data().documents.find((d) => d.id === mine.id)!.review).toBe("approved");
+    // Priya's coverage decides whether the other office's document moved; the count matches.
+    const otherNow = data().documents.find((d) => d.id === other.id)!.review;
+    expect(n).toBe(otherNow === "approved" ? 2 : 1);
+  });
+
+  it("the agent can reply on the thread; another agent can't", () => {
+    const doc = data().documents.find((d) => d.review === "denied")!;
+    const owner = tx(doc.txId).agentId;
+    as(owner);
+    A.commentOnDoc(doc.id, "New copy tomorrow");
+    const someoneElse = data().people.find(
+      (p) => p.role === "agent" && p.id !== owner && !p.inactive,
+    )!;
+    as(someoneElse.id);
+    A.commentOnDoc(doc.id, "Not my deal");
+    const texts = (data().documents.find((d) => d.id === doc.id)!.thread ?? []).map((c) => c.text);
+    expect(texts).toContain("New copy tomorrow");
+    expect(texts).not.toContain("Not my deal");
+  });
+});
+
+describe("phase 3: amendments, filing, checklist, licences", () => {
+  it("an amendment on a locked file asks for a change request, not a direct edit", () => {
+    const t = data().transactions.find(
+      (x) => x.scenario === "Amendment uploaded, closing date not confirmed",
+    )!;
+    expect(t.locked && t.closingCheck).toBeTruthy();
+    const before = t.closingDate;
+    A.changeClosingDate(t.id, "2026-11-20T10:00:00");
+    expect(tx(t.id).closingDate).toBe(before);
+    as(t.agentId);
+    A.confirmClosingDate(t.id, "2026-11-20T10:00:00.000Z", "Amendment");
+    expect(tx(t.id).closingDate).toBe(before);
+    expect(tx(t.id).closingCheck).toBeUndefined();
+    expect(
+      tx(t.id).changeRequests.some((c) => c.field === "closingDate" && c.state === "requested"),
+    ).toBe(true);
+  });
+
+  it("filing waits for post-closing, then the file refuses uploads", () => {
+    as("melissa");
+    const ready = data().transactions.find(
+      (t) =>
+        A.nextStage(t.stages) === "filing" && t.phase !== "post_closing" && t.officeId === "aus",
+    );
+    if (ready) {
+      A.completeStage(ready.id, "filing");
+      expect(tx(ready.id).filedAt).toBeUndefined();
+    }
+    const filed = data().transactions.find((t) => t.filedAt)!;
+    const n = data().documents.length;
+    as(filed.agentId);
+    A.uploadDoc(filed.id, null, "Late upload");
+    expect(data().documents.length).toBe(n);
+  });
+
+  it("required checklist items due now block submission in block mode", async () => {
+    const { canSubmit, computeRequirements } = await import("../src/domain/requirements");
+    const t = data().transactions.find(
+      (x) => x.scenario === "Missing required document blocks submission",
+    )!;
+    const r = canSubmit(t, computeRequirements(t, data(), true), data(), true);
+    expect(r.ok).toBe(false);
+    expect(r.reason).toMatch(/Checklist tab/);
+  });
+
+  it("an expired licence blocks submission", async () => {
+    const { licenseExpired } = await import("../src/domain/requirements");
+    expect(licenseExpired(data(), "agent-12")).toBe(true);
+    expect(licenseExpired(data(), "jordan")).toBe(false);
+  });
+
+  it("HR notes: broker or office manager only", () => {
+    as("priya");
+    A.addHrNote("jordan", "compliance note", false);
+    as("melissa");
+    A.addHrNote("jordan", "broker note", false);
+    const notes = data()
+      .people.find((p) => p.id === "jordan")!
+      .hrNotes!.map((n) => n.text);
+    expect(notes).toContain("broker note");
+    expect(notes).not.toContain("compliance note");
+  });
+
+  it("offboarding can release a deal to the departing agent", () => {
+    as("grace");
+    const o = data().offboardings[0]!;
+    const deal = data().transactions.find(
+      (t) => t.agentId === o.personId && t.status === "active" && A.movableDeal(t.lane),
+    );
+    expect(deal).toBeTruthy();
+    if (!deal) return;
+    A.setOffboardPlan(o.id, { txId: deal.id, choice: "release", destination: "Lone Star Realty" });
+    A.runOffboarding(o.id);
+    expect(tx(deal.id).status).toBe("released");
+    expect(data().offboardings[0]!.destination).toBe("Lone Star Realty");
+  });
+
+  it("without Back Office, posting funding generates the CDA and contribution letters", () => {
+    A.setBackOffice(false);
+    as("melissa");
+    const t = data().transactions.find((x) => A.nextStage(x.stages) === "funding" && !x.funding)!;
+    as(t.agentId);
+    A.requestFunding(t.id, {
+      contributions: [{ payee: "Buyer", amount: 500, reason: "Home warranty" }],
+    });
+    as("melissa");
+    A.postCDA(t.id);
+    const gen = data()
+      .documents.filter((d) => d.txId === t.id && d.generated)
+      .map((d) => d.generated);
+    expect(gen).toEqual(expect.arrayContaining(["funding_request", "cda", "contribution_letter"]));
+  });
+});

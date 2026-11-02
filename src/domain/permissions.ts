@@ -22,7 +22,8 @@ export type Action =
   | "funding.request"
   | "onboarding.sensitive"
   | "offboard"
-  | "promos.manage";
+  | "promos.manage"
+  | "hr.notes";
 
 const MATRIX: Record<Action, RoleId[]> = {
   "queue.view": ["reviewer", "tc", "office_manager", "broker"],
@@ -51,6 +52,8 @@ const MATRIX: Record<Action, RoleId[]> = {
   "onboarding.sensitive": ["broker", "office_manager"],
   offboard: ["broker", "office_manager"],
   "promos.manage": ["broker", "office_manager"],
+  // Phase 3: HR notes on a profile (Melissa WS @35:57). Not compliance.
+  "hr.notes": ["broker", "office_manager"],
 };
 
 export const can = (actor: Person, action: Action) => MATRIX[action].includes(actor.role);

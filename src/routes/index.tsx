@@ -30,6 +30,7 @@ import { useActor, useData, useSession } from "@/domain/store";
 import type { AppData, Person } from "@/domain/types";
 import { cn } from "@/lib/utils";
 import { SponsoredSlot } from "@/features/home/SponsoredSlot";
+import { CommunitySnippet } from "@/features/home/CommunitySnippet";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Home | Foundation" }] }),
@@ -78,6 +79,11 @@ function Home() {
         )}
 
       {client === "brokerage" && strict && <NoticesModule />}
+      {client === "brokerage" && strict && (
+        <div className="mt-4">
+          <CommunitySnippet />
+        </div>
+      )}
     </FoundationShell>
   );
 }
@@ -89,13 +95,18 @@ function SecondPassBanner() {
     <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-info/50 bg-info-soft/50 px-4 py-3 text-sm">
       <FileSearch className="size-5 text-info" />
       <p className="min-w-0 flex-1">
-        <b>POC second pass.</b> Rebuilt against 50 Gong calls, win/loss, support and the code scans.
-        Every new feature is traced to its evidence
+        <b>POC third pass.</b> Deep review (pre-review, reasons, threads, bulk approve), the gaps
+        Melissa named and the Nov 2 evidence (feedback, Pendo, onboarding cancellations). Every
+        feature is traced to its evidence and the phase it changed in
         {trace ? " (tags are on)" : "; turn on Evidence in the top bar to see tags on each screen"}.
-        Use First pass / Second pass to compare.
+        Use First pass / Third pass to compare.
       </p>
-      <Link to="/trace" className="text-sm font-semibold text-info hover:underline">
-        Evidence trace
+      <Link
+        to="/trace"
+        search={{ tab: "learning" }}
+        className="text-sm font-semibold text-info hover:underline"
+      >
+        How it learned
       </Link>
     </div>
   );

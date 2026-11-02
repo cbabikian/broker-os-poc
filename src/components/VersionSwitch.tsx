@@ -44,7 +44,7 @@ export function VersionSwitch() {
       {(
         [
           ["v1", "First pass"],
-          ["v2", "Second pass"],
+          ["v2", "Third pass"],
         ] as const
       ).map(([v, label]) => {
         const on = (v === "v1") === onV1;
@@ -57,7 +57,7 @@ export function VersionSwitch() {
             title={
               v === "v1"
                 ? "POC first pass, Oct 28: frozen, with its own demo data (deal numbers differ)"
-                : "POC second pass, Oct 31"
+                : "POC third pass, Nov 2"
             }
             className={cn(
               "whitespace-nowrap rounded-full px-3 py-1 transition-colors",

@@ -277,6 +277,14 @@ function Applicants() {
                   {a.email} · {officeOf(data, a.officeId)?.name} · signed {shortDate(a.signedAt)}
                 </p>
                 <p className="text-xs text-muted-foreground">{a.form}</p>
+                {a.prequal && (
+                  <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                    <Chip tone="info">Pre-qualification</Chip>
+                    {a.prequal.yearsLicensed} yrs licensed · {a.prequal.lastYearDeals} deals last
+                    year · from {a.prequal.coming_from} · wants {a.prequal.expects}
+                    <TraceTag id="prequal" />
+                  </p>
+                )}
               </div>
               {mayAct ? (
                 <>

@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Building2 } from "lucide-react";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
-import { BrokerOSTag, Card, EmptyState, PageHeader, Stat } from "@/components/kit";
+import { BrokerOSTag, Card, EmptyState, PageHeader, Segmented, Stat } from "@/components/kit";
+import { AssociatesReport } from "@/features/people/AssociatesReport";
 import { daysFrom } from "@/domain/format";
 import { brokerOSOn, can } from "@/domain/permissions";
 import { useActor, useData, useSession } from "@/domain/store";
@@ -17,6 +19,7 @@ export const Route = createFileRoute("/reports")({
  * (volume, GCI, leaderboards) stay in Broker Metrics.
  */
 function ReportsPage() {
+  const [tab, setTab] = useState<"deals" | "associates">("deals");
   const data = useData();
   const actor = useActor();
   const { client } = useSession();
@@ -91,66 +94,82 @@ function ReportsPage() {
           </>
         }
       />
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat
-          label="Review turnaround"
-          value={`${turnaround.toFixed(1)}d`}
-          hint="submission → approval"
-        />
-        <Stat
-          label="Open corrections"
-          value={openCorrections}
-          hint={`${corrections.length - openCorrections} resolved`}
-          tone={openCorrections ? "warn" : "default"}
-        />
-        <Stat
-          label="Acknowledged without chasing"
-          value={`${Math.round(ackRate * 100)}%`}
-          hint="notices requiring acknowledgement"
-        />
-        <Stat
-          label="Active deals per ops staff"
-          value={(active / Math.max(1, staff)).toFixed(1)}
-          hint={`${active} deals · ${staff} staff · proxy for staff hours`}
+      <div className="mb-4">
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "deals", label: "Deals & review" },
+            { value: "associates", label: "Associates" },
+          ]}
         />
       </div>
-      <Card title="By office" pad={false}>
-        <table className="w-full text-sm">
-          <thead className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            <tr>
-              <th className="px-4 py-2.5">Office</th>
-              <th className="px-4 py-2.5">Active deals</th>
-              <th className="px-4 py-2.5">In review</th>
-              <th className="px-4 py-2.5">Avg days in queue</th>
-              <th className="px-4 py-2.5">Needs correction</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {byOffice.map((b) => (
-              <tr key={b.o.id}>
-                <td className="px-4 py-2.5 font-medium">{b.o.name}</td>
-                <td className="px-4 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <div className="h-2 w-32 overflow-hidden rounded-full bg-secondary">
-                      <div
-                        className="h-full bg-primary"
-                        style={{ width: `${(b.active / maxActive) * 100}%` }}
-                      />
-                    </div>
-                    <span className="tabular-nums">{b.active}</span>
-                  </div>
-                </td>
-                <td className="px-4 py-2.5 tabular-nums">{b.inReview}</td>
-                <td className="px-4 py-2.5 tabular-nums">{b.age.toFixed(1)}</td>
-                <td className="px-4 py-2.5 tabular-nums">{b.corrections}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
-      <p className="mt-3 text-xs text-muted-foreground">
-        Production metrics (volume, GCI, leaderboards) stay in Broker Metrics.
-      </p>
+      {tab === "associates" ? (
+        <AssociatesReport />
+      ) : (
+        <>
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Stat
+              label="Review turnaround"
+              value={`${turnaround.toFixed(1)}d`}
+              hint="submission → approval"
+            />
+            <Stat
+              label="Open corrections"
+              value={openCorrections}
+              hint={`${corrections.length - openCorrections} resolved`}
+              tone={openCorrections ? "warn" : "default"}
+            />
+            <Stat
+              label="Acknowledged without chasing"
+              value={`${Math.round(ackRate * 100)}%`}
+              hint="notices requiring acknowledgement"
+            />
+            <Stat
+              label="Active deals per ops staff"
+              value={(active / Math.max(1, staff)).toFixed(1)}
+              hint={`${active} deals · ${staff} staff · proxy for staff hours`}
+            />
+          </div>
+          <Card title="By office" pad={false}>
+            <table className="w-full text-sm">
+              <thead className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-2.5">Office</th>
+                  <th className="px-4 py-2.5">Active deals</th>
+                  <th className="px-4 py-2.5">In review</th>
+                  <th className="px-4 py-2.5">Avg days in queue</th>
+                  <th className="px-4 py-2.5">Needs correction</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {byOffice.map((b) => (
+                  <tr key={b.o.id}>
+                    <td className="px-4 py-2.5 font-medium">{b.o.name}</td>
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <div className="h-2 w-32 overflow-hidden rounded-full bg-secondary">
+                          <div
+                            className="h-full bg-primary"
+                            style={{ width: `${(b.active / maxActive) * 100}%` }}
+                          />
+                        </div>
+                        <span className="tabular-nums">{b.active}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 tabular-nums">{b.inReview}</td>
+                    <td className="px-4 py-2.5 tabular-nums">{b.age.toFixed(1)}</td>
+                    <td className="px-4 py-2.5 tabular-nums">{b.corrections}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Production metrics (volume, GCI, leaderboards) stay in Broker Metrics.
+          </p>
+        </>
+      )}
     </FoundationShell>
   );
 }

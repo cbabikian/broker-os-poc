@@ -1,3 +1,4 @@
+import { FundingRequestButton } from "@/features/funding/FundingRequestButton";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { BadgeDollarSign, GraduationCap, Lock, Pencil } from "lucide-react";
@@ -9,7 +10,6 @@ import {
   publishListing,
   requestChange,
   resolveAnswerCheck,
-  requestFunding,
   setCondition,
 } from "@/domain/actions";
 import { dateTime, money, personOf, shortDate } from "@/domain/format";
@@ -292,11 +292,7 @@ export function FundingPanel({ tx }: { tx: Transaction }) {
             File approved. Request funding to send the CDA for{" "}
             {tx.fundingType === "table" ? "table funding" : "standard funding"}.
           </p>
-          {mine && can(actor, "funding.request") && (
-            <Btn size="sm" onClick={() => requestFunding(tx.id)}>
-              <BadgeDollarSign className="size-3.5" /> Request funding
-            </Btn>
-          )}
+          {mine && can(actor, "funding.request") && <FundingRequestButton tx={tx} />}
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">

@@ -5,6 +5,7 @@ import {
   BrokerOSTag,
   Btn,
   Card,
+  Segmented,
   Chip,
   EmptyState,
   FundingChip,
@@ -13,7 +14,8 @@ import {
   Stat,
   StageTrack,
 } from "@/components/kit";
-import { completeStage, nextStage, postCDA, requestFunding } from "@/domain/actions";
+import { completeStage, nextStage, postCDA, setCdaAgentCopy } from "@/domain/actions";
+import { FundingRequestButton } from "@/features/funding/FundingRequestButton";
 import { TraceTag } from "@/trace/TraceUI";
 import { daysFrom, money, personOf, relDay, STAGE_LABEL } from "@/domain/format";
 import { brokerOSOn, can, canIn, coversOffice } from "@/domain/permissions";
@@ -101,7 +103,7 @@ function FundingPage() {
         subtitle={
           data.settings.backOffice
             ? "Approved files move through Confirmation, Funding and Filing. The CDA posts to Back Office, which calculates splits, caps and fees; Broker OS never calculates pay."
-            : "Approved files move through Confirmation, Funding and Filing. This brokerage keeps its books in QuickBooks: the CDA posts there as a journal entry (sync not built yet)."
+            : "Approved files move through Confirmation, Funding and Filing. QuickBooks doesn't make a disbursement, so Broker OS generates the CDA and contribution letters for title; the journal entry posts to QuickBooks (sync not built yet)."
         }
         actions={
           <>
@@ -140,6 +142,34 @@ function FundingPage() {
         />
       </div>
 
+      {!data.settings.backOffice && (
+        <Card className="mb-4">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span className="flex-1">
+              <span className="font-semibold">Agent's copy of the CDA</span>
+              <span className="block text-xs text-muted-foreground">
+                Summit sends the CDA to title. Agents get a watermarked copy by default; some
+                brokerages give agents the full copy.
+              </span>
+            </span>
+            {can(actor, "settings.manage") ? (
+              <Segmented
+                value={data.settings.cdaAgentCopy}
+                onChange={setCdaAgentCopy}
+                options={[
+                  { value: "watermarked", label: "Watermarked" },
+                  { value: "full", label: "Full copy" },
+                ]}
+              />
+            ) : (
+              <Chip>
+                {data.settings.cdaAgentCopy === "watermarked" ? "Watermarked" : "Full copy"}
+              </Chip>
+            )}
+            <TraceTag id="cda-generation" />
+          </div>
+        </Card>
+      )}
       <div className="space-y-3">
         {rows.length === 0 && (
           <Card>
@@ -202,6 +232,27 @@ function FundingPage() {
                     <span className="font-medium">Agent net</span>
                     <span className="font-semibold tabular-nums">{money(c.agent)}</span>
                   </div>
+                  {(t.funding?.contributions ?? []).map((x, i) => (
+                    <div
+                      key={i}
+                      className="flex items-baseline justify-between text-xs text-muted-foreground"
+                    >
+                      <span>
+                        Contribution → {x.payee} ({x.reason})
+                      </span>
+                      <span className="tabular-nums">{money(x.amount)}</span>
+                    </div>
+                  ))}
+                  {t.funding?.agentNote && (
+                    <p className="mt-1 rounded-lg bg-secondary px-2 py-1 text-xs">
+                      Agent's note: {t.funding.agentNote}
+                    </p>
+                  )}
+                  {t.linkedTxId && (
+                    <p className="mt-1 text-[11px] text-info">
+                      In-house deal: this side has its own CDA; volume counts once in reports.
+                    </p>
+                  )}
                   {c.cap && data.settings.backOffice && (
                     <p className="mt-1 text-[11px] text-muted-foreground">
                       Cap: {money(c.cap.paid)} of {money(c.cap.of)} paid this year (Back Office)
@@ -215,9 +266,7 @@ function FundingPage() {
                         Waiting on funding request
                       </span>
                       {canIn(actor, "funding.request", t.officeId) && (
-                        <Btn size="sm" variant="outline" onClick={() => requestFunding(t.id)}>
-                          Request for agent
-                        </Btn>
+                        <FundingRequestButton tx={t} label="Request for agent" variant="outline" />
                       )}
                     </>
                   ) : next === "funding" && t.funding ? (
@@ -232,7 +281,7 @@ function FundingPage() {
                           <Check className="size-4" />{" "}
                           {data.settings.backOffice
                             ? "Send to Back Office to finalize"
-                            : "Post to QuickBooks (not built)"}
+                            : "Generate CDA and letters"}
                         </Btn>
                       ) : (
                         <span className="text-xs text-muted-foreground">

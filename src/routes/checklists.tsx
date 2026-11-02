@@ -12,7 +12,13 @@ import {
   Segmented,
   Select,
 } from "@/components/kit";
-import { addBrokerageRule, removeBrokerageRule } from "@/domain/actions";
+import {
+  addBrokerageRule,
+  addChecklistItem,
+  removeBrokerageRule,
+  removeChecklistItem,
+} from "@/domain/actions";
+import { TraceTag } from "@/trace/TraceUI";
 import { SIDE_LABEL } from "@/domain/format";
 import { brokerOSOn, can } from "@/domain/permissions";
 import { allRules, PHASE_LABEL } from "@/domain/requirements";
@@ -109,6 +115,7 @@ function ChecklistsPage() {
         at least half of them. Conditions (financing, HOA, pre-1978, flood zone…) are a POC mapping
         of Workspace's unlabelled Flags column — confirm with Aaron.
       </p>
+      <BrokerChecklistEditor c={c} />
     </FoundationShell>
   );
 }
@@ -204,6 +211,112 @@ function AddRule({ type, side, onDone }: { type: TxType; side: Side; onDone: () 
       <p className="mt-2 text-xs text-muted-foreground">
         Applies to every matching deal immediately, across all offices.
       </p>
+    </Card>
+  );
+}
+
+/** Phase 3 (Melissa WS @24:09–29:17): Summit's own steps, not documents, by phase. */
+function BrokerChecklistEditor({ c }: { c: { type: TxType; side: Side; label: string } }) {
+  const data = useData();
+  const actor = useActor();
+  const [title, setTitle] = useState("");
+  const [phase, setPhase] = useState<Phase>("contract");
+  const [req, setReq] = useState<"required" | "suggested">("suggested");
+  const manage = can(actor, "rules.manage");
+  const items = data.brokerChecklist.filter(
+    (i) => (i.txType === "any" || i.txType === c.type) && (i.side === "any" || i.side === c.side),
+  );
+  return (
+    <Card
+      title={`Summit checklist · ${c.label}`}
+      className="mt-4"
+      action={
+        <span className="flex items-center gap-1">
+          <BrokerOSTag />
+          <TraceTag id="broker-checklist" />
+        </span>
+      }
+    >
+      <p className="mb-3 text-xs text-muted-foreground">
+        Things agents do, not documents they upload: marketing steps, who to tell, what to book.
+        Each phase shows its own items on the deal's Checklist tab. Required items due by the
+        current phase count toward submission.
+      </p>
+      <ul className="divide-y divide-border text-sm">
+        {items.map((i) => (
+          <li key={i.id} className="flex items-center gap-2 py-2">
+            <span className="w-28 shrink-0 text-xs text-muted-foreground">
+              {PHASE_LABEL[i.phase]}
+            </span>
+            <span className="min-w-0 flex-1">{i.title}</span>
+            {i.dueBeforeClosing !== undefined && (
+              <span className="text-xs text-muted-foreground">
+                {i.dueBeforeClosing} days before closing
+              </span>
+            )}
+            <Chip tone={i.required ? "info" : "muted"}>
+              {i.required ? "Required" : "Suggested"}
+            </Chip>
+            {(i.txType === "any" || i.side === "any") && <Chip>All deals</Chip>}
+            {manage && (
+              <button
+                type="button"
+                aria-label={`Remove ${i.title}`}
+                onClick={() => removeChecklistItem(i.id)}
+                className="text-muted-foreground hover:text-urgent"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {manage && (
+        <form
+          className="mt-3 flex flex-wrap items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!title.trim()) return;
+            addChecklistItem({
+              title,
+              phase,
+              txType: c.type,
+              side: c.side,
+              required: req === "required",
+            });
+            setTitle("");
+          }}
+        >
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            aria-label="New checklist step"
+            placeholder="Step, e.g. Tell the office scheduler three days before the inspection"
+            className="h-9 min-w-72 flex-1 rounded-full border border-border bg-surface px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30"
+          />
+          <Select
+            label="Phase"
+            value={phase}
+            onChange={setPhase}
+            options={(["start", "contract", "pre_closing", "post_closing"] as Phase[]).map((p) => ({
+              value: p,
+              label: PHASE_LABEL[p],
+            }))}
+          />
+          <Select
+            label="Level"
+            value={req}
+            onChange={setReq}
+            options={[
+              { value: "required", label: "Required" },
+              { value: "suggested", label: "Suggested" },
+            ]}
+          />
+          <Btn type="submit" disabled={!title.trim()}>
+            <Plus className="size-4" /> Add step
+          </Btn>
+        </form>
+      )}
     </Card>
   );
 }

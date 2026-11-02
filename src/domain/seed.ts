@@ -1,3 +1,4 @@
+import { enrichPhase3 } from "./seed.p3";
 import { TX_STATE_DEFAULTS } from "./rules.tx";
 import { buildOffboardPlan, seedRecruits, templateById } from "./onboarding";
 import type {
@@ -821,7 +822,7 @@ export function buildSeed(): AppData {
       });
     }
 
-  return {
+  return enrichPhase3({
     version: 5,
     now: DEMO_NOW,
     offices: OFFICES,
@@ -838,7 +839,12 @@ export function buildSeed(): AppData {
       reviewTiers: 2,
       vendorPromos: true,
       lonewolfPromos: true,
+      cdaAgentCopy: "watermarked",
+      community: false,
     },
+    brokerChecklist: [],
+    mlsListings: [],
+    posts: [],
     licenses: { brokerOS: true, aiReview: true },
     aiReviewsUsed: 37,
     recruits,
@@ -945,5 +951,5 @@ export function buildSeed(): AppData {
         status: "new",
       },
     ],
-  };
+  });
 }

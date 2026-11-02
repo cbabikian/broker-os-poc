@@ -1,6 +1,7 @@
 import { useEffect, useState, type ElementType, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+  MessagesSquare,
   FileSearch,
   GalleryHorizontal,
   ArrowLeftRight,
@@ -134,6 +135,9 @@ function useEntries(): Entry[] {
     entries.push(
       { kind: "section", label: "Broker OS" },
       { kind: "item", label: "Notices", icon: Megaphone, to: "/notices", dot: pendingAcks },
+      ...(data.settings.community
+        ? [{ kind: "item" as const, label: "Community", icon: MessagesSquare, to: "/community" }]
+        : []),
       ...(can(actor, "stage.funding") || can(actor, "reports.view")
         ? [{ kind: "item" as const, label: "Funding", icon: BadgeDollarSign, to: "/funding" }]
         : []),

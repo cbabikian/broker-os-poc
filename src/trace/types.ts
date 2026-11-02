@@ -19,6 +19,10 @@ export interface CapabilityTrace {
   /** Won / (won + lost) mentions; null under 10 mentions. Read against the ~34% base rate. */
   winShare: number | null;
   winSignal: string;
+  /** Cached in-app feedback comments that mention it (sample; see FEEDBACK_SIGNAL). */
+  feedbackRows: number;
+  /** Onboarding cancellation escalations that mention it (of 444; keyword match). */
+  cancelRows: number;
   /** Competitors whose public claims show it offered or partial. */
   competitors: number;
   mapNodes: string[];
@@ -54,7 +58,17 @@ export type SourceKey =
   | "CRITIC2"
   | "OPP"
   | "WSCODE"
-  | "DAN";
+  | "DAN"
+  | "MELWS"
+  | "FEEDBACK"
+  | "PENDO"
+  | "ONBCX"
+  | "SUPPORT2"
+  | "USAGESIZE"
+  | "CRITIC3";
+
+/** POC phase: 1 = first pass (Oct 28), 2 = second pass + phase 2 (Oct 31), 3 = third pass (Nov 2). */
+export type PocPhase = 1 | 2 | 3;
 
 export interface Dependency {
   need: string;
@@ -80,4 +94,6 @@ export interface FeatureTrace {
   sinceV1: string;
   /** Open question to validate with customers or engineering. */
   validate?: string;
+  /** Phase the feature first appeared in (defaults from src/trace/phases.ts). */
+  phase?: PocPhase;
 }

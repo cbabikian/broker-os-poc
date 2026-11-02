@@ -24,6 +24,8 @@ for r in t["rows"]:
         "wonDeals": r.get("won_deals") or 0,
         "winShare": r.get("win_share"),
         "winSignal": r.get("win_signal") or "too few",
+        "feedbackRows": (r.get("feedback_rows") or [0, 0])[0],
+        "cancelRows": (r.get("cancel_rows") or [0, 0])[0],
         "competitors": sum(1 for c in (r.get("competitor_claims") or []) if c.get("status") in ("offered", "partial")),
         "mapNodes": r.get("map_nodes") or [],
         "flags": [f["code"] for f in (r.get("flags") or [])],

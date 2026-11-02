@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import {
   setActor,
   setBackOffice,
+  setCommunity,
   setClient,
   setLicense,
   setReviewTiers,
@@ -97,6 +98,9 @@ export function DemoPanel() {
             </Row>
             <Row label="Uses Lone Wolf Back Office" hint="Off = QuickBooks sync">
               <Switch checked={data.settings.backOffice} onCheckedChange={setBackOffice} />
+            </Row>
+            <Row label="Community module" hint="Optional channels + Home snippet (D10)">
+              <Switch checked={data.settings.community} onCheckedChange={setCommunity} />
             </Row>
           </div>
 

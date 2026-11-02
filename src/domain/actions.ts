@@ -20,7 +20,16 @@ import {
 } from "./onboarding";
 import type { State } from "./store";
 import { can, canIn, gatesApply, strictFor, type Action } from "./permissions";
-import type { LockedField, OnbTemplateItem, Promo } from "./types";
+import type {
+  Channel,
+  ChecklistItem,
+  Contribution,
+  DocFile,
+  LockedField,
+  OnbTemplateItem,
+  Promo,
+  RejectReason,
+} from "./types";
 
 const now = () => getState().data.now;
 const actorId = () => getState().session.actorId;
@@ -57,7 +66,7 @@ export const setReviewTiers = (n: 1 | 2) =>
 export function uploadDoc(txId: string, ruleId: string | null, title: string) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
-    if (!tx) return;
+    if (!tx || tx.filedAt || tx.status === "released") return;
     const name = `${title
       .replace(/\(.*?\)/g, "")
       .replace(/[^A-Za-z0-9]+/g, "_")
@@ -96,6 +105,10 @@ export function uploadDoc(txId: string, ruleId: string | null, title: string) {
       if (t.txId === txId && t.ruleId === ruleId && t.source === "review") t.done = true;
     });
     tx.history.push({ at: now(), by: s.session.actorId, text: `Uploaded ${name}` });
+    // Phase 3 (M1): any amendment asks whether the closing date moved, until someone answers.
+    const rule = ruleId ? allRules(s.data).find((r) => r.id === ruleId) : undefined;
+    if (/amend/i.test(title) || /amend/i.test(rule?.docType ?? ""))
+      tx.closingCheck = { docId: s.data.documents.at(-1)!.id, at: now() };
   });
 }
 
@@ -192,8 +205,10 @@ export function setFundingType(txId: string, f: "table" | "standard") {
 export function changeClosingDate(txId: string, isoDate: string) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
-    if (!tx) return;
+    // Phase 3 critic fix: after submission the closing date is locked; use a change request.
+    if (!tx || tx.locked) return;
     const old = tx.closingDate;
+    delete tx.closingCheck;
     tx.closingDate = isoDate;
     tx.conditions.closingExtended = true;
     const ev = s.data.events.find((e) => e.txId === txId);
@@ -251,38 +266,100 @@ export function submitForReview(txId: string) {
 }
 
 // ---------- review ----------
-export function reviewDoc(docId: string, approve: boolean, note?: string) {
+/** Can this document be decided now? In review, or pre-review on an unsubmitted active deal. */
+function reviewable(tx: { lane: string; status: string; filedAt?: string }) {
+  return (
+    !tx.filedAt &&
+    tx.status !== "released" &&
+    (tx.lane === "pending_review" || tx.status === "active")
+  );
+}
+
+function decideDoc(
+  s: State,
+  doc: DocFile,
+  approve: boolean,
+  note?: string,
+  reason?: RejectReason,
+): boolean {
+  const tx = s.data.transactions.find((t) => t.id === doc.txId);
+  if (!tx || !allowed(s, "doc.review", tx.officeId) || tx.agentId === s.session.actorId)
+    return false;
+  if (doc.review !== "on_file" || !reviewable(tx)) return false;
+  // Phase 3 (M4): every rejection carries a reason and a note the next reviewer can read.
+  if (!approve && (!reason || !note?.trim())) return false;
+  const pre = tx.lane !== "pending_review";
+  doc.review = approve ? "approved" : "denied";
+  doc.reviewedBy = s.session.actorId;
+  if (note) doc.reviewNote = note;
+  (doc.thread ??= []).push({
+    id: uid("c"),
+    at: now(),
+    by: s.session.actorId,
+    kind: approve ? "approved" : "rejected",
+    ...(note ? { text: note } : {}),
+    ...(reason && !approve ? { reason } : {}),
+    ...(pre ? { pre: true } : {}),
+  });
+  tx.history.push({
+    at: now(),
+    by: s.session.actorId,
+    text: `${approve ? "Approved" : "Rejected"} ${doc.name}${pre ? " (pre-review)" : ""}`,
+  });
+  if (!approve) {
+    const rule = allRules(s.data).find((r) => r.id === doc.ruleId);
+    s.data.tasks.push({
+      id: uid("task"),
+      title: `Correct ${rule?.title ?? doc.name}`,
+      ...(note ? { detail: note } : {}),
+      source: "review",
+      assigneeId: tx.agentId,
+      fromId: s.session.actorId,
+      txId: tx.id,
+      ...(doc.ruleId ? { ruleId: doc.ruleId } : {}),
+      due: now(),
+      done: false,
+      createdAt: now(),
+    });
+  }
+  return true;
+}
+
+export function reviewDoc(docId: string, approve: boolean, note?: string, reason?: RejectReason) {
   update((s) => {
     const doc = s.data.documents.find((d) => d.id === docId);
-    const owner = s.data.transactions.find((t) => t.id === doc?.txId);
-    if (!doc || !owner || !allowed(s, "doc.review", owner.officeId)) return;
-    if (owner.agentId === s.session.actorId) return;
-    doc.review = approve ? "approved" : "denied";
-    doc.reviewedBy = s.session.actorId;
-    if (note) doc.reviewNote = note;
-    const tx = s.data.transactions.find((t) => t.id === doc.txId);
-    if (!tx) return;
-    tx.history.push({
-      at: now(),
-      by: s.session.actorId,
-      text: `${approve ? "Approved" : "Denied"} ${doc.name}`,
-    });
-    if (!approve) {
-      const rule = allRules(s.data).find((r) => r.id === doc.ruleId);
-      s.data.tasks.push({
-        id: uid("task"),
-        title: `Correct ${rule?.title ?? doc.name}`,
-        ...(note ? { detail: note } : {}),
-        source: "review",
-        assigneeId: tx.agentId,
-        fromId: s.session.actorId,
-        txId: tx.id,
-        ...(doc.ruleId ? { ruleId: doc.ruleId } : {}),
-        due: now(),
-        done: false,
-        createdAt: now(),
-      });
+    if (doc) decideDoc(s, doc, approve, note, reason);
+  });
+}
+
+/** Approve several documents at once (Pendo: zipForms bulk approval used by ~2,400 accounts). */
+export function bulkApproveDocs(docIds: string[]): number {
+  let n = 0;
+  update((s) => {
+    for (const id of docIds) {
+      const doc = s.data.documents.find((d) => d.id === id);
+      if (doc && decideDoc(s, doc, true)) n++;
     }
+  });
+  return n;
+}
+
+/** Back-and-forth on a document: the agent (or TC) of the deal, or staff who review in that office. */
+export function commentOnDoc(docId: string, text: string) {
+  update((s) => {
+    const doc = s.data.documents.find((d) => d.id === docId);
+    const tx = s.data.transactions.find((t) => t.id === doc?.txId);
+    const a = actorOf(s);
+    if (!doc || !tx || !a || !text.trim() || tx.filedAt) return;
+    const party = a.id === tx.agentId || (a.role === "tc" && canIn(a, "tx.viewAll", tx.officeId));
+    if (!party && !allowed(s, "doc.review", tx.officeId)) return;
+    (doc.thread ??= []).push({
+      id: uid("c"),
+      at: now(),
+      by: a.id,
+      kind: "comment",
+      text: text.trim(),
+    });
   });
 }
 
@@ -343,6 +420,9 @@ export function completeStage(txId: string, stage: StageId) {
       return;
     if (stage === "approval" && tx.reviewStep === "preliminary") return;
     if (stage === "approval" && tx.reviewStep === "broker" && !allowed(s, "review.final")) return;
+    // Phase 3 (M5): file only after post-closing docs are in and approved; then it's locked for good.
+    if (stage === "filing" && (tx.phase !== "post_closing" || approvalBlockers(tx.id).length))
+      return;
     const st = tx.stages.find((x) => x.id === stage);
     if (!st) return;
     st.done = true;
@@ -356,10 +436,14 @@ export function completeStage(txId: string, stage: StageId) {
         if (t.txId === tx.id && t.title.startsWith("Broker approval")) t.done = true;
       });
     }
+    if (stage === "filing") {
+      tx.filedAt = now();
+      tx.locked = true;
+    }
     tx.history.push({
       at: now(),
       by: s.session.actorId,
-      text: `${stage[0]!.toUpperCase()}${stage.slice(1)} complete`,
+      text: `${stage[0]!.toUpperCase()}${stage.slice(1)} complete${stage === "filing" ? " · file locked" : ""}`,
     });
   });
 }
@@ -509,7 +593,10 @@ export function decideChange(txId: string, crId: string, approve: boolean) {
 
 // ---------- funding ----------
 /** Agent or staff request funding; only approved files qualify (Horizon @36:35). */
-export function requestFunding(txId: string) {
+export function requestFunding(
+  txId: string,
+  opts: { contributions?: Contribution[]; agentNote?: string } = {},
+) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
     const a = actorOf(s);
@@ -521,7 +608,23 @@ export function requestFunding(txId: string) {
       requestedAt: now(),
       by: s.session.actorId,
       recipe: tx.fundingType ?? "standard",
+      ...(opts.contributions?.length
+        ? { contributions: opts.contributions.filter((c) => c.payee.trim() && c.amount > 0) }
+        : {}),
+      ...(opts.agentNote?.trim() ? { agentNote: opts.agentNote.trim() } : {}),
     };
+    // Phase 3 (M2): the request is a document on the file the agent can see; it is not the CDA.
+    s.data.documents.push({
+      id: uid("doc"),
+      txId,
+      ruleId: null,
+      name: "Funding_Request.pdf",
+      uploadedBy: s.session.actorId,
+      uploadedAt: now(),
+      pages: 1,
+      review: "approved",
+      generated: "funding_request",
+    });
     tx.history.push({ at: now(), by: s.session.actorId, text: "Funding requested" });
   });
 }
@@ -534,6 +637,30 @@ export function postCDA(txId: string) {
     if (nextStage(tx.stages) !== "funding") return;
     tx.funding.postedTo = s.data.settings.backOffice ? "backoffice" : "quickbooks";
     tx.funding.postedAt = now();
+    // Phase 3 (M2): without Back Office, Broker OS generates the CDA and contribution letters
+    // (QuickBooks doesn't make a disbursement). With Back Office, Back Office issues the CDA.
+    if (!s.data.settings.backOffice) {
+      const gen = (name: string, kind: NonNullable<DocFile["generated"]>, wm = false) =>
+        s.data.documents.push({
+          id: uid("doc"),
+          txId,
+          ruleId: null,
+          name,
+          uploadedBy: s.session.actorId,
+          uploadedAt: now(),
+          pages: 1,
+          review: "approved",
+          generated: kind,
+          ...(wm ? { agentWatermark: true } : {}),
+        });
+      gen("CDA_Commission_Disbursement.pdf", "cda", s.data.settings.cdaAgentCopy === "watermarked");
+      (tx.funding.contributions ?? []).forEach((c, i) =>
+        gen(
+          `Contribution_Letter_${i + 1}_${c.payee.replace(/[^A-Za-z0-9]+/g, "_")}.pdf`,
+          "contribution_letter",
+        ),
+      );
+    }
     const st = tx.stages.find((x) => x.id === "funding");
     if (st) Object.assign(st, { done: true, by: s.session.actorId, at: now() });
     tx.history.push({
@@ -541,7 +668,7 @@ export function postCDA(txId: string) {
       by: s.session.actorId,
       text: s.data.settings.backOffice
         ? "Sent to Back Office to finalize; CDA issued (simulated); funding complete"
-        : "Posted to QuickBooks (not built: simulated); funding complete",
+        : "CDA and contribution letters generated by Broker OS; journal posted to QuickBooks (simulated); funding complete",
     });
   });
 }
@@ -1032,7 +1159,8 @@ export function runOffboarding(id: string) {
     );
     const moved = open.filter((t) => movableDeal(t.lane));
     const held = open.filter((t) => !movableDeal(t.lane));
-    if (moved.length && (!o.reassignTo || !validReceiver(s, o.personId, o.officeId, o.reassignTo)))
+    const needsReceiver = moved.some((t) => (o.dealPlan?.[t.id] ?? "reassign") === "reassign");
+    if (needsReceiver && (!o.reassignTo || !validReceiver(s, o.personId, o.officeId, o.reassignTo)))
       return;
     // Critic P6: submitted or approved deals keep their agent; the broker decides the split.
     if (held.length && !o.steps.some((x) => x.id === "split"))
@@ -1046,9 +1174,30 @@ export function runOffboarding(id: string) {
         state: "pending",
         needsPerson: true,
       });
+    // Phase 3 (M11): per-deal choice. Default is reassign to the receiving agent.
+    let released = 0;
     moved.forEach((t) => {
-      t.agentId = o.reassignTo!;
-      t.history.push({ at: now(), by: s.session.actorId, text: "Reassigned (agent offboarded)" });
+      const choice = o.dealPlan?.[t.id] ?? "reassign";
+      if (choice === "release") {
+        t.status = "released";
+        t.releasedTo = o.personId;
+        t.lane = "none";
+        released++;
+        t.history.push({
+          at: now(),
+          by: s.session.actorId,
+          text: "Released to the departing agent; removed from Summit's pipeline",
+        });
+      } else if (choice === "agent_closes") {
+        t.history.push({
+          at: now(),
+          by: s.session.actorId,
+          text: "Departing agent closes this deal with Summit (limited access: not built)",
+        });
+      } else {
+        t.agentId = o.reassignTo!;
+        t.history.push({ at: now(), by: s.session.actorId, text: "Reassigned (agent offboarded)" });
+      }
     });
     o.steps.forEach((step) => {
       if (step.state !== "pending") return;
@@ -1062,7 +1211,7 @@ export function runOffboarding(id: string) {
     o.history.push({
       at: now(),
       by: s.session.actorId,
-      text: `Ran offboarding (simulated). ${moved.length} deal(s) reassigned; ${held.length} in review or approved left for the broker.`,
+      text: `Ran offboarding (simulated). ${moved.length - released} deal(s) kept; ${released} released to the agent; ${held.length} in review or approved left for the broker.`,
     });
   });
 }
@@ -1161,5 +1310,140 @@ export function clickPromo(id: string) {
 export function hidePromo(id: string) {
   update((s) => {
     s.session.hiddenPromos = { ...(s.session.hiddenPromos ?? {}), [id]: now() };
+  });
+}
+
+// ---------- phase 3 ----------
+
+/** Answer the amendment prompt: closing date unchanged, or moved (direct, or a change request once locked). */
+export function confirmClosingDate(txId: string, isoDate: string | null, reason = "Amendment") {
+  const st = getState();
+  const tx = st.data.transactions.find((t) => t.id === txId);
+  const a = actorOf(st);
+  if (!tx?.closingCheck || !a) return;
+  if (a.id !== tx.agentId && a.role !== "tc" && a.role !== "broker") return;
+  const moved = isoDate && isoDate.slice(0, 10) !== tx.closingDate?.slice(0, 10);
+  if (moved && tx.locked) {
+    if (a.role === "broker") return; // the broker decides change requests; the agent or TC asks
+    requestChange(txId, "closingDate", isoDate, reason);
+  } else if (moved) changeClosingDate(txId, isoDate);
+  update((s) => {
+    const t = s.data.transactions.find((x) => x.id === txId);
+    if (!t) return;
+    delete t.closingCheck;
+    if (!moved)
+      t.history.push({
+        at: now(),
+        by: s.session.actorId,
+        text: "Confirmed the amendment didn't change the closing date",
+      });
+  });
+}
+
+/** Link the two sides of an in-house deal (M8): each keeps its own funding and CDA; revenue counts once. */
+export function linkDeals(aId: string, bId: string) {
+  update((s) => {
+    const a = s.data.transactions.find((t) => t.id === aId);
+    const b = s.data.transactions.find((t) => t.id === bId);
+    if (!a || !b || a.id === b.id || a.type !== b.type || a.side === b.side) return;
+    if (!allowed(s, "doc.review", a.officeId) || !allowed(s, "doc.review", b.officeId)) return;
+    a.linkedTxId = b.id;
+    b.linkedTxId = a.id;
+    for (const t of [a, b])
+      t.history.push({
+        at: now(),
+        by: s.session.actorId,
+        text: `Linked as an in-house deal with ${t === a ? b.ref : a.ref}`,
+      });
+  });
+}
+
+export function unlinkDeals(txId: string) {
+  update((s) => {
+    const a = s.data.transactions.find((t) => t.id === txId);
+    const b = s.data.transactions.find((t) => t.id === a?.linkedTxId);
+    if (!a || !allowed(s, "doc.review", a.officeId)) return;
+    delete a.linkedTxId;
+    if (b) delete b.linkedTxId;
+    a.history.push({ at: now(), by: s.session.actorId, text: "Unlinked in-house deal" });
+  });
+}
+
+/** Tick a broker checklist item on a deal (agent, the TC, or staff in the office). */
+export function toggleChecklistItem(txId: string, itemId: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    const a = actorOf(s);
+    if (!tx || !a || tx.filedAt || tx.status === "released") return;
+    if (a.id !== tx.agentId && !canIn(a, "tx.viewAll", tx.officeId)) return;
+    const c = (tx.checklist ??= {});
+    if (c[itemId]) delete c[itemId];
+    else c[itemId] = { by: a.id, at: now() };
+  });
+}
+
+export function addChecklistItem(item: Omit<ChecklistItem, "id">) {
+  update((s) => {
+    if (!allowed(s, "rules.manage") || !item.title.trim()) return;
+    s.data.brokerChecklist.push({ ...item, title: item.title.trim(), id: uid("ck") });
+  });
+}
+
+export function removeChecklistItem(id: string) {
+  update((s) => {
+    if (!allowed(s, "rules.manage")) return;
+    s.data.brokerChecklist = s.data.brokerChecklist.filter((c) => c.id !== id);
+  });
+}
+
+export const setCdaAgentCopy = (v: "watermarked" | "full") =>
+  update((s) => {
+    if (allowed(s, "settings.manage")) s.data.settings.cdaAgentCopy = v;
+  });
+
+/** Demo-panel switch, like the other brokerage settings. */
+export const setCommunity = (on: boolean) => update((s) => void (s.data.settings.community = on));
+
+/** Community post (D10): structured channel, scoped to the poster's office or all offices. */
+export function createPost(channel: Channel, officeId: string | "all", text: string) {
+  update((s) => {
+    const a = actorOf(s);
+    if (!a || !s.data.settings.community || !text.trim()) return;
+    if (officeId === "all" && a.role === "agent") return; // agents post to their office
+    if (officeId !== "all" && officeId !== a.officeId && !canIn(a, "tx.viewAll", officeId)) return;
+    s.data.posts.unshift({
+      id: uid("po"),
+      channel,
+      officeId,
+      by: a.id,
+      at: now(),
+      text: text.trim(),
+    });
+  });
+}
+
+export function addHrNote(personId: string, text: string, shared: boolean) {
+  update((s) => {
+    const p = s.data.people.find((x) => x.id === personId);
+    if (!p || !text.trim() || !allowed(s, "hr.notes", p.officeId)) return;
+    (p.hrNotes ??= []).unshift({
+      id: uid("hr"),
+      at: now(),
+      by: s.session.actorId,
+      text: text.trim(),
+      shared,
+    });
+  });
+}
+
+export function setOffboardPlan(
+  id: string,
+  patch: { destination?: string; txId?: string; choice?: "reassign" | "release" | "agent_closes" },
+) {
+  update((s) => {
+    const o = s.data.offboardings.find((x) => x.id === id);
+    if (!o || o.status !== "open" || !allowed(s, "offboard", o.officeId)) return;
+    if (patch.destination !== undefined) o.destination = patch.destination;
+    if (patch.txId && patch.choice) (o.dealPlan ??= {})[patch.txId] = patch.choice;
   });
 }

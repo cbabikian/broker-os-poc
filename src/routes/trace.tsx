@@ -9,6 +9,8 @@ import { CRITIC_BY_FEATURE, CRITIC_RUNS } from "@/trace/critic";
 import { FEATURES } from "@/trace/features";
 import { CLASS_LABEL, CLASS_TONE, FeatureDetail, STATUS_LABEL, STATUS_TONE } from "@/trace/TraceUI";
 import type { BuildClass, EvidenceStatus } from "@/trace/types";
+import { LearningView } from "@/trace/LearningView";
+import { phaseOf } from "@/trace/phases";
 
 const SIGNAL_TONE: Record<string, "ok" | "urgent" | "warn" | "muted"> = {
   "win driver": "ok",
@@ -17,6 +19,8 @@ const SIGNAL_TONE: Record<string, "ok" | "urgent" | "warn" | "muted"> = {
 };
 
 export const Route = createFileRoute("/trace")({
+  validateSearch: (s: Record<string, unknown>): { tab?: string } =>
+    s["tab"] ? { tab: String(s["tab"]) } : {},
   head: () => ({ meta: [{ title: "Evidence trace | Broker OS POC" }] }),
   component: TracePage,
 });
@@ -24,11 +28,21 @@ export const Route = createFileRoute("/trace")({
 type Filter = "all" | EvidenceStatus;
 
 function TracePage() {
+  const search = Route.useSearch();
+  const [view, setView] = useState<"features" | "learning">(
+    search.tab === "learning" ? "learning" : "features",
+  );
+  const [phase, setPhase] = useState<"all" | "1" | "2" | "3">("all");
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<string | null>(null);
   const rows = useMemo(
-    () => FEATURES.filter((f) => filter === "all" || f.status === filter),
-    [filter],
+    () =>
+      FEATURES.filter(
+        (f) =>
+          (filter === "all" || f.status === filter) &&
+          (phase === "all" || String(phaseOf(f)) === phase),
+      ),
+    [filter, phase],
   );
   const count = (s: EvidenceStatus) => FEATURES.filter((f) => f.status === s).length;
   const deps = FEATURES.flatMap((f) => f.build);
@@ -40,165 +54,204 @@ function TracePage() {
   return (
     <FoundationShell>
       <PageHeader
-        eyebrow="POC second pass · Oct 31"
+        eyebrow="POC third pass · Nov 2"
         icon={FileSearch}
         title="Evidence trace"
         subtitle="Every feature in this prototype, the evidence and decisions behind it, what it would take to build, and what the AI critic said. Turn on Evidence in the top bar to see these tags on the screens themselves."
       />
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat
-          label="Features traced"
-          value={FEATURES.length}
-          hint={`${count("grounded")} grounded · ${count("partial")} partial · ${count("hypothesis")} hypothesis`}
-        />
-        <Stat
-          label="Dependencies"
-          value={deps.length}
-          hint={`${depCount("reuse")} reuse · ${depCount("extend")} extend · ${depCount("build")} build · ${depCount("unknown")} unknown`}
-        />
-        <Stat
-          label="Critic findings"
-          value={critic.length}
-          hint={`${critic.filter((c) => c.state === "fixed").length} fixed · ${critic.filter((c) => c.state === "open").length} open`}
-          tone={
-            critic.some((c) => c.state === "open" && c.sev === "blocker") ? "urgent" : "default"
-          }
-        />
-        <Stat
-          label="Weakest capability evidence"
-          value={caps[0] ? `${caps[0].strength}` : "—"}
-          hint={caps[0]?.id}
-        />
-      </div>
-
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="mb-4">
         <Segmented
-          value={filter}
-          onChange={setFilter}
+          value={view}
+          onChange={setView}
           options={[
-            { value: "all", label: "All", count: FEATURES.length },
-            { value: "grounded", label: "Grounded", count: count("grounded") },
-            { value: "partial", label: "Partial", count: count("partial") },
-            { value: "hypothesis", label: "Hypothesis", count: count("hypothesis") },
+            { value: "features", label: "Features" },
+            { value: "learning", label: "How it learned" },
           ]}
         />
       </div>
+      {view === "learning" ? (
+        <LearningView />
+      ) : (
+        <>
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Stat
+              label="Features traced"
+              value={FEATURES.length}
+              hint={`${count("grounded")} grounded · ${count("partial")} partial · ${count("hypothesis")} hypothesis`}
+            />
+            <Stat
+              label="Dependencies"
+              value={deps.length}
+              hint={`${depCount("reuse")} reuse · ${depCount("extend")} extend · ${depCount("build")} build · ${depCount("unknown")} unknown`}
+            />
+            <Stat
+              label="Critic findings"
+              value={critic.length}
+              hint={`${critic.filter((c) => c.state === "fixed").length} fixed · ${critic.filter((c) => c.state === "open").length} open`}
+              tone={
+                critic.some((c) => c.state === "open" && c.sev === "blocker") ? "urgent" : "default"
+              }
+            />
+            <Stat
+              label="Weakest capability evidence"
+              value={caps[0] ? `${caps[0].strength}` : "—"}
+              hint={caps[0]?.id}
+            />
+          </div>
 
-      <Card pad={false}>
-        <ul className="divide-y divide-border">
-          {rows.map((f) => {
-            const isOpen = open === f.id;
-            const cr = CRITIC_BY_FEATURE[f.id] ?? [];
-            return (
-              <li key={f.id}>
-                <button
-                  type="button"
-                  onClick={() => setOpen(isOpen ? null : f.id)}
-                  aria-expanded={isOpen}
-                  className="flex w-full flex-wrap items-center gap-2 px-4 py-3 text-left hover:bg-secondary/40"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{f.title}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      {f.area} · {f.route}
-                    </span>
-                  </span>
-                  <Chip tone={STATUS_TONE[f.status]}>{STATUS_LABEL[f.status]}</Chip>
-                  {f.decisions.map((d) => (
-                    <Chip key={d} tone="info">
-                      {d}
-                    </Chip>
-                  ))}
-                  {Array.from(new Set(f.build.map((b) => b.cls))).map((c) => (
-                    <Chip key={c} tone={CLASS_TONE[c]}>
-                      {CLASS_LABEL[c]}
-                    </Chip>
-                  ))}
-                  {cr.some((c) => c.state === "open") && <Chip tone="urgent">Critic open</Chip>}
-                  <ChevronDown
-                    className={cn(
-                      "size-4 text-muted-foreground transition-transform",
-                      isOpen && "rotate-180",
-                    )}
-                  />
-                </button>
-                {isOpen && (
-                  <div className="border-t border-border bg-secondary/20 px-4 py-4">
-                    <FeatureDetail f={f} />
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <Segmented
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: "all", label: "All", count: FEATURES.length },
+                { value: "grounded", label: "Grounded", count: count("grounded") },
+                { value: "partial", label: "Partial", count: count("partial") },
+                { value: "hypothesis", label: "Hypothesis", count: count("hypothesis") },
+              ]}
+            />
+            <Segmented
+              value={phase}
+              onChange={setPhase}
+              options={[
+                { value: "all", label: "Every phase" },
+                { value: "1", label: "Phase 1" },
+                { value: "2", label: "Phase 2" },
+                { value: "3", label: "Phase 3" },
+              ]}
+            />
+          </div>
 
-      <Card title="Capability evidence strength" className="mt-4" pad={false}>
-        <table className="w-full text-sm">
-          <thead className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            <tr>
-              <th className="px-4 py-2">Capability</th>
-              <th className="px-4 py-2">Lone Wolf today</th>
-              <th className="px-4 py-2">Strength</th>
-              <th className="px-4 py-2">Gong calls</th>
-              <th className="px-4 py-2">Won deals</th>
-              <th className="px-4 py-2">Lost deals</th>
-              <th className="px-4 py-2">Win/loss signal</th>
-              <th className="px-4 py-2">Competitors</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {caps.map((c) => (
-              <tr key={c.id}>
-                <td className="px-4 py-2">
-                  <code className="text-xs">{c.id}</code>
-                  <span className="block text-xs text-muted-foreground">{c.description}</span>
-                </td>
-                <td className="px-4 py-2">
-                  {c.status} <span className="text-xs text-muted-foreground">({c.confidence})</span>
-                </td>
-                <td className="px-4 py-2">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="h-2 w-20 overflow-hidden rounded-full bg-secondary"
-                      role="progressbar"
-                      aria-valuenow={c.strength}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
+          <Card pad={false}>
+            <ul className="divide-y divide-border">
+              {rows.map((f) => {
+                const isOpen = open === f.id;
+                const cr = CRITIC_BY_FEATURE[f.id] ?? [];
+                return (
+                  <li key={f.id}>
+                    <button
+                      type="button"
+                      onClick={() => setOpen(isOpen ? null : f.id)}
+                      aria-expanded={isOpen}
+                      className="flex w-full flex-wrap items-center gap-2 px-4 py-3 text-left hover:bg-secondary/40"
                     >
-                      <div
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium">{f.title}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {f.area} · {f.route}
+                        </span>
+                      </span>
+                      <Chip tone={phaseOf(f) === 3 ? "brand" : "muted"}>P{phaseOf(f)}</Chip>
+                      <Chip tone={STATUS_TONE[f.status]}>{STATUS_LABEL[f.status]}</Chip>
+                      {f.decisions.map((d) => (
+                        <Chip key={d} tone="info">
+                          {d}
+                        </Chip>
+                      ))}
+                      {Array.from(new Set(f.build.map((b) => b.cls))).map((c) => (
+                        <Chip key={c} tone={CLASS_TONE[c]}>
+                          {CLASS_LABEL[c]}
+                        </Chip>
+                      ))}
+                      {cr.some((c) => c.state === "open") && <Chip tone="urgent">Critic open</Chip>}
+                      <ChevronDown
                         className={cn(
-                          "h-full",
-                          c.strength >= 75 ? "bg-ok" : c.strength >= 50 ? "bg-warn" : "bg-urgent",
+                          "size-4 text-muted-foreground transition-transform",
+                          isOpen && "rotate-180",
                         )}
-                        style={{ width: `${c.strength}%` }}
                       />
-                    </div>
-                    <span className="tabular-nums">{c.strength}</span>
-                  </div>
-                </td>
-                <td className="px-4 py-2 tabular-nums">{c.gongCalls}</td>
-                <td className="px-4 py-2 tabular-nums">{c.wonDeals}</td>
-                <td className="px-4 py-2 tabular-nums">{c.lostDeals}</td>
-                <td className="px-4 py-2">
-                  <Chip tone={SIGNAL_TONE[c.winSignal] ?? "muted"}>
-                    {c.winSignal}
-                    {c.winShare !== null ? ` · ${Math.round(c.winShare * 100)}% won` : ""}
-                  </Chip>
-                </td>
-                <td className="px-4 py-2 tabular-nums">{c.competitors}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
-      <p className="mt-3 text-xs text-muted-foreground">
-        Capability data generated {TRACE_GENERATED.slice(0, 10)} from the intelligence layer's trace
-        (intelligence/competitive/trace.json). Strength scores how well our own evidence supports
-        what we claim, not the feature. Critic runs:{" "}
-        {CRITIC_RUNS.map((r) => `${r.date} (${r.scope})`).join(", ")}. Customer material is cited by
-        call and timestamp, never copied.
-      </p>
+                    </button>
+                    {isOpen && (
+                      <div className="border-t border-border bg-secondary/20 px-4 py-4">
+                        <FeatureDetail f={f} />
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+
+          <Card title="Capability evidence strength" className="mt-4" pad={false}>
+            <table className="w-full text-sm">
+              <thead className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-2">Capability</th>
+                  <th className="px-4 py-2">Lone Wolf today</th>
+                  <th className="px-4 py-2">Strength</th>
+                  <th className="px-4 py-2">Gong calls</th>
+                  <th className="px-4 py-2">Won deals</th>
+                  <th className="px-4 py-2">Lost deals</th>
+                  <th className="px-4 py-2">Win/loss signal</th>
+                  <th
+                    className="px-4 py-2"
+                    title="Onboarding cancellation escalations that mention it (of 444)"
+                  >
+                    Cancellations
+                  </th>
+                  <th className="px-4 py-2">Competitors</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {caps.map((c) => (
+                  <tr key={c.id}>
+                    <td className="px-4 py-2">
+                      <code className="text-xs">{c.id}</code>
+                      <span className="block text-xs text-muted-foreground">{c.description}</span>
+                    </td>
+                    <td className="px-4 py-2">
+                      {c.status}{" "}
+                      <span className="text-xs text-muted-foreground">({c.confidence})</span>
+                    </td>
+                    <td className="px-4 py-2">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="h-2 w-20 overflow-hidden rounded-full bg-secondary"
+                          role="progressbar"
+                          aria-valuenow={c.strength}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                        >
+                          <div
+                            className={cn(
+                              "h-full",
+                              c.strength >= 75
+                                ? "bg-ok"
+                                : c.strength >= 50
+                                  ? "bg-warn"
+                                  : "bg-urgent",
+                            )}
+                            style={{ width: `${c.strength}%` }}
+                          />
+                        </div>
+                        <span className="tabular-nums">{c.strength}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-2 tabular-nums">{c.gongCalls}</td>
+                    <td className="px-4 py-2 tabular-nums">{c.wonDeals}</td>
+                    <td className="px-4 py-2 tabular-nums">{c.lostDeals}</td>
+                    <td className="px-4 py-2">
+                      <Chip tone={SIGNAL_TONE[c.winSignal] ?? "muted"}>
+                        {c.winSignal}
+                        {c.winShare !== null ? ` · ${Math.round(c.winShare * 100)}% won` : ""}
+                      </Chip>
+                    </td>
+                    <td className="px-4 py-2 tabular-nums">{c.cancelRows}</td>
+                    <td className="px-4 py-2 tabular-nums">{c.competitors}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Capability data generated {TRACE_GENERATED.slice(0, 10)} from the intelligence layer's
+            trace (intelligence/competitive/trace.json). Strength scores how well our own evidence
+            supports what we claim, not the feature. Critic runs:{" "}
+            {CRITIC_RUNS.map((r) => `${r.date} (${r.scope})`).join(", ")}. Customer material is
+            cited by call and timestamp, never copied.
+          </p>
+        </>
+      )}
     </FoundationShell>
   );
 }

@@ -182,11 +182,35 @@ export function canSubmit(tx: Transaction, reqs: Requirement[], data: AppData, s
       ok: false,
       reason: `Training required first: ${gate.via}. Complete it in Onboarding.`,
     };
-  const missing = reqs.filter((r) => r.blocking).length;
+  // Phase 3 (M12): an expired licence locks submission until staff record the renewal.
+  if (licenseExpired(data, tx.agentId))
+    return { ok: false, reason: "Licence expired. Upload the renewal to your profile first." };
+  // Phase 3 (M6): required broker checklist items due by this phase count like documents.
+  const todo = checklistFor(tx, data).filter((c) => c.due && c.item.required && !c.done).length;
+  const missing = reqs.filter((r) => r.blocking).length + todo;
   if (missing > 0 && data.settings.submitMode === "block")
     return {
       ok: false,
-      reason: `${missing} required item${missing === 1 ? "" : "s"} still needed now.`,
+      reason: `${missing} required item${missing === 1 ? "" : "s"} still needed now${todo ? ` (${todo} on the Checklist tab)` : ""}.`,
     };
   return { ok: true, reason: missing > 0 ? `Submitting without ${missing} required item(s).` : "" };
+}
+
+export const licenseExpired = (data: AppData, personId: string) => {
+  const exp = data.people.find((p) => p.id === personId)?.licenseExpires;
+  return Boolean(exp && exp < data.now);
+};
+
+/** Broker checklist items that apply to this deal, with whether they are due yet and done. */
+export function checklistFor(tx: Transaction, data: AppData) {
+  return (data.brokerChecklist ?? [])
+    .filter(
+      (i) =>
+        (i.txType === "any" || i.txType === tx.type) && (i.side === "any" || i.side === tx.side),
+    )
+    .map((item) => ({
+      item,
+      due: phaseIndex(item.phase) <= phaseIndex(tx.phase),
+      done: tx.checklist?.[item.id],
+    }));
 }

@@ -6,6 +6,7 @@ import {
   confirmOffboardStep,
   movableDeal,
   runOffboarding,
+  setOffboardPlan,
   startOffboarding,
 } from "@/domain/actions";
 import { dateTime, officeOf, personOf, shortDate } from "@/domain/format";
@@ -183,6 +184,7 @@ function OffboardCard({ o }: { o: Offboarding }) {
         {o.reason} · open deals to {personOf(data, o.reassignTo)?.name ?? "nobody (none open)"} ·
         started by {personOf(data, o.startedBy)?.name}, {dateTime(o.startedAt)}
       </p>
+      {o.status === "open" && may && pending > 0 && <DealPlan o={o} />}
       <ol className="space-y-2.5">
         {o.steps.map((s) => (
           <li key={s.id} className="flex items-start gap-2.5" data-testid={`off-${s.id}`}>
@@ -238,5 +240,68 @@ function OffboardCard({ o }: { o: Offboarding }) {
         <EmptyState title="The office manager or broker runs offboarding" />
       )}
     </Card>
+  );
+}
+
+/** Phase 3 (Melissa WS @38:43): where the agent is going, and what happens to each open deal. */
+function DealPlan({ o }: { o: Offboarding }) {
+  const data = useData();
+  const deals = data.transactions.filter(
+    (t) => t.agentId === o.personId && t.status === "active" && movableDeal(t.lane),
+  );
+  const held = data.transactions.filter(
+    (t) => t.agentId === o.personId && t.status === "active" && !movableDeal(t.lane),
+  );
+  return (
+    <div className="mb-4 space-y-2 rounded-xl border border-border p-3">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="font-medium">Going to</span>
+        <input
+          aria-label="Where the agent is going"
+          defaultValue={o.destination ?? ""}
+          onBlur={(e) => setOffboardPlan(o.id, { destination: e.target.value })}
+          placeholder="Brokerage, retiring, leaving real estate…"
+          className="h-8 min-w-56 flex-1 rounded-full border border-border bg-surface px-3 text-xs"
+        />
+        <TraceTag id="offboard-deals" />
+      </div>
+      {deals.length > 0 && (
+        <ul className="divide-y divide-border text-sm">
+          {deals.map((t) => (
+            <li key={t.id} className="flex flex-wrap items-center gap-2 py-1.5">
+              <span className="min-w-0 flex-1">
+                {t.address}
+                <span className="block text-xs text-muted-foreground">
+                  {t.ref} · {t.side} · {t.phase.replace("_", "-")}
+                </span>
+              </span>
+              <select
+                aria-label={`What happens to ${t.address}`}
+                value={o.dealPlan?.[t.id] ?? "reassign"}
+                onChange={(e) =>
+                  setOffboardPlan(o.id, {
+                    txId: t.id,
+                    choice: e.target.value as "reassign" | "release" | "agent_closes",
+                  })
+                }
+                className="h-8 rounded-full border border-border bg-surface px-2 text-xs"
+              >
+                <option value="reassign">
+                  Keep: move to {personOf(data, o.reassignTo)?.name ?? "receiving agent"}
+                </option>
+                <option value="release">Release to the agent (leaves our pipeline)</option>
+                <option value="agent_closes">Agent closes it here</option>
+              </select>
+            </li>
+          ))}
+        </ul>
+      )}
+      {held.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {held.length} deal(s) already submitted or approved stay with the agent of record; the
+          broker settles pay in Back Office.
+        </p>
+      )}
+    </div>
   );
 }

@@ -41,6 +41,8 @@ import { brokerOSOn, strictFor, can } from "@/domain/permissions";
 import { computeRequirements, PHASE_LABEL, type Requirement } from "@/domain/requirements";
 import { useActor, useData, useSession } from "@/domain/store";
 import type { DocFile } from "@/domain/types";
+import { DocThread, LinkedDealCard, REASON_LABEL } from "@/features/transaction/Phase3Panels";
+import type { RejectReason } from "@/domain/types";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/reviews_/$txId")({
@@ -60,6 +62,7 @@ function ReviewFile() {
     reqs.find((r) => r.status === "on_file" || r.status === "exemption_requested") ?? reqs[0];
   const [selected, setSelected] = useState<string | undefined>(firstToReview?.rule.id);
   const [note, setNote] = useState("");
+  const [reason, setReason] = useState<RejectReason | "">("");
 
   if (!tx)
     return (
@@ -71,6 +74,13 @@ function ReviewFile() {
   const current = reqs.find((r) => r.rule.id === selected) ?? firstToReview;
   const doc = current?.docs.at(-1);
   const canReview = can(actor, "doc.review") && tx.lane === "pending_review";
+  // Phase 3 (M4): documents can be reviewed as they arrive, before the file is submitted.
+  const preReview =
+    can(actor, "doc.review") &&
+    tx.lane !== "pending_review" &&
+    tx.status === "active" &&
+    !tx.filedAt;
+  const canDecideDoc = (canReview || preReview) && tx.agentId !== actor.id;
   const step = tx.reviewStep;
   const blockers = strict ? approvalBlockers(tx.id) : [];
   const next = nextStage(tx.stages);
@@ -81,6 +91,7 @@ function ReviewFile() {
       .find((r) => r.status === "on_file" || r.status === "exemption_requested");
     if (after) setSelected(after.rule.id);
     setNote("");
+    setReason("");
   };
 
   return (
@@ -100,6 +111,15 @@ function ReviewFile() {
         <span className="text-xs text-muted-foreground">
           Closing {shortDate(tx.closingDate)} · {relDay(data.now, tx.closingDate)}
         </span>
+        {preReview && (
+          <Chip tone="info">
+            {tx.lane === "needs_correction"
+              ? "Returned to agent · review new copies as they arrive"
+              : "Pre-review · not submitted yet"}{" "}
+            <TraceTag id="pre-review" />
+          </Chip>
+        )}
+        {tx.closingCheck && <Chip tone="warn">Amendment: closing date unconfirmed</Chip>}
         <div className="ml-auto flex items-center gap-2">
           {strict && <StageTrack stages={tx.stages} />}
         </div>
@@ -166,27 +186,42 @@ function ReviewFile() {
             )}
           </div>
           {/* Decision bar */}
-          {canReview &&
-            current &&
-            (current.status === "on_file" || current.status === "exemption_requested") && (
+          {current &&
+            ((canDecideDoc && current.status === "on_file") ||
+              (canReview && current.status === "exemption_requested")) && (
               <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
                 {current.status === "on_file" && doc ? (
                   <>
+                    <select
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value as RejectReason | "")}
+                      aria-label="Reason for rejecting"
+                      className="h-9 rounded-full border border-border bg-surface px-3 text-sm"
+                    >
+                      <option value="">Reason (required to reject)</option>
+                      {(Object.keys(REASON_LABEL) as RejectReason[]).map((r) => (
+                        <option key={r} value={r}>
+                          {REASON_LABEL[r]}
+                        </option>
+                      ))}
+                    </select>
                     <input
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      placeholder="Correction note for the agent (required to deny)"
-                      className="h-9 min-w-64 flex-1 rounded-full border border-border bg-surface px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30"
+                      placeholder="What to fix (the agent and the next reviewer see this)"
+                      aria-label="Correction note"
+                      className="h-9 min-w-56 flex-1 rounded-full border border-border bg-surface px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30"
                     />
                     <Btn
                       variant="danger"
-                      disabled={!note.trim()}
+                      disabled={!note.trim() || !reason}
+                      title={!reason || !note.trim() ? "Pick a reason and say what to fix" : ""}
                       onClick={() => {
-                        reviewDoc(doc.id, false, note.trim());
+                        reviewDoc(doc.id, false, note.trim(), reason as RejectReason);
                         goNext();
                       }}
                     >
-                      <X className="size-4" /> Deny
+                      <X className="size-4" /> Reject
                     </Btn>
                     <Btn
                       onClick={() => {
@@ -219,6 +254,12 @@ function ReviewFile() {
 
         {/* Right rail: AI + file decision */}
         <aside className="space-y-4">
+          {doc && (
+            <div className="surface-card p-4">
+              <DocThread doc={doc} tx={tx} />
+            </div>
+          )}
+          <LinkedDealCard tx={tx} />
           {data.licenses.aiReview && doc && <AIPanel doc={doc} />}
           <FileDecision
             reqs={reqs}
@@ -328,7 +369,8 @@ function FileDecision({
         </Btn>
       </div>
       <p className="mt-2 text-[11px] text-muted-foreground">
-        Denied items become tasks for the agent with your note.
+        Rejected items become tasks for the agent with your reason and note; the thread stays on the
+        document.
       </p>
     </div>
   );
