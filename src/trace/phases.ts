@@ -82,10 +82,11 @@ export const PHASES_SUMMARY: PhaseSummary[] = [
     decisions: ["D10 intranet scoped by segment (new)"],
     critic: { runs: "Nov 2 (third pass)", prefixes: ["N"] },
     lessons: [
-      "Commenters aren't users: Transact comments average 2.38, all ratings 3.85.",
+      "Comments and ratings answer different questions: the 21% who comment are the most engaged users and average 2.38; all 65,900 ratings average 3.85 and are rising. Use comments for what to fix, all ratings for the trend.",
       "The intranet decline isn't churn or KW: same-site cohort fell 72%, and KW was never in the exports.",
       "Words that describe the process (onboarding, training) are noise in onboarding cancellations.",
-      "TransactionDesk 'accounts' are offices; parents are MLS/AOR clients.",
+      "One expert session is one source: four features labelled grounded on Melissa's session plus usage counts were downgraded to partial.",
+      "Every rule shown on screen needs code and a test: two on-screen claims had neither (critic N4, N5).",
     ],
   },
 ];
