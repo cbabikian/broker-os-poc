@@ -1,0 +1,1165 @@
+import { allRules, canSubmit, computeRequirements, gateBlocks, PHASES } from "./requirements";
+import { getState, update } from "./store";
+import type {
+  ClientContext,
+  Notice,
+  OnbItemState,
+  Phase,
+  Recruit,
+  RuleItem,
+  StageId,
+  Task,
+} from "./types";
+import {
+  buildOffboardPlan,
+  buildSetupPlan,
+  canActivate,
+  selfCompleting,
+  templateById,
+  templateFor,
+} from "./onboarding";
+import type { State } from "./store";
+import { can, canIn, gatesApply, strictFor, type Action } from "./permissions";
+import type { LockedField, OnbTemplateItem, Promo } from "./types";
+
+const now = () => getState().data.now;
+const actorId = () => getState().session.actorId;
+/** Rules live in the domain, not only the UI (critic C6/C15): every guarded write checks can(). */
+/** Offboarded people can't act (critic P15). */
+const actorOf = (s: State) => s.data.people.find((p) => p.id === s.session.actorId && !p.inactive);
+const allowed = (s: State, action: Action, officeId?: string) => {
+  const a = actorOf(s);
+  return Boolean(a && (officeId ? canIn(a, action, officeId) : can(a, action)));
+};
+let seq = 0;
+const uid = (p: string) => `${p}-${Date.now().toString(36)}-${(seq++).toString(36)}`;
+
+// ---------- session ----------
+export const setActor = (id: string) => update((s) => void (s.session.actorId = id));
+export const setClient = (c: ClientContext) => update((s) => void (s.session.client = c));
+export const setTraceMode = (on: boolean) => update((s) => void (s.session.trace = on));
+export const setLicense = (key: "brokerOS" | "aiReview", on: boolean) =>
+  update((s) => void (s.data.licenses[key] = on));
+export const setSubmitMode = (mode: "block" | "warn") =>
+  update((s) => void (s.data.settings.submitMode = mode));
+export const setBackOffice = (on: boolean) => update((s) => void (s.data.settings.backOffice = on));
+export const setReviewTiers = (n: 1 | 2) =>
+  update((s) => {
+    s.data.settings.reviewTiers = n;
+    s.data.transactions.forEach((t) => {
+      if (t.lane !== "pending_review") return;
+      if (n === 1) delete t.reviewStep;
+      else t.reviewStep ??= "preliminary";
+    });
+  });
+
+// ---------- transaction file ----------
+export function uploadDoc(txId: string, ruleId: string | null, title: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx) return;
+    const name = `${title
+      .replace(/\(.*?\)/g, "")
+      .replace(/[^A-Za-z0-9]+/g, "_")
+      .replace(/^_|_$/g, "")}.pdf`;
+    // Critic K8: AI review only runs when a reviewer asks for it (it's metered per file).
+    const ai = false;
+    s.data.documents.push({
+      id: uid("doc"),
+      txId,
+      ruleId,
+      name,
+      uploadedBy: s.session.actorId,
+      uploadedAt: now(),
+      pages: 4,
+      review: "on_file",
+      ...(ai
+        ? {
+            ai: {
+              status: "reviewed" as const,
+              findings: [
+                {
+                  id: uid("ai"),
+                  page: 2,
+                  title: "Missing initials",
+                  detail: "Initials are missing at the bottom of page 2.",
+                  box: { x: 10, y: 82, w: 38, h: 6 },
+                },
+              ],
+            },
+          }
+        : {}),
+    });
+    if (ai) s.data.aiReviewsUsed += 1;
+    // Re-uploading a denied item closes the correction task.
+    s.data.tasks.forEach((t) => {
+      if (t.txId === txId && t.ruleId === ruleId && t.source === "review") t.done = true;
+    });
+    tx.history.push({ at: now(), by: s.session.actorId, text: `Uploaded ${name}` });
+  });
+}
+
+export function requestExemption(txId: string, ruleId: string, reason: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx) return;
+    tx.exemptions = tx.exemptions.filter((e) => e.ruleId !== ruleId);
+    tx.exemptions.push({ ruleId, state: "requested", reason, requestedBy: s.session.actorId });
+    tx.history.push({ at: now(), by: s.session.actorId, text: "Exemption requested" });
+  });
+}
+
+export function decideExemption(txId: string, ruleId: string, grant: boolean) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    const ex = tx?.exemptions.find((e) => e.ruleId === ruleId);
+    if (!tx || !ex || !allowed(s, "exemption.decide", tx.officeId)) return;
+    ex.state = grant ? "granted" : "denied";
+    ex.decidedBy = s.session.actorId;
+    tx.history.push({
+      at: now(),
+      by: s.session.actorId,
+      text: `Exemption ${grant ? "granted" : "denied"}`,
+    });
+  });
+}
+
+/** Deal answers. Locked with the file; turning off an answer that carries a training gate is flagged. */
+export function setCondition(txId: string, key: string, on: boolean) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx || tx.locked) return;
+    const cond = tx.conditions as Record<string, boolean>;
+    const was = Boolean(cond[key]);
+    cond[key] = on;
+    if (was === on) return;
+    // Critic K2a: answering "No" must not quietly clear a training gate.
+    const gateKey =
+      key === "manufactured"
+        ? "list_manufactured"
+        : key === "floodZone"
+          ? "flood_disclosure"
+          : null;
+    const recruit = s.data.recruits.find(
+      (r) => r.personId === tx.agentId && r.status !== "withdrawn",
+    );
+    const gateClosed =
+      gateKey &&
+      recruit?.items.some((i) => {
+        const tpl = templateById(i.templateId);
+        return tpl?.gate === gateKey && i.state !== "approved" && i.state !== "waived";
+      });
+    tx.history.push({
+      at: now(),
+      by: s.session.actorId,
+      text: `Answer changed: ${key} → ${on ? "Yes" : "No"}`,
+    });
+    if (on && tx.answerCheck?.key === key) delete tx.answerCheck;
+    if (!on && gateClosed) {
+      tx.answerCheck = { key, at: now(), by: s.session.actorId };
+      const reviewer = reviewerFor(s, tx.officeId);
+      s.data.tasks.push({
+        id: uid("task"),
+        title: `Check answer change on ${tx.address}`,
+        detail: `Changed to "No" while ${recruit?.name ?? "the agent"} has an open training gate for it.`,
+        source: "review",
+        assigneeId: reviewer,
+        fromId: s.session.actorId,
+        txId: tx.id,
+        due: now(),
+        done: false,
+        createdAt: now(),
+      });
+    }
+  });
+}
+
+/** The compliance reviewer for an office (Houston has its own); the brokerage default otherwise. */
+const reviewerFor = (s: State, officeId: string) =>
+  (
+    s.data.people.find((p) => p.role === "reviewer" && p.officeId === officeId) ??
+    s.data.people.find((p) => p.role === "reviewer")
+  )?.id ?? "priya";
+
+export function setFundingType(txId: string, f: "table" | "standard") {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (tx) tx.fundingType = f;
+  });
+}
+
+/** Amendment prompt: closing date moved. Turns on the Amendment rule and updates the calendar. */
+export function changeClosingDate(txId: string, isoDate: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx) return;
+    const old = tx.closingDate;
+    tx.closingDate = isoDate;
+    tx.conditions.closingExtended = true;
+    const ev = s.data.events.find((e) => e.txId === txId);
+    if (ev) ev.start = isoDate;
+    tx.history.push({
+      at: now(),
+      by: s.session.actorId,
+      text: `Closing date changed${old ? ` from ${new Date(old).toLocaleDateString()}` : ""} to ${new Date(isoDate).toLocaleDateString()} (amendment)`,
+    });
+  });
+}
+
+export function advancePhase(txId: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx) return;
+    const i = PHASES.indexOf(tx.phase);
+    const next = PHASES[Math.min(i + 1, PHASES.length - 1)] as Phase;
+    tx.phase = next;
+    if (next === "pre_closing" && tx.lane === "none") tx.lane = "submission_required";
+    if (next === "post_closing") tx.status = "closed";
+    tx.history.push({
+      at: now(),
+      by: s.session.actorId,
+      text: `Moved to ${next.replace("_", "-")}`,
+    });
+  });
+}
+
+export function markFellThrough(txId: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx) return;
+    tx.status = "fell_through";
+    tx.conditions.fellThrough = true;
+    tx.lane = "submission_required";
+    tx.history.push({ at: now(), by: s.session.actorId, text: "Marked as fell through" });
+  });
+}
+
+export function submitForReview(txId: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    const a = actorOf(s);
+    if (!tx || !a) return;
+    if (a.id !== tx.agentId && a.role !== "tc" && a.role !== "broker") return;
+    const strict = strictFor(s.data, s.session.client, tx);
+    if (!canSubmit(tx, computeRequirements(tx, s.data, strict), s.data, strict).ok) return;
+    tx.lane = "pending_review";
+    tx.locked = true;
+    tx.submittedAt = now();
+    if (s.data.settings.reviewTiers === 2) tx.reviewStep = "preliminary";
+    tx.history.push({ at: now(), by: s.session.actorId, text: "Submitted for review" });
+  });
+}
+
+// ---------- review ----------
+export function reviewDoc(docId: string, approve: boolean, note?: string) {
+  update((s) => {
+    const doc = s.data.documents.find((d) => d.id === docId);
+    const owner = s.data.transactions.find((t) => t.id === doc?.txId);
+    if (!doc || !owner || !allowed(s, "doc.review", owner.officeId)) return;
+    if (owner.agentId === s.session.actorId) return;
+    doc.review = approve ? "approved" : "denied";
+    doc.reviewedBy = s.session.actorId;
+    if (note) doc.reviewNote = note;
+    const tx = s.data.transactions.find((t) => t.id === doc.txId);
+    if (!tx) return;
+    tx.history.push({
+      at: now(),
+      by: s.session.actorId,
+      text: `${approve ? "Approved" : "Denied"} ${doc.name}`,
+    });
+    if (!approve) {
+      const rule = allRules(s.data).find((r) => r.id === doc.ruleId);
+      s.data.tasks.push({
+        id: uid("task"),
+        title: `Correct ${rule?.title ?? doc.name}`,
+        ...(note ? { detail: note } : {}),
+        source: "review",
+        assigneeId: tx.agentId,
+        fromId: s.session.actorId,
+        txId: tx.id,
+        ...(doc.ruleId ? { ruleId: doc.ruleId } : {}),
+        due: now(),
+        done: false,
+        createdAt: now(),
+      });
+    }
+  });
+}
+
+export function resolveFinding(docId: string, findingId: string, how: "commented" | "ignored") {
+  update((s) => {
+    const f = s.data.documents
+      .find((d) => d.id === docId)
+      ?.ai?.findings.find((x) => x.id === findingId);
+    if (f) f.resolution = how;
+  });
+}
+
+export function runAIReview(docId: string) {
+  update((s) => {
+    const doc = s.data.documents.find((d) => d.id === docId);
+    if (!doc || !s.data.licenses.aiReview || !allowed(s, "doc.review")) return;
+    doc.ai = {
+      status: "reviewed",
+      findings: [
+        {
+          id: uid("ai"),
+          page: 1,
+          title: "Blank field",
+          detail: "A required field on page 1 is blank.",
+          box: { x: 14, y: 40, w: 44, h: 6 },
+        },
+      ],
+    };
+    s.data.aiReviewsUsed += 1;
+  });
+}
+
+/** Send back to agent: unlock, lane = needs correction. */
+export function returnToAgent(txId: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx || tx.lane !== "pending_review" || !allowed(s, "doc.review", tx.officeId)) return;
+    tx.lane = "needs_correction";
+    delete tx.reviewStep;
+    tx.locked = false;
+    tx.history.push({
+      at: now(),
+      by: s.session.actorId,
+      text: "Returned to agent for corrections (summary emailed)",
+    });
+  });
+}
+
+const STAGE_ORDER: StageId[] = ["approval", "confirmation", "funding", "filing"];
+export function completeStage(txId: string, stage: StageId) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx) return;
+    if (!allowed(s, `stage.${stage}`, tx.officeId)) return;
+    // Critic K3/K6: stages go in order, and Funding completes only through postCDA().
+    if (nextStage(tx.stages) !== stage || stage === "funding") return;
+    if (stage === "approval" && (tx.lane !== "pending_review" || approvalBlockers(tx.id).length))
+      return;
+    if (stage === "approval" && tx.reviewStep === "preliminary") return;
+    if (stage === "approval" && tx.reviewStep === "broker" && !allowed(s, "review.final")) return;
+    const st = tx.stages.find((x) => x.id === stage);
+    if (!st) return;
+    st.done = true;
+    st.by = s.session.actorId;
+    st.at = now();
+    if (stage === "approval") {
+      tx.lane = "approved";
+      tx.locked = true;
+      delete tx.reviewStep;
+      s.data.tasks.forEach((t) => {
+        if (t.txId === tx.id && t.title.startsWith("Broker approval")) t.done = true;
+      });
+    }
+    tx.history.push({
+      at: now(),
+      by: s.session.actorId,
+      text: `${stage[0]!.toUpperCase()}${stage.slice(1)} complete`,
+    });
+  });
+}
+export const nextStage = (stages: { id: StageId; done: boolean }[]) =>
+  STAGE_ORDER.find((id) => !stages.find((x) => x.id === id)?.done);
+
+/** Approval only when every applicable item is approved, exempt, or not yet due. */
+export function approvalBlockers(txId: string) {
+  const s = getState();
+  const tx = s.data.transactions.find((t) => t.id === txId);
+  if (!tx) return [];
+  return computeRequirements(tx, s.data, true).filter(
+    (r) =>
+      r.rule.level === "required" &&
+      ["on_file", "denied", "required_now", "exemption_requested"].includes(r.status),
+  );
+}
+
+/** Two-tier review: preliminary reviewer passes the file to the broker for final approval. */
+export function sendToBroker(txId: string, note?: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx || tx.reviewStep !== "preliminary" || !allowed(s, "doc.review", tx.officeId)) return;
+    if (approvalBlockers(tx.id).length) return;
+    tx.reviewStep = "broker";
+    tx.history.push({
+      at: now(),
+      by: s.session.actorId,
+      text: `Preliminary review complete. Sent for broker approval${note ? `: ${note}` : ""}`,
+    });
+    const broker = s.data.people.find((p) => p.role === "broker");
+    if (broker)
+      s.data.tasks.push({
+        id: uid("task"),
+        title: `Broker approval: ${tx.address}`,
+        detail: "Preliminary review is done. Final approval needed.",
+        source: "review",
+        assigneeId: broker.id,
+        fromId: s.session.actorId,
+        txId: tx.id,
+        due: now(),
+        done: false,
+        createdAt: now(),
+      });
+  });
+}
+
+// ---------- locked fields & change requests ----------
+export const LOCKED_FIELD_LABEL: Record<LockedField, string> = {
+  price: "Sale price",
+  closingDate: "Closing date",
+  commissionPct: "Commission %",
+};
+
+/** Once submitted, price, closing date and commission are locked; the agent asks, compliance decides. */
+/** Returns an error message, or null when the value is acceptable. */
+export function changeError(field: LockedField, to: string, nowIso: string): string | null {
+  if (field === "price") return Number(to) > 0 ? null : "Price must be more than zero.";
+  if (field === "commissionPct")
+    return Number(to) > 0 && Number(to) <= 10 ? null : "Commission must be between 0 and 10%.";
+  return to && new Date(to) >= new Date(new Date(nowIso).toDateString())
+    ? null
+    : "Closing date can't be in the past.";
+}
+
+export function requestChange(txId: string, field: LockedField, to: string, reason: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    const a = actorOf(s);
+    if (!tx || !a || !reason.trim() || changeError(field, to, now())) return;
+    if (a.id !== tx.agentId && a.role !== "tc") return;
+    const from =
+      field === "price"
+        ? String(tx.price)
+        : field === "commissionPct"
+          ? String(tx.commissionPct)
+          : (tx.closingDate ?? "");
+    const crId = uid("cr");
+    tx.changeRequests.push({
+      id: crId,
+      field,
+      from,
+      to,
+      reason,
+      by: s.session.actorId,
+      at: now(),
+      state: "requested",
+    });
+    tx.history.push({
+      at: now(),
+      by: s.session.actorId,
+      text: `Requested a change to ${LOCKED_FIELD_LABEL[field].toLowerCase()}`,
+    });
+    s.data.tasks.push({
+      id: uid("task"),
+      title: `Change request: ${LOCKED_FIELD_LABEL[field]} on ${tx.address}`,
+      detail: reason,
+      source: "review",
+      assigneeId: reviewerFor(s, tx.officeId),
+      fromId: s.session.actorId,
+      txId: tx.id,
+      ruleId: crId,
+      due: now(),
+      done: false,
+      createdAt: now(),
+    });
+  });
+}
+
+export function decideChange(txId: string, crId: string, approve: boolean) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    const cr = tx?.changeRequests.find((c) => c.id === crId);
+    if (!tx || !cr || cr.state !== "requested" || !allowed(s, "change.decide", tx.officeId)) return;
+    cr.state = approve ? "approved" : "denied";
+    cr.decidedBy = s.session.actorId;
+    if (approve) {
+      if (cr.field === "price") tx.price = Number(cr.to);
+      else if (cr.field === "commissionPct") tx.commissionPct = Number(cr.to);
+      else {
+        tx.closingDate = cr.to;
+        const ev = s.data.events.find((e) => e.txId === txId);
+        if (ev) ev.start = cr.to;
+      }
+    }
+    tx.history.push({
+      at: now(),
+      by: s.session.actorId,
+      text: `${approve ? "Approved" : "Denied"} change to ${LOCKED_FIELD_LABEL[cr.field].toLowerCase()}`,
+    });
+    s.data.tasks.forEach((t) => {
+      if (t.txId === txId && t.ruleId === crId && !t.done) t.done = true;
+    });
+    // Critic K10: money changes after approval have to reach the CDA.
+    if (approve && cr.field !== "closingDate" && tx.lane === "approved") {
+      const funded = tx.stages.find((x) => x.id === "funding")?.done;
+      tx.history.push({
+        at: now(),
+        by: s.session.actorId,
+        text: funded
+          ? "Funding was already finalized: Back Office must unfinalize and reissue the CDA (manual)"
+          : "CDA will be recalculated by Back Office before funding",
+      });
+    }
+  });
+}
+
+// ---------- funding ----------
+/** Agent or staff request funding; only approved files qualify (Horizon @36:35). */
+export function requestFunding(txId: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    const a = actorOf(s);
+    if (!tx || !a || tx.funding || !allowed(s, "funding.request")) return;
+    if (a.role === "agent" ? a.id !== tx.agentId : !canIn(a, "funding.request", tx.officeId))
+      return;
+    if (!tx.stages.find((x) => x.id === "approval")?.done) return;
+    tx.funding = {
+      requestedAt: now(),
+      by: s.session.actorId,
+      recipe: tx.fundingType ?? "standard",
+    };
+    tx.history.push({ at: now(), by: s.session.actorId, text: "Funding requested" });
+  });
+}
+
+/** Post the CDA to the brokerage's books and complete the Funding stage. */
+export function postCDA(txId: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx?.funding || !allowed(s, "stage.funding", tx.officeId)) return;
+    if (nextStage(tx.stages) !== "funding") return;
+    tx.funding.postedTo = s.data.settings.backOffice ? "backoffice" : "quickbooks";
+    tx.funding.postedAt = now();
+    const st = tx.stages.find((x) => x.id === "funding");
+    if (st) Object.assign(st, { done: true, by: s.session.actorId, at: now() });
+    tx.history.push({
+      at: now(),
+      by: s.session.actorId,
+      text: s.data.settings.backOffice
+        ? "Sent to Back Office to finalize; CDA issued (simulated); funding complete"
+        : "Posted to QuickBooks (not built: simulated); funding complete",
+    });
+  });
+}
+
+// ---------- rules admin ----------
+export function addBrokerageRule(rule: Omit<RuleItem, "id" | "source">) {
+  update((s) => {
+    if (allowed(s, "rules.manage"))
+      s.data.brokerageRules.push({ ...rule, id: uid("br"), source: "brokerage" });
+  });
+}
+export function removeBrokerageRule(id: string) {
+  update((s) => {
+    if (allowed(s, "rules.manage"))
+      s.data.brokerageRules = s.data.brokerageRules.filter((r) => r.id !== id);
+  });
+}
+
+// ---------- tasks & notices ----------
+export function toggleTask(id: string) {
+  update((s) => {
+    const t = s.data.tasks.find((x) => x.id === id);
+    if (t) t.done = !t.done;
+  });
+}
+export function createTask(t: Omit<Task, "id" | "createdAt" | "done" | "fromId">) {
+  update(
+    (s) =>
+      void s.data.tasks.push({
+        ...t,
+        id: uid("task"),
+        createdAt: now(),
+        done: false,
+        fromId: actorId(),
+      }),
+  );
+}
+export function sendNotice(n: Omit<Notice, "id" | "sentAt" | "acks" | "fromId">) {
+  update(
+    (s) =>
+      void s.data.notices.unshift({
+        ...n,
+        id: uid("n"),
+        sentAt: now(),
+        acks: {},
+        fromId: s.session.actorId,
+      }),
+  );
+}
+export function ackNotice(id: string) {
+  update((s) => {
+    const n = s.data.notices.find((x) => x.id === id);
+    if (n) n.acks[s.session.actorId] = now();
+  });
+}
+
+// ---------- Broker OS: agent onboarding ----------
+const recruitOf = (s: State, id: string) => s.data.recruits.find((r) => r.id === id);
+const log = (r: Recruit, by: string, text: string) => r.history.push({ at: now(), by, text });
+
+export function inviteRecruit(input: {
+  name: string;
+  email: string;
+  officeId: string;
+  plan: string;
+  startDate: string;
+}): string {
+  const id = uid("r");
+  if (!allowed(getState(), "onboarding.provision", input.officeId)) return "";
+  if (getState().data.recruits.some((r) => r.email.toLowerCase() === input.email.toLowerCase()))
+    return "";
+  update((s) => {
+    const office = s.data.offices.find((o) => o.id === input.officeId);
+    const setup = buildSetupPlan(office?.name ?? input.officeId, s.data.settings.backOffice);
+    // Critic K7: the invitation and the signing packet go out first, at invite time.
+    setup
+      .filter((x) => x.atInvite)
+      .forEach((x) => {
+        x.state = "done";
+        x.at = now();
+      });
+    s.data.recruits.unshift({
+      id,
+      name: input.name,
+      email: input.email,
+      phone: "—",
+      officeId: input.officeId,
+      license: "Pending",
+      previousBrokerage: "Not provided yet",
+      plan: input.plan,
+      sponsorId: s.session.actorId,
+      invitedAt: now(),
+      startDate: input.startDate,
+      status: "open",
+      items: templateFor(input.officeId).map((tpl) => ({
+        templateId: tpl.id,
+        state: "not_started",
+      })),
+      setup,
+      history: [
+        {
+          at: now(),
+          by: s.session.actorId,
+          text: `Invited to Summit Realty Group (${office?.name ?? ""})`,
+        },
+      ],
+    });
+  });
+  return id;
+}
+
+/** The new agent completes their part of a requirement (upload, sign, acknowledge, course). */
+export function completeOnbItem(recruitId: string, templateId: string) {
+  update((s) => {
+    const r = recruitOf(s, recruitId);
+    const item = r?.items.find((i) => i.templateId === templateId);
+    const tpl = templateById(templateId);
+    if (!r || !item || !tpl) return;
+    // Critic P3: the new agent completes their own items; staff may do it for them (no login yet)
+    // only with review rights in that office, and tax/pay items only as a manager.
+    const a = actorOf(s);
+    if (!a) return;
+    const self = a.id === r.personId;
+    if (!self && !allowed(s, "onboarding.review", r.officeId)) return;
+    if (!self && tpl.sensitive && !allowed(s, "onboarding.sensitive", r.officeId)) return;
+    if (tpl.owner === "staff") return;
+    const auto = self && selfCompleting(tpl.kind);
+    item.state = auto ? "approved" : "submitted";
+    item.at = now();
+    item.by = s.session.actorId;
+    delete item.note;
+    if (tpl.kind === "document") item.fileName = `${tpl.title.replace(/[^A-Za-z0-9]+/g, "_")}.pdf`;
+    const verb =
+      tpl.kind === "policy"
+        ? "Acknowledged"
+        : tpl.kind === "training"
+          ? "Completed"
+          : tpl.kind === "signature"
+            ? "Signed"
+            : "Submitted";
+    log(r, s.session.actorId, `${verb}: ${tpl.title}`);
+    // Close any correction task for this item, then route new work to the sponsor.
+    s.data.tasks.forEach((t) => {
+      if (t.recruitId === recruitId && t.ruleId === templateId && !t.done) t.done = true;
+    });
+    if (!auto)
+      s.data.tasks.push({
+        id: uid("task"),
+        title: `Review ${tpl.title} for ${r.name}`,
+        detail: "New agent onboarding",
+        source: "onboarding",
+        assigneeId: r.sponsorId,
+        fromId: s.session.actorId,
+        recruitId,
+        ruleId: templateId,
+        due: now(),
+        done: false,
+        createdAt: now(),
+      });
+  });
+}
+
+/** Staff review or complete a requirement. */
+export function reviewOnbItem(
+  recruitId: string,
+  templateId: string,
+  state: Extract<OnbItemState, "approved" | "needs_correction" | "waived">,
+  note?: string,
+) {
+  update((s) => {
+    const r = recruitOf(s, recruitId);
+    const item = r?.items.find((i) => i.templateId === templateId);
+    const tpl = templateById(templateId);
+    if (!r || !item || !tpl) return;
+    if (!allowed(s, "onboarding.review", r.officeId)) return;
+    if (tpl.sensitive && !allowed(s, "onboarding.sensitive", r.officeId)) return;
+    item.state = state;
+    item.at = now();
+    item.by = s.session.actorId;
+    if (note?.trim()) item.note = note.trim();
+    else delete item.note;
+    const verb =
+      state === "approved"
+        ? tpl.owner === "staff"
+          ? "Verified"
+          : "Approved"
+        : state === "waived"
+          ? "Waived"
+          : "Correction requested";
+    log(r, s.session.actorId, `${verb}: ${tpl.title}${note?.trim() ? ` (${note.trim()})` : ""}`);
+    s.data.tasks.forEach((t) => {
+      if (t.recruitId === recruitId && t.ruleId === templateId && !t.done) t.done = true;
+    });
+    // Critic C8: never drop a correction. No login yet → it goes by email, and the log says so.
+    if (state === "needs_correction" && !r.personId)
+      log(r, s.session.actorId, `Correction emailed to ${r.email}`);
+    if (state === "needs_correction" && r.personId)
+      s.data.tasks.push({
+        id: uid("task"),
+        title: `Fix ${tpl.title}`,
+        ...(note?.trim() ? { detail: note.trim() } : {}),
+        source: "onboarding",
+        assigneeId: r.personId,
+        fromId: s.session.actorId,
+        recruitId,
+        ruleId: templateId,
+        due: now(),
+        done: false,
+        createdAt: now(),
+      });
+  });
+}
+
+/** Aspen proposes the setup plan; nothing runs until a person confirms. */
+export function prepareSetup(recruitId: string) {
+  update((s) => {
+    const r = recruitOf(s, recruitId);
+    if (!r || !allowed(s, "onboarding.provision", r.officeId)) return;
+    r.setupPreparedAt = now();
+    log(
+      r,
+      "aspen",
+      `Aspen prepared the setup plan (${r.setup.filter((x) => x.state === "pending").length} steps)`,
+    );
+  });
+}
+
+export function runSetup(recruitId: string) {
+  update((s) => {
+    const r = recruitOf(s, recruitId);
+    if (!r || !allowed(s, "onboarding.provision", r.officeId)) return;
+    r.setup.forEach((step) => {
+      if (step.state !== "pending") return;
+      step.state =
+        step.cls === "unknown" || step.needsPerson
+          ? "manual"
+          : step.cls === "build"
+            ? "not_built"
+            : "done";
+      step.at = now();
+    });
+    const manual = r.setup.filter((x) => x.state === "manual").length;
+    log(
+      r,
+      s.session.actorId,
+      `Confirmed and ran setup (simulated). ${manual} step${manual === 1 ? "" : "s"} need a person.`,
+    );
+  });
+}
+
+/** Staff confirm they did an Unknown step by hand (critic C2: never auto-mark it). */
+export function confirmManualStep(recruitId: string, stepId: string) {
+  update((s) => {
+    const r = recruitOf(s, recruitId);
+    const step = r?.setup.find((x) => x.id === stepId);
+    if (!r || !step || step.state !== "manual" || !allowed(s, "onboarding.provision", r.officeId))
+      return;
+    step.state = "manual_done";
+    step.by = s.session.actorId;
+    step.at = now();
+    log(r, s.session.actorId, `Done by hand: ${step.label}`);
+  });
+}
+
+// ---------- sign-link applicants ----------
+/** Staff accept an applicant from the public sign-link; only then does an invitation go out. */
+export function acceptApplicant(applicantId: string, plan: string): string | undefined {
+  const ap = getState().data.applicants.find((a) => a.id === applicantId);
+  if (!ap || ap.status !== "new" || !allowed(getState(), "onboarding.provision", ap.officeId))
+    return undefined;
+  const start = new Date(now());
+  start.setDate(start.getDate() + 14);
+  const id = inviteRecruit({
+    name: ap.name,
+    email: ap.email,
+    officeId: ap.officeId,
+    plan,
+    startDate: start.toISOString(),
+  });
+  update((s) => {
+    const a = s.data.applicants.find((x) => x.id === applicantId);
+    if (a) Object.assign(a, { status: "accepted", recruitId: id });
+    const r = recruitOf(s, id);
+    if (r) {
+      r.history.unshift({
+        at: a?.signedAt ?? now(),
+        by: id,
+        text: `Signed ${a?.form ?? "application"}`,
+      });
+      const profile = r.items.find((i) => i.templateId === "tx-profile");
+      if (profile) Object.assign(profile, { state: "submitted", at: now(), by: id });
+      s.data.tasks.push({
+        id: uid("task"),
+        title: `Review application profile for ${r.name}`,
+        detail: "From the website sign-link. Confirm the commission plan before activation.",
+        source: "onboarding",
+        assigneeId: r.sponsorId,
+        fromId: s.session.actorId,
+        recruitId: r.id,
+        ruleId: "tx-profile",
+        due: now(),
+        done: false,
+        createdAt: now(),
+      });
+    }
+  });
+  return id;
+}
+
+export function declineApplicant(applicantId: string) {
+  update((s) => {
+    const a = s.data.applicants.find((x) => x.id === applicantId);
+    if (a && allowed(s, "onboarding.provision", a.officeId)) a.status = "declined";
+  });
+}
+
+export function activateRecruit(recruitId: string) {
+  update((s) => {
+    const r = recruitOf(s, recruitId);
+    if (!r || !allowed(s, "onboarding.activate", r.officeId) || !canActivate(r)) return;
+    r.status = "active";
+    r.activatedAt = now();
+    // Critic K2d: activation creates the agent record so training gates follow the person.
+    if (!r.personId) {
+      const pid = `p-${r.id}`;
+      s.data.people.push({
+        id: pid,
+        name: r.name,
+        initials: r.name
+          .split(" ")
+          .map((x) => x[0])
+          .join("")
+          .slice(0, 2),
+        role: "agent",
+        title: "Agent",
+        officeId: r.officeId,
+        email: r.email,
+        plan: r.plan,
+      });
+      r.personId = pid;
+    }
+    const p = s.data.people.find((x) => x.id === r.personId);
+    if (p) p.title = "Agent";
+    log(r, s.session.actorId, "Activated as an agent");
+  });
+}
+
+export function withdrawRecruit(recruitId: string, reason: string) {
+  update((s) => {
+    const r = recruitOf(s, recruitId);
+    if (!r || !allowed(s, "onboarding.provision", r.officeId)) return;
+    r.status = "withdrawn";
+    r.withdrawnReason = reason;
+    // Critic C7: withdrawing after setup revokes what setup granted.
+    const revoked = r.setup.filter((x) => x.state === "done" || x.state === "manual_done");
+    revoked.forEach((x) => {
+      x.state = "revoked";
+      x.at = now();
+    });
+    log(
+      r,
+      s.session.actorId,
+      `Withdrawn: ${reason}${revoked.length ? `. Revoked ${revoked.length} setup step(s) (simulated)` : ""}`,
+    );
+  });
+}
+
+/** Compliance confirms or reverses a gated answer change (critic P1). */
+export function resolveAnswerCheck(txId: string, accept: boolean) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx?.answerCheck || !allowed(s, "change.decide", tx.officeId)) return;
+    const key = tx.answerCheck.key;
+    if (!accept) (tx.conditions as Record<string, boolean>)[key] = true;
+    delete tx.answerCheck;
+    tx.history.push({
+      at: now(),
+      by: s.session.actorId,
+      text: accept ? `Compliance confirmed: ${key} → No` : `Compliance reversed: ${key} → Yes`,
+    });
+    s.data.tasks.forEach((t) => {
+      if (t.txId === txId && t.title.startsWith("Check answer change")) t.done = true;
+    });
+  });
+}
+
+// ---------- listing (seller side) ----------
+/** Publish the listing from Transact. Training gates apply here too (critic K2c). */
+export function publishListing(txId: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    const a = actorOf(s);
+    if (!tx || !a || tx.side !== "seller" || tx.listingPublishedAt) return;
+    if (a.id !== tx.agentId && !canIn(a, "tx.viewAll", tx.officeId)) return;
+    if (a.id !== tx.agentId && a.role === "agent") return;
+    if (gatesApply(s.data, tx) && (gateBlocks(tx, s.data, "listing").length || tx.answerCheck))
+      return;
+    tx.listingPublishedAt = now();
+    tx.history.push({ at: now(), by: a.id, text: "Listing published (sent to MLS: simulated)" });
+  });
+}
+
+// ---------- onboarding template (brokerage edits) ----------
+export function addTemplateItem(
+  item: Omit<OnbTemplateItem, "id" | "jurisdiction"> & {
+    jurisdiction?: OnbTemplateItem["jurisdiction"];
+  },
+) {
+  update((s) => {
+    if (!allowed(s, "onboarding.provision", item.officeId)) return;
+    // Brokerage-wide items are the broker's call; office managers add items for their office.
+    if (item.source === "state" || (!item.officeId && actorOf(s)?.role !== "broker")) return;
+    s.data.onbTemplate.custom.push({
+      ...item,
+      jurisdiction: item.jurisdiction ?? "TX",
+      id: uid("tpl"),
+    });
+  });
+}
+
+/** Retire a brokerage or office item. State defaults are locked. Invited recruits keep theirs. */
+export function retireTemplateItem(id: string, retire = true) {
+  update((s) => {
+    const tpl = templateById(id);
+    if (!tpl || tpl.source === "state" || !allowed(s, "onboarding.provision", tpl.officeId)) return;
+    if (!tpl.officeId && actorOf(s)?.role !== "broker") return;
+    const r = s.data.onbTemplate.retired.filter((x) => x !== id);
+    s.data.onbTemplate.retired = retire ? [...r, id] : r;
+  });
+}
+
+// ---------- offboarding ----------
+export function startOffboarding(input: {
+  personId: string;
+  reason: string;
+  lastDay: string;
+  reassignTo?: string;
+}): string {
+  const st = getState();
+  const p = st.data.people.find((x) => x.id === input.personId);
+  if (!p || p.role !== "agent" || p.inactive) return "";
+  if (!allowed(st, "offboard", p.officeId)) return "";
+  if (st.data.offboardings.some((o) => o.personId === p.id && o.status === "open")) return "";
+  if (input.reassignTo && !validReceiver(st, p.id, p.officeId, input.reassignTo)) return "";
+  const id = uid("off");
+  update((s) => {
+    s.data.offboardings.unshift({
+      id,
+      personId: p.id,
+      officeId: p.officeId,
+      reason: input.reason,
+      lastDay: input.lastDay,
+      ...(input.reassignTo ? { reassignTo: input.reassignTo } : {}),
+      startedBy: s.session.actorId,
+      startedAt: now(),
+      status: "open",
+      steps: buildOffboardPlan(s.data.settings.backOffice),
+      history: [{ at: now(), by: s.session.actorId, text: `Started offboarding: ${input.reason}` }],
+    });
+  });
+  return id;
+}
+
+/** The receiving agent: active, same office, not the one leaving, not leaving themselves (P4). */
+function validReceiver(s: State, leaving: string, officeId: string, to: string) {
+  const r = s.data.people.find((p) => p.id === to);
+  return Boolean(
+    r &&
+    r.role === "agent" &&
+    !r.inactive &&
+    r.id !== leaving &&
+    r.officeId === officeId &&
+    !s.data.offboardings.some((o) => o.personId === r.id && o.status === "open"),
+  );
+}
+
+/** Deals still being worked move; deals already submitted stay put until Back Office settles pay. */
+export const movableDeal = (lane: string) =>
+  lane === "none" || lane === "submission_required" || lane === "needs_correction";
+
+/** Run the plan: deals move, integrations run (simulated), manual steps wait for a person. */
+export function runOffboarding(id: string) {
+  update((s) => {
+    const o = s.data.offboardings.find((x) => x.id === id);
+    if (!o || o.status !== "open" || !allowed(s, "offboard", o.officeId)) return;
+    const open = s.data.transactions.filter(
+      (t) => t.agentId === o.personId && t.status === "active",
+    );
+    const moved = open.filter((t) => movableDeal(t.lane));
+    const held = open.filter((t) => !movableDeal(t.lane));
+    if (moved.length && (!o.reassignTo || !validReceiver(s, o.personId, o.officeId, o.reassignTo)))
+      return;
+    // Critic P6: submitted or approved deals keep their agent; the broker decides the split.
+    if (held.length && !o.steps.some((x) => x.id === "split"))
+      o.steps.splice(1, 0, {
+        id: "split",
+        label: `Decide commission on ${held.length} deal(s) already in review or approved`,
+        system: "Back Office",
+        cls: "unknown",
+        evidence:
+          "Pay follows the agent of record in Back Office; a split or referral is a broker call. Staff settle it there and tick here.",
+        state: "pending",
+        needsPerson: true,
+      });
+    moved.forEach((t) => {
+      t.agentId = o.reassignTo!;
+      t.history.push({ at: now(), by: s.session.actorId, text: "Reassigned (agent offboarded)" });
+    });
+    o.steps.forEach((step) => {
+      if (step.state !== "pending") return;
+      step.state = step.needsPerson
+        ? "manual"
+        : step.cls === "build" && step.id !== "reassign"
+          ? "not_built"
+          : "done";
+      step.at = now();
+    });
+    o.history.push({
+      at: now(),
+      by: s.session.actorId,
+      text: `Ran offboarding (simulated). ${moved.length} deal(s) reassigned; ${held.length} in review or approved left for the broker.`,
+    });
+  });
+}
+
+export function confirmOffboardStep(id: string, stepId: string) {
+  update((s) => {
+    const o = s.data.offboardings.find((x) => x.id === id);
+    const step = o?.steps.find((x) => x.id === stepId);
+    if (!o || !step || step.state !== "manual" || !allowed(s, "offboard", o.officeId)) return;
+    step.state = "manual_done";
+    step.by = s.session.actorId;
+    step.at = now();
+    o.history.push({ at: now(), by: s.session.actorId, text: `Done by hand: ${step.label}` });
+  });
+}
+
+/** Close it out once every step is settled: login off, record kept for history. */
+export function completeOffboarding(id: string) {
+  update((s) => {
+    const o = s.data.offboardings.find((x) => x.id === id);
+    if (!o || o.status !== "open" || !allowed(s, "offboard", o.officeId)) return;
+    if (!o.steps.every((x) => ["done", "manual_done", "not_built"].includes(x.state))) return;
+    o.status = "done";
+    const p = s.data.people.find((x) => x.id === o.personId);
+    if (p) Object.assign(p, { inactive: true, title: "Former agent" });
+    s.data.recruits.forEach((r) => {
+      if (r.personId === o.personId && r.status === "active") r.withdrawnReason = "Departed";
+    });
+    o.history.push({ at: now(), by: s.session.actorId, text: "Offboarding complete" });
+  });
+}
+
+// ---------- Home banner slot ----------
+export function createPromo(p: Omit<Promo, "id" | "createdBy" | "impressions" | "clicks">) {
+  update((s) => {
+    const a = actorOf(s);
+    if (!a || !allowed(s, "promos.manage") || p.source === "lonewolf") return;
+    // Critic P14: validate before publishing.
+    if (!p.title.trim() || new Date(p.end) <= new Date(p.start)) return;
+    if (p.source === "vendor" && !p.sponsor?.trim()) return;
+    if (Array.isArray(p.audience.officeIds) && p.audience.officeIds.length === 0) return;
+    if (Array.isArray(p.audience.roles) && p.audience.roles.length === 0) return;
+    // Office managers target their own office only.
+    if (
+      a.role === "office_manager" &&
+      (p.audience.officeIds === "all" || p.audience.officeIds.some((o) => o !== a.officeId))
+    )
+      return;
+    s.data.promos.unshift({ ...p, id: uid("pr"), createdBy: a.id, impressions: 0, clicks: 0 });
+  });
+}
+export function setPromoPaused(id: string, paused: boolean) {
+  update((s) => {
+    const p = s.data.promos.find((x) => x.id === id);
+    const a = actorOf(s);
+    if (!p || !a || p.source === "lonewolf" || !allowed(s, "promos.manage")) return;
+    // Critic P7: office managers only touch campaigns aimed solely at their office.
+    if (
+      a.role === "office_manager" &&
+      (p.audience.officeIds === "all" || p.audience.officeIds.some((o) => o !== a.officeId))
+    )
+      return;
+    p.paused = paused;
+  });
+}
+export const setVendorPromos = (on: boolean) =>
+  update((s) => {
+    if (allowed(s, "settings.manage")) s.data.settings.vendorPromos = on;
+  });
+export const setLonewolfPromos = (on: boolean) =>
+  update((s) => {
+    if (allowed(s, "settings.manage")) s.data.settings.lonewolfPromos = on;
+  });
+/**
+ * One impression per agent per campaign per day (critic P8). Staff views don't count. In
+ * production this is counted on the server; here it is the viewer's browser.
+ */
+export function recordPromoImpression(id: string) {
+  update((s) => {
+    const p = s.data.promos.find((x) => x.id === id);
+    const a = actorOf(s);
+    if (!p || !a || a.role !== "agent") return;
+    const day = now().slice(0, 10);
+    if (s.session.seenPromos?.[id] === day) return;
+    s.session.seenPromos = { ...(s.session.seenPromos ?? {}), [id]: day };
+    p.impressions += 1;
+  });
+}
+export function clickPromo(id: string) {
+  update((s) => {
+    const p = s.data.promos.find((x) => x.id === id);
+    const a = actorOf(s);
+    if (p && a?.role === "agent") p.clicks += 1;
+  });
+}
+export function hidePromo(id: string) {
+  update((s) => {
+    s.session.hiddenPromos = { ...(s.session.hiddenPromos ?? {}), [id]: now() };
+  });
+}

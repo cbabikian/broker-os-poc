@@ -26,7 +26,8 @@ export function LearningView() {
       <p className="max-w-3xl text-sm text-muted-foreground">
         Each phase adds evidence, the prototype changes to match it, an independent AI critic checks
         the result, and every correction changes how the next phase reads evidence. Phase 1 is still
-        running at /v1; phase 3 is this app. Phase 2 is recorded here and in the trace.
+        running at /v1, phase 2 at /v2 (both frozen with their own demo data); phase 3 is this app.
+        Use the Phase switch in the top bar to compare any screen.
       </p>
       <div className="grid gap-4 lg:grid-cols-3">
         {PHASES_SUMMARY.map((p) => {
@@ -117,6 +118,14 @@ export function LearningView() {
                       className="font-medium text-muted-foreground hover:underline"
                     >
                       Run phase 1
+                    </Link>
+                  )}
+                  {s.v2Route && (
+                    <Link
+                      to={s.v2Route as "/v2"}
+                      className="font-medium text-muted-foreground hover:underline"
+                    >
+                      Run phase 2
                     </Link>
                   )}
                   <Link to={s.route as "/"} className="font-medium text-primary hover:underline">

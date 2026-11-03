@@ -49,6 +49,7 @@ export const PHASES_SUMMARY: PhaseSummary[] = [
     phase: 2,
     date: "Oct 31",
     name: "Second pass + phase 2",
+    route: "/v2",
     evidenceIn: [
       "50 Gong calls (Dec 2025 – Oct 2026)",
       "Two years of Salesforce win/loss, then won deals added to scoring",
@@ -99,6 +100,7 @@ export interface EvolutionScenario {
   /** Where to run it now (phase 3), and in the frozen first pass. */
   route: string;
   v1Route?: string;
+  v2Route?: string;
   features: string[];
 }
 
@@ -112,6 +114,7 @@ export const EVOLUTION: EvolutionScenario[] = [
     p3: "It shows up in New documents the morning it's uploaded. Priya rejects it with a reason (Missing initials) and a note; the agent replies on the thread; Tomás picks it up and sees everything. The clean documents go in one bulk approval.",
     route: "/reviews",
     v1Route: "/v1/reviews",
+    v2Route: "/v2/reviews",
     features: ["pre-review", "review-thread", "bulk-approve"],
   },
   {
@@ -123,6 +126,7 @@ export const EVOLUTION: EvolutionScenario[] = [
     p3: "Any amendment raises 'Did this change the closing date?' and flags the file in the queue. On a locked file the new date becomes a change request for compliance; table-funded files say the CDA has to reach title first.",
     route: "/reviews",
     v1Route: "/v1/reviews",
+    v2Route: "/v2/reviews",
     features: ["closing-check", "field-locks"],
   },
   {
@@ -133,6 +137,7 @@ export const EVOLUTION: EvolutionScenario[] = [
     p2: "Clearer labels (critic K6b), still no CDA for title.",
     p3: "The agent's funding request lists a home-warranty contribution. Marcus generates the CDA and a contribution letter; the agent's copy is watermarked. Only the QuickBooks journal is still not built.",
     route: "/funding",
+    v2Route: "/v2/funding",
     v1Route: "/v1/funding",
     features: ["cda-generation", "funding-cda", "qbo-sync"],
   },
@@ -144,6 +149,7 @@ export const EVOLUTION: EvolutionScenario[] = [
     p2: "Offboarding moves every working deal to one receiver; submitted deals stay for the broker.",
     p3: "Grace records where she's going, releases a stale listing to her, keeps an under-contract deal here, and the Associates report shows who joined and left.",
     route: "/onboarding",
+    v2Route: "/v2/onboarding",
     features: ["offboarding", "offboard-deals", "associate-reports"],
   },
   {
@@ -165,6 +171,7 @@ export const EVOLUTION: EvolutionScenario[] = [
     p3: "Community is an optional module: off for the small shop, on for the large one, with structured channels and a three-post snippet on Home (D10).",
     route: "/",
     v1Route: "/v1",
+    v2Route: "/v2",
     features: ["community", "home-banner"],
   },
 ];
