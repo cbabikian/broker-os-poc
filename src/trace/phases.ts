@@ -85,7 +85,7 @@ export const PHASES_SUMMARY: PhaseSummary[] = [
       "Comments and ratings answer different questions: the 21% who comment are the most engaged users and average 2.38; all 65,900 ratings average 3.85 and are rising. Use comments for what to fix, all ratings for the trend.",
       "The intranet decline isn't churn or KW: same-site cohort fell 72%, and KW was never in the exports.",
       "Words that describe the process (onboarding, training) are noise in onboarding cancellations.",
-      "One expert session is one source: four features labelled grounded on Melissa's session plus usage counts were downgraded to partial.",
+      "Evidence decides, Melissa's sessions guide: her walkthrough told us where to look and how Workspace works, but a feature is only grounded once customer evidence (calls, support, usage, win/loss) backs it. Four features were labelled grounded too early and moved back to partial until it does.",
       "Every rule shown on screen needs code and a test: two on-screen claims had neither (critic N4, N5).",
     ],
   },
