@@ -1,0 +1,157 @@
+import { Link } from "@tanstack/react-router";
+import { FlaskConical, RotateCcw } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
+import {
+  setActor,
+  setBackOffice,
+  setCommunity,
+  setClient,
+  setLicense,
+  setReviewTiers,
+  setSubmitMode,
+} from "@/v3/domain/actions";
+import { ROLE_LABEL } from "@/v3/domain/permissions";
+import { resetDemo, useData, useSession } from "@/v3/domain/store";
+import { cn } from "@/lib/utils";
+
+/** Demo-only controls: persona, ownership, licenses, brokerage settings, scenarios, reset. */
+const PERSONAS = ["jordan", "ava", "farah", "priya", "marcus", "grace", "melissa"];
+
+export function DemoPanel() {
+  const data = useData();
+  const session = useSession();
+  const scenarios = data.transactions.filter((t) => t.scenario);
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="flex items-center gap-1.5 rounded-full border border-dashed border-brand/50 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand hover:border-brand"
+        >
+          <FlaskConical className="size-3.5" /> Demo
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-[360px] p-0">
+        <div className="max-h-[80vh] overflow-y-auto p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Viewing as
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-1.5">
+            {PERSONAS.map((id) => {
+              const p = data.people.find((x) => x.id === id)!;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActor(id)}
+                  className={cn(
+                    "rounded-xl border px-3 py-2 text-left text-sm transition-colors",
+                    session.actorId === id
+                      ? "border-primary bg-accent"
+                      : "border-border hover:bg-secondary",
+                  )}
+                >
+                  <span className="block font-medium">{p.name}</span>
+                  <span className="block text-xs text-muted-foreground">{p.title}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="mt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Licenses & settings
+          </p>
+          <div className="mt-2 space-y-2.5 text-sm">
+            <Row label="Broker OS licensed" hint="Strict rules module + operating layer">
+              <Switch
+                checked={data.licenses.brokerOS}
+                onCheckedChange={(v) => setLicense("brokerOS", v)}
+              />
+            </Row>
+            <Row label="Brokerage ownership" hint="Off = Personal (agent-owned) context">
+              <Switch
+                checked={session.client === "brokerage"}
+                onCheckedChange={(v) => setClient(v ? "brokerage" : "personal")}
+              />
+            </Row>
+            <Row
+              label="AI document review"
+              hint={`Metered add-on · ${data.aiReviewsUsed} files this month`}
+            >
+              <Switch
+                checked={data.licenses.aiReview}
+                onCheckedChange={(v) => setLicense("aiReview", v)}
+              />
+            </Row>
+            <Row label="Block submission" hint="Off = warn but allow">
+              <Switch
+                checked={data.settings.submitMode === "block"}
+                onCheckedChange={(v) => setSubmitMode(v ? "block" : "warn")}
+              />
+            </Row>
+            <Row label="Two-tier review" hint="Preliminary review, then broker approval">
+              <Switch
+                checked={data.settings.reviewTiers === 2}
+                onCheckedChange={(v) => setReviewTiers(v ? 2 : 1)}
+              />
+            </Row>
+            <Row label="Uses Lone Wolf Back Office" hint="Off = QuickBooks sync">
+              <Switch checked={data.settings.backOffice} onCheckedChange={setBackOffice} />
+            </Row>
+            <Row label="Community module" hint="Optional channels + Home snippet (D10)">
+              <Switch checked={data.settings.community} onCheckedChange={setCommunity} />
+            </Row>
+          </div>
+
+          <p className="mt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Scenarios
+          </p>
+          <ul className="mt-2 space-y-1">
+            {scenarios.map((t) => (
+              <li key={t.id}>
+                <Link
+                  to="/v3/transactions/$txId"
+                  params={{ txId: t.id }}
+                  search={{}}
+                  className="block rounded-lg px-2 py-1.5 text-sm hover:bg-secondary"
+                >
+                  <span className="font-medium">{t.scenario}</span>
+                  <span className="block text-xs text-muted-foreground">{t.address}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <button
+            type="button"
+            onClick={() => resetDemo()}
+            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-full border border-border py-2 text-sm font-medium hover:bg-secondary"
+          >
+            <RotateCcw className="size-4" /> Reset demo data
+          </button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function Row({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="min-w-0 flex-1">
+        <p className="font-medium text-foreground">{label}</p>
+        <p className="text-xs text-muted-foreground">{hint}</p>
+      </div>
+      {children}
+    </div>
+  );
+}

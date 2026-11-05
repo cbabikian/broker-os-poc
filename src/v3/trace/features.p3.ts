@@ -1,0 +1,511 @@
+import type { Citation, FeatureTrace } from "./types";
+import { CARDS_P3, retrievalFor } from "./cards.p3";
+import { applyRelevance } from "./relevance";
+
+/** Phase 3 features (Nov 2). Evidence is paraphrased and cited; no customer text. */
+const RAW_P3: FeatureTrace[] = [
+  {
+    id: "pre-review",
+    phase: 3,
+    title: "Review along the way: New documents queue",
+    route: "/reviews → New documents (as Priya)",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D2"],
+    capabilities: ["tm.compliance_review"],
+    why: "Compliance reviews each document as it lands, so most of the file is approved before the agent submits. Final review then catches what's left.",
+    evidence: [
+      {
+        source: "MELWS",
+        loc: "@20:08–22:04",
+        shows:
+          "Workspace admins watch a daily new-documents dashboard and pre-approve in real time; submission is the last pass, not the first.",
+      },
+      {
+        source: "PENDO",
+        loc: "zipForms checklist approval",
+        shows:
+          "About 1,400 reviewers made ~326k approvals in 90 days: review is a high-volume job for a few people.",
+      },
+      {
+        source: "OPP",
+        loc: "win/loss signal",
+        shows: "Compliance review is a win driver (105 won vs 20 lost mentions).",
+      },
+    ],
+    build: [
+      {
+        need: "Per-document review outside the submitted file",
+        cls: "extend",
+        evidence:
+          "TW Broker Edition review is file-level (ReviewsQueryHandler.cs); document decisions exist.",
+      },
+      {
+        need: "Cross-deal new-documents queue",
+        cls: "build",
+        evidence:
+          "No such query in TW; Workspace has the dashboard (workspace-main transact/detail).",
+      },
+    ],
+    sinceV1:
+      "Phase 1–2: documents were only reviewed after submission. Phase 3: any document on an active deal can be decided as it arrives; decisions are marked pre-review.",
+  },
+  {
+    id: "bulk-approve",
+    phase: 3,
+    title: "Bulk approve in the New documents queue",
+    route: "/reviews → New documents",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D2"],
+    capabilities: ["tm.compliance_review"],
+    why: "Reviewers clear the clean documents in one go. Rejections still need a file view, a reason and a note.",
+    evidence: [
+      {
+        source: "PENDO",
+        loc: "zipForms Broker Review – Bulk Approval",
+        shows:
+          "Used by ~2,800 zipForms users (one account per user in zipForms) in 90 days. One source: usage, not a stated need.",
+      },
+      {
+        source: "PENDO",
+        loc: "zipForms Rapid Review widgets",
+        shows: "Rapid Review admin widgets used by 482–672 visitors: reviewers want throughput.",
+      },
+    ],
+    build: [
+      {
+        need: "Bulk document approval",
+        cls: "extend",
+        evidence: "zipForms has it (Pendo: ~2,800 users used Bulk Approval in 90 days); TW has single-document decisions.",
+      },
+    ],
+    sinceV1: "New in phase 3.",
+  },
+  {
+    id: "review-thread",
+    phase: 3,
+    title: "Reason on every rejection, and a review thread on each document",
+    route: "/reviews/tx-006 (as Tomás, after Priya)",
+    area: "Broker OS",
+    status: "grounded",
+    decisions: ["D2"],
+    capabilities: ["tm.compliance_review"],
+    why: "When one reviewer rejects on Monday and another reviews the new copy on Wednesday, the second sees why and what the agent said. The domain refuses a rejection without a reason and a note.",
+    evidence: [
+      {
+        source: "MELWS",
+        loc: "@20:08–22:04",
+        shows:
+          "Second reviewer can't see what the first one said; a rejection needs a reason box and back-and-forth with the agent.",
+      },
+      {
+        source: "PENDO",
+        loc: "TD Preview Review – Reject vs Note",
+        shows:
+          "256 TransactionDesk offices rejected documents in 90 days; only 98 ever added a review note.",
+      },
+    ],
+    build: [
+      {
+        need: "Rejection reasons and comments per document",
+        cls: "build",
+        evidence: "TW review stores a decision, not a thread.",
+      },
+      {
+        need: "Agent notification of the reason",
+        cls: "extend",
+        evidence: "Correction becomes an agent task (as phase 2); email not built.",
+      },
+    ],
+    sinceV1:
+      "Phase 1: note required in the UI only. Phase 2: note required, became an agent task. Phase 3: reason category + note enforced in the domain, threaded and visible to every reviewer.",
+  },
+  {
+    id: "closing-check",
+    phase: 3,
+    title: "Any amendment asks whether the closing date moved",
+    route: "/transactions (deal: Amendment uploaded, closing date not confirmed)",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D2"],
+    capabilities: ["tm.compliance_review"],
+    why: "The closing date on review dashboards goes stale when an amendment moves it, and early approvals for table funding get missed. Now any amendment flags the file until someone answers; locked files route the new date to compliance.",
+    evidence: [
+      {
+        source: "MELWS",
+        loc: "@3:30–5:12",
+        shows:
+          "Recurring complaint for years; Workspace only pushes to zipForms, nothing comes back.",
+      },
+      {
+        source: "GONG",
+        loc: "Eric, Oct 21 (phase 1 source)",
+        shows: "Original ask: prompt for the new closing date on amendment upload.",
+      },
+    ],
+    build: [
+      {
+        need: "Prompt and flag on amendment upload",
+        cls: "build",
+        evidence: "Not in Workspace or TW.",
+      },
+      {
+        need: "Read the new date from the form",
+        cls: "extend",
+        evidence:
+          "Forms data flows back into TW transactions (Dan, Melissa WS @4:49); not wired here.",
+      },
+    ],
+    sinceV1:
+      "Phase 1–2: a manual 'upload amendment' button opened the prompt, and it changed the date even on a locked file (fixed in phase 3). Phase 3: any amendment triggers it; locked files create a change request; reviewers see 'closing date unconfirmed'.",
+    validate: "Does the amendment form carry the new date reliably enough to pre-fill it?",
+  },
+  {
+    id: "file-lock",
+    phase: 3,
+    title: "Filing only after post-closing review; then the file locks",
+    route: "/funding → Filing",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D2"],
+    capabilities: ["tm.compliance_review"],
+    why: "Post-closing documents still have to arrive after approval, so filing waits for them, then nothing changes.",
+    evidence: [
+      {
+        source: "MELWS",
+        loc: "@23:08",
+        shows: "You can't lock the file until post-closing documents are in.",
+      },
+    ],
+    build: [
+      {
+        need: "Filed state blocks writes",
+        cls: "extend",
+        evidence: "TW has a locked flag; filing is new.",
+      },
+    ],
+    sinceV1:
+      "Phase 2: Filing could complete at any time. Phase 3: needs post-closing phase and approved post-closing items; uploads, checklist and dates are then refused.",
+  },
+  {
+    id: "broker-checklist",
+    phase: 3,
+    title: "Summit's checklist: steps, not documents, by phase",
+    route: "/transactions/tx-001?tab=checklist · /checklists",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D3"],
+    capabilities: ["tm.checklists"],
+    why: "Brokers want agents to do things their way (marketing in three places, telling the TC within 24 hours). These aren't documents. Required ones due by the current phase count toward submission.",
+    evidence: [
+      {
+        source: "MELWS",
+        loc: "@24:09–29:17",
+        shows:
+          "Workspace has broker-built checklists separate from document requirements and dynamic questions; they grow by phase.",
+      },
+      {
+        source: "PENDO",
+        loc: "TD Checklists",
+        shows:
+          "29,342 TransactionDesk visitors (7,293 offices) used checklists in 90 days; 17% of zipForms visitors did.",
+      },
+      {
+        source: "FEEDBACK",
+        loc: "Transact comments",
+        shows:
+          "280 comments say checklists, templates or clauses didn't carry over from TransactionDesk.",
+      },
+    ],
+    build: [
+      {
+        need: "Non-document checklist items per phase",
+        cls: "extend",
+        evidence: "TW checklists exist (tw:checklist:manage); item type without a document is new.",
+      },
+    ],
+    sinceV1: "New in phase 3.",
+  },
+  {
+    id: "dual-agency",
+    phase: 3,
+    title: "In-house deals: two files linked, each with its own funding and CDA",
+    route: "/transactions (In-house deal scenarios)",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D3"],
+    capabilities: ["bo.disbursement_funding"],
+    why: "Two Summit agents on both sides keep separate files, funding requests and CDAs, and can't see each other's split. Compliance links them during review.",
+    evidence: [
+      {
+        source: "MELWS",
+        loc: "@30:23–32:05",
+        shows:
+          "Workspace's 'dual funding request': one of the first questions asked; changes documents and funding.",
+      },
+    ],
+    build: [
+      { need: "Link two transactions", cls: "build", evidence: "No link between TW transactions." },
+      {
+        need: "Count revenue once",
+        cls: "unknown",
+        evidence: "Back Office / Broker Metrics reporting rule to confirm.",
+      },
+    ],
+    sinceV1: "New in phase 3.",
+  },
+  {
+    id: "cda-generation",
+    phase: 3,
+    title: "CDA and contribution letters for brokerages without Back Office",
+    route: "/funding (turn off Back Office in the Demo panel)",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D3"],
+    capabilities: ["bo.disbursement_funding", "bo.quickbooks_sync"],
+    why: "QuickBooks doesn't make a disbursement, so QuickBooks shops still need the CDA from somewhere. The agent's funding request lists contributions; each becomes a letter to title. The agent's CDA copy is watermarked unless the broker allows a full copy.",
+    evidence: [
+      {
+        source: "MELWS",
+        loc: "@12:10–15:30",
+        shows:
+          "Without Back Office there's no way to generate a disbursement; Workspace does the CDA, contribution letters and a watermarked agent copy.",
+      },
+      {
+        source: "GONG",
+        loc: "21 calls",
+        shows: "QuickBooks cuts both ways: small brokers won't give it up.",
+      },
+      {
+        source: "ONBCX",
+        loc: "integration bucket",
+        shows:
+          "Integration gaps and double entry are the top named reason in onboarding cancellations (74 of 444).",
+      },
+    ],
+    build: [
+      {
+        need: "CDA document generation",
+        cls: "extend",
+        evidence: "Implemented in Workspace (workspace-main master@e9f726b: WorkspaceWeb/service/resource/funding_disburse.aspx); deployment not checked against a release record. Back Office has its own.",
+      },
+      {
+        need: "QuickBooks journal sync",
+        cls: "build",
+        evidence: "Not built (phase 2 label kept).",
+      },
+    ],
+    sinceV1:
+      "Phase 1–2: without Back Office the page said 'Post to QuickBooks (not built)'. Phase 3: Broker OS generates the documents; only the QuickBooks journal is not built.",
+  },
+  {
+    id: "offboard-deals",
+    phase: 3,
+    title: "Offboarding: where they're going, and a choice per deal",
+    route: "/onboarding → Agents & offboarding",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D9"],
+    capabilities: ["ops.agent_offboarding"],
+    why: "Stale listings often go with the agent, under-contract deals close here, and a high-value listing may stay. Released deals leave the pipeline and revenue reports.",
+    evidence: [
+      {
+        source: "MELWS",
+        loc: "@38:43–40:22",
+        shows: "Capture why and where they went; choose per transaction what is released.",
+      },
+    ],
+    build: [
+      {
+        need: "Per-deal release / keep / agent closes",
+        cls: "build",
+        evidence: "Workspace terminate moves everything; per-deal choice is new.",
+      },
+    ],
+    sinceV1:
+      "Phase 2: all working deals moved to one receiver. Phase 3: per-deal choice plus destination; 'agent closes it here' needs a limited login (not built).",
+  },
+  {
+    id: "associate-reports",
+    phase: 3,
+    title: "Associates: by office, quiet agents, licences, MLS listings with no file",
+    route: "/reports → Associates (as Melissa)",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D9", "D10"],
+    capabilities: ["ops.roster_hr", "data.brokerage_analytics"],
+    why: "Large brokerages use these to call agents who've gone quiet, chase licences (an expired licence blocks submission), and catch listings on the MLS that never got a file.",
+    evidence: [
+      {
+        source: "MELWS",
+        loc: "@40:48–49:53",
+        shows:
+          "Associate snapshot, inactive 30 days, licence alerts that lock submission, MLS listing with no file after 72 h, joined/left.",
+      },
+      {
+        source: "SUPPORT2",
+        loc: "Workspace",
+        shows: "People management is 43% of Workspace support cases (186 of 434, Jul–Sep 2026).",
+      },
+      {
+        source: "PENDO",
+        loc: "TD Broker Tools – Agents",
+        shows: "About 2,500 TransactionDesk offices opened the agents list in 90 days.",
+      },
+    ],
+    build: [
+      {
+        need: "Roster with last sign-in",
+        cls: "extend",
+        evidence: "Platform users + Roster Service; sign-in events from Authentication API.",
+      },
+      {
+        need: "Licence expiry data",
+        cls: "extend",
+        evidence: "Roster Service / NAR lookups; state licence data is not confirmed.",
+      },
+      {
+        need: "MLS feed comparison",
+        cls: "extend",
+        evidence: "MLS connections exist (TD, zipForms MLS-Connect); the comparison is new.",
+      },
+    ],
+    sinceV1: "New in phase 3 (Office Reports had deal metrics only).",
+  },
+  {
+    id: "training-record",
+    phase: 3,
+    title: "Training record on the agent's profile",
+    route: "/reports → Associates → open Jordan",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D9"],
+    capabilities: ["ops.training_lms"],
+    why: "Onboarding courses and brokerage events land on the profile with hours and who verified them, so the gates and the reports read one record.",
+    evidence: [
+      {
+        source: "MELWS",
+        loc: "@56:09–57:41",
+        shows:
+          "Workspace tracks attendance but keeps no long-term record or hours: her one 'never built, easy' gap.",
+      },
+    ],
+    build: [
+      {
+        need: "Training record + vendor feeds",
+        cls: "build",
+        evidence: "No training record in Workspace or Platform; vendor feeds not built.",
+      },
+    ],
+    sinceV1: "Phase 2: training lived only inside onboarding. Phase 3: on the profile.",
+  },
+  {
+    id: "hr-notes",
+    phase: 3,
+    title: "HR notes on the profile, shared or private",
+    route: "/reports → Associates → open Jordan (as Melissa)",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D9"],
+    capabilities: ["ops.roster_hr"],
+    why: "Brokers keep notes on agents, some shared with the agent, some not. Only the broker and office managers see or write them (enforced in actions).",
+    evidence: [
+      {
+        source: "MELWS",
+        loc: "@35:57–38:38",
+        shows: "Workspace's mini HR section: notes that are shared or private, source tracking.",
+      },
+    ],
+    build: [
+      {
+        need: "HR notes",
+        cls: "extend",
+        evidence: "Workspace profile notes (workspace-main profile/); not in Platform.",
+      },
+    ],
+    sinceV1: "New in phase 3.",
+  },
+  {
+    id: "prequal",
+    phase: 3,
+    title: "Pre-qualification answers before onboarding paperwork",
+    route: "/onboarding → Applicants",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D9"],
+    capabilities: ["ops.recruiting", "ops.agent_onboarding"],
+    why: "A short questionnaire on the sign-link (years licensed, deals, where from, what they expect) so staff only start paperwork for agents they want.",
+    evidence: [
+      {
+        source: "MELWS",
+        loc: "@35:01–38:38",
+        shows: "Brokers want a site-interview step before documents and personal information.",
+      },
+    ],
+    build: [
+      {
+        need: "Questionnaire on the Authentisign sign-link",
+        cls: "extend",
+        evidence: "SignLinks capture fields; routing to Broker OS is mocked.",
+      },
+    ],
+    sinceV1:
+      "Phase 2: applicants arrived with name and email only. Phase 3: with pre-qualification answers.",
+  },
+  {
+    id: "community",
+    phase: 3,
+    title: "Community: optional module, structured channels, Home snippet",
+    route: "Demo panel → Community module, then Home and /community",
+    area: "Broker OS",
+    status: "partial",
+    decisions: ["D10"],
+    capabilities: ["ops.intranet_notices"],
+    why: "Off by default. When a brokerage turns it on, agents post haves and wants, open houses and office news, scoped to their office, and Home shows three posts with View all.",
+    evidence: [
+      {
+        source: "USAGESIZE",
+        shows:
+          "Sites over 200 users create 70% of Workspace posts; under 50 users only 3–9% of sites post. The decline is inside retained customers, not churn.",
+      },
+      {
+        source: "MELWS",
+        loc: "@50:08–1:01:18",
+        shows:
+          "Snippet not feed; structured channels, office hierarchy; reason to log in keeps all agents licensed (seat argument).",
+      },
+      {
+        source: "ONBCX",
+        loc: "Workspace cancellations",
+        shows:
+          "An intranet-only small broker cancelled: they needed forms and funding approval, not the intranet.",
+      },
+    ],
+    against: [
+      {
+        source: "USAGESIZE",
+        shows:
+          "Posts fell 72% among the same 600 sites since 2020; it may have lost to other tools after investment stopped (unproven).",
+      },
+    ],
+    build: [
+      {
+        need: "Channels and posts",
+        cls: "extend",
+        evidence: "Workspace Connect (workspace-main WorkspaceWeb/connect).",
+      },
+    ],
+    sinceV1: "Phase 1–2: no social. Phase 3: optional module per D10.",
+    validate: "Seat argument: compare licensed vs producing agents at intranet-heavy sites.",
+  },
+];
+
+/** Attach question cards, per-citation claim types and the retrieval log, then let the relevance rules set the status. */
+export const FEATURES_P3: FeatureTrace[] = RAW_P3.map((f): FeatureTrace => {
+  const e = CARDS_P3[f.id];
+  if (!e) return f;
+  const evidence = f.evidence.map((c): Citation => { const t = e.claim?.[c.source]; return t ? { ...c, claimType: t } : c; });
+  const withCard: FeatureTrace = { ...f, evidence, card: e.card, retrieval: retrievalFor(f.id, f.evidence) };
+  return applyRelevance(withCard);
+});

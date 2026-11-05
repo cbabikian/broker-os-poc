@@ -69,6 +69,7 @@ export const PHASES_SUMMARY: PhaseSummary[] = [
   {
     phase: 3,
     date: "Nov 2",
+    route: "/v3",
     name: "Third pass: deep review and Melissa's gaps",
     evidenceIn: [
       "Dan + Melissa working session on POC v2 (14 gaps)",

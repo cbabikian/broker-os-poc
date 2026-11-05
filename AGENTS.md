@@ -42,14 +42,16 @@ Summit Realty Group, three Texas offices. Not production code.
   `/trace` (evidence trace), `/v1/...` (frozen first pass),
   `/p/$` (placeholders, titles in `src/lib/navPages.ts`).
 
-## Three phases in one app
-- **Phase 3** (Nov 2) lives at the root and is the one to change.
+## Four phases in one app
+- **Phase 4** lives at the root and is the one to change. It starts as a copy of phase 3.
+- **Phase 3** (Nov 2, plus the Nov 5 evidence-relevance trace) is frozen under `src/v3/` and `src/routes/v3/`
+  (routes `/v3/...`, store key `brokeros-poc-phase3`), copied from commit ac36fa8 with imports and links prefixed.
 - **Phase 2** (Oct 31) is frozen under `src/v2/` and `src/routes/v2/` (routes `/v2/...`, store key
   `brokeros-poc-phase2`), copied from commit 553a591 with imports and links prefixed.
 - **Phase 1** (Oct 28) is frozen under `src/v1/` and `src/routes/v1/` (store key `brokeros-poc-v1`).
-- Don't edit the frozen phases. The top bar's Phase 1 / 2 / 3 switch (`components/VersionSwitch.tsx`)
-  maps the current path between them; `/trace?tab=learning` links each scenario to all three.
-- When phase 4 starts, freeze phase 3 the same way (`src/v3`, routes `/v3`).
+- Don't edit the frozen phases. The top bar's Phase 1 / 2 / 3 / 4 switch (`components/VersionSwitch.tsx`)
+  maps the current path between them; `/trace?tab=learning` links each scenario to every phase.
+- When phase 5 starts, freeze phase 4 the same way (`src/v4`, routes `/v4`).
 
 ## Traceability (keep it current)
 - `src/trace/features.ts`: every feature, its evidence (cited by source + locator, paraphrased:
