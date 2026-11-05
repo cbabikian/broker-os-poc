@@ -1,6 +1,6 @@
 import type { Citation, FeatureTrace } from "./types";
 import { CARDS_P3, retrievalFor } from "./cards.p3";
-import { assessRelevance } from "./relevance";
+import { applyRelevance } from "./relevance";
 
 /** Phase 3 features (Nov 2). Evidence is paraphrased and cited; no customer text. */
 const RAW_P3: FeatureTrace[] = [
@@ -77,7 +77,7 @@ const RAW_P3: FeatureTrace[] = [
       {
         need: "Bulk document approval",
         cls: "extend",
-        evidence: "zipForms has it; TW has single-document decisions.",
+        evidence: "zipForms has it (Pendo: ~2,800 users used Bulk Approval in 90 days); TW has single-document decisions.",
       },
     ],
     sinceV1: "New in phase 3.",
@@ -288,7 +288,7 @@ const RAW_P3: FeatureTrace[] = [
       {
         need: "CDA document generation",
         cls: "extend",
-        evidence: "Workspace has it (workspace-main funding); Back Office has its own.",
+        evidence: "Implemented in Workspace (workspace-main master@e9f726b: WorkspaceWeb/service/resource/funding_disburse.aspx); deployment not checked against a release record. Back Office has its own.",
       },
       {
         need: "QuickBooks journal sync",
@@ -501,12 +501,11 @@ const RAW_P3: FeatureTrace[] = [
   },
 ];
 
-/** Attach question cards, per-citation claim types, the retrieval log and the relevance status. */
+/** Attach question cards, per-citation claim types and the retrieval log, then let the relevance rules set the status. */
 export const FEATURES_P3: FeatureTrace[] = RAW_P3.map((f): FeatureTrace => {
   const e = CARDS_P3[f.id];
   if (!e) return f;
   const evidence = f.evidence.map((c): Citation => { const t = e.claim?.[c.source]; return t ? { ...c, claimType: t } : c; });
   const withCard: FeatureTrace = { ...f, evidence, card: e.card, retrieval: retrievalFor(f.id, f.evidence) };
-  const r = assessRelevance(withCard);
-  return r ? { ...withCard, relevance: r.status } : withCard;
+  return applyRelevance(withCard);
 });

@@ -1,7 +1,9 @@
 /**
  * Question cards for the 14 phase 3 features, written retroactively on 2026-11-05 (step 1 of the
- * evidence-relevance proposal). Phase 3 did not log read order, so every retrieval entry is
- * "unrecorded"; phase 4a records it at the moment of reading. Roles are taken from the phase 3 README
+ * evidence-relevance proposal, refinements A and B). Phase 3 did not log reads, so read order is "unknown"
+ * unless a record proves it (PROVEN below). Availability can't prove "after" here: every source cited in
+ * phase 3 was committed to the intelligence layer (f2172dd, 2026-11-02 21:31 UTC, or earlier) before the
+ * phase 3 feature commit (69c4bb0, 2026-11-02 21:52 UTC). Roles come from the phase 3 README
  * (scope = Melissa's gaps) and from the citations themselves ("phase 1 source").
  */
 import type { ClaimType, QuestionCard, RetrievalEntry, SourceKey } from "./types";
@@ -103,8 +105,32 @@ export const CARDS_P3: Record<string, CardEntry> = {
   },
 };
 
+/**
+ * Read order proven by an execution record: an earlier commit whose code cites the same source, which shows it
+ * was opened and used before the phase 3 decision was recorded in 69c4bb0. Key: "<feature>|<source>".
+ */
+const PROVEN: Record<string, { order: "before" | "after"; proof: string }> = {
+  "closing-check|GONG": {
+    order: "before",
+    proof: "Cited in POC commit 4f451cd (2026-10-28, amendment handling: 'Customer ask (Eric, Oct 21)'), before the phase 3 commit 69c4bb0 (2026-11-02).",
+  },
+  "pre-review|OPP": {
+    order: "before",
+    proof: "Same locator ('win/loss signal') cited for compliance review in POC commit 553a591 (2026-10-31), before 69c4bb0 (2026-11-02).",
+  },
+};
+
 export function retrievalFor(id: string, sources: { source: SourceKey; loc?: string }[]): RetrievalEntry[] {
   const e = CARDS_P3[id];
   if (!e) return [];
-  return sources.map((s): RetrievalEntry => ({ source: s.source, ...(s.loc ? { loc: s.loc } : {}), read: "unrecorded", role: e.inspired.includes(s.source) ? "inspired" : "validated" }));
+  return sources.map((s): RetrievalEntry => {
+    const p = PROVEN[`${id}|${s.source}`];
+    return {
+      source: s.source,
+      ...(s.loc ? { loc: s.loc } : {}),
+      order: p ? p.order : "unknown",
+      ...(p ? { proof: p.proof } : {}),
+      role: e.inspired.includes(s.source) ? "inspired" : "validated",
+    };
+  });
 }

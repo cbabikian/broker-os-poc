@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { CAPABILITIES } from "./capabilities.gen";
 import { CRITIC_BY_FEATURE } from "./critic";
 import { featureById, SOURCES } from "./features";
+import { kindOf } from "./relevance";
 import type { BuildClass, EvidenceStatus, FeatureTrace } from "./types";
 
 export const STATUS_TONE: Record<EvidenceStatus, Tone> = {
@@ -17,12 +18,14 @@ export const STATUS_TONE: Record<EvidenceStatus, Tone> = {
   partial: "warn",
   hypothesis: "muted",
   contradicted: "urgent",
+  "design choice": "info",
 };
 export const STATUS_LABEL: Record<EvidenceStatus, string> = {
   grounded: "Grounded",
   partial: "Partial",
   hypothesis: "Hypothesis",
   contradicted: "Contradicted",
+  "design choice": "Design choice",
 };
 export const CLASS_TONE: Record<BuildClass, Tone> = {
   reuse: "ok",
@@ -110,12 +113,58 @@ export function FeatureDetail({ f }: { f: FeatureTrace }) {
       </div>
       <p className="text-muted-foreground">{f.why}</p>
 
+      {f.statusChange && (
+        <p className="rounded-xl border border-border px-3 py-2 text-xs">
+          <span className="font-medium">
+            Status set by the relevance rules: {STATUS_LABEL[f.statusChange.from]} → {STATUS_LABEL[f.statusChange.to]}.
+          </span>{" "}
+          <span className="text-muted-foreground">{f.statusChange.reason}</span>
+        </p>
+      )}
+
+      {f.card && (
+        <Section title="Question card">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+            <dt className="text-muted-foreground">User / job</dt>
+            <dd>{f.card.userJob}</dd>
+            <dt className="text-muted-foreground">Product</dt>
+            <dd>{f.card.product}</dd>
+            <dt className="text-muted-foreground">Segment</dt>
+            <dd>{f.card.segment}</dd>
+            <dt className="text-muted-foreground">Decision</dt>
+            <dd>{f.card.decision}</dd>
+            <dt className="text-muted-foreground">Claim type</dt>
+            <dd>{f.card.claimType}</dd>
+            <dt className="text-muted-foreground">Would change our mind</dt>
+            <dd>{f.card.wouldChangeMind}</dd>
+          </dl>
+        </Section>
+      )}
+
       <Section title="Evidence for">
         <CitationList items={f.evidence} />
       </Section>
       {f.against && f.against.length > 0 && (
         <Section title="Evidence against or nuance">
           <CitationList items={f.against} />
+        </Section>
+      )}
+
+      {f.retrieval && f.retrieval.length > 0 && (
+        <Section title="Retrieval log">
+          <ul className="space-y-1 text-xs">
+            {f.retrieval.map((r, i) => (
+              <li key={i} className="flex flex-wrap items-baseline gap-1.5">
+                <Chip tone={r.order === "unknown" ? "muted" : "ok"}>read {r.order}</Chip>
+                <Chip>{r.role}</Chip>
+                <span>
+                  {SOURCES[r.source].label}
+                  {r.loc ? ` · ${r.loc}` : ""}
+                </span>
+                {r.proof && <span className="basis-full text-muted-foreground">Proof: {r.proof}</span>}
+              </li>
+            ))}
+          </ul>
         </Section>
       )}
 
@@ -211,6 +260,8 @@ function CitationList({ items }: { items: FeatureTrace["evidence"] }) {
           <p className="mt-0.5 text-[11px] text-muted-foreground" title={SOURCES[c.source].file}>
             {SOURCES[c.source].label}
             {c.loc ? ` · ${c.loc}` : ""}
+            {` · ${kindOf(c.source, c.kind)}`}
+            {c.claimType ? ` · ${c.claimType}` : ""}
           </p>
         </li>
       ))}

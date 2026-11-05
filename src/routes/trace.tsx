@@ -77,7 +77,7 @@ function TracePage() {
             <Stat
               label="Features traced"
               value={FEATURES.length}
-              hint={`${count("grounded")} grounded · ${count("partial")} partial · ${count("hypothesis")} hypothesis`}
+              hint={`${count("grounded")} grounded · ${count("partial")} partial · ${count("hypothesis")} hypothesis · ${count("design choice")} design choice`}
             />
             <Stat
               label="Dependencies"
@@ -108,6 +108,7 @@ function TracePage() {
                 { value: "grounded", label: "Grounded", count: count("grounded") },
                 { value: "partial", label: "Partial", count: count("partial") },
                 { value: "hypothesis", label: "Hypothesis", count: count("hypothesis") },
+                { value: "design choice", label: "Design choice", count: count("design choice") },
               ]}
             />
             <Segmented

@@ -1,6 +1,7 @@
 /** Traceability model for the POC: every feature points at the evidence and decisions behind it. */
 
-export type EvidenceStatus = "grounded" | "partial" | "hypothesis" | "contradicted";
+/** "design choice" = a reasonable idea with no evidence that can ground its claim type; not a failure. */
+export type EvidenceStatus = "grounded" | "partial" | "hypothesis" | "contradicted" | "design choice";
 export type BuildClass = "reuse" | "extend" | "build" | "unknown";
 
 /** Aggregates copied from the intelligence layer's capability trace (no customer text). */
@@ -44,7 +45,11 @@ export interface Citation {
 
 /** Evidence-relevance rules (learning/proposals/2026-11-03-evidence-relevance.md). */
 export type MaterialKind = "evidence" | "stakeholder" | "reference" | "code";
-export type ClaimType = "workflow" | "prevalence" | "commercial";
+/**
+ * workflow = how the work is done / what is missing; prevalence = how many do it; commercial = revenue or win impact;
+ * capability = a capability is implemented and how it behaves (NOT that it is deployed to customers: that needs a release record).
+ */
+export type ClaimType = "workflow" | "prevalence" | "commercial" | "capability";
 
 /** Written before retrieval. Evidence that doesn't match user/job, product and segment is out of scope. */
 export interface QuestionCard {
@@ -56,12 +61,26 @@ export interface QuestionCard {
   wouldChangeMind: string;
 }
 
-/** What was read, and when relative to the decision. "unrecorded" = read order was not logged at the time. */
+/**
+ * What was read, and when relative to the decision.
+ * before = an execution record shows the source was opened/used before the decision was recorded;
+ * after = the source provably did not exist when the feature was committed (both timestamps in proof);
+ * unknown = anything else. File, index or commit dates show availability, never reading.
+ */
 export interface RetrievalEntry {
   source: SourceKey;
   loc?: string;
-  read: "before" | "after" | "unrecorded";
+  order: "before" | "after" | "unknown";
+  /** Required unless order is "unknown". */
+  proof?: string;
   role: "inspired" | "validated" | "context";
+}
+
+/** A status the relevance rules changed, and why. */
+export interface StatusChange {
+  from: EvidenceStatus;
+  to: EvidenceStatus;
+  reason: string;
 }
 
 export type SourceKey =
@@ -125,6 +144,6 @@ export interface FeatureTrace {
   /** Question card (phase 3 cards were written retroactively on 2026-11-05). */
   card?: QuestionCard;
   retrieval?: RetrievalEntry[];
-  /** Status under the relevance rules: grounded needs a source that can ground the claim type plus an independent corroborating one. */
-  relevance?: "grounded" | "partial" | "design choice";
+  /** Set when the relevance rules changed the declared status (src/trace/relevance.ts). */
+  statusChange?: StatusChange;
 }
