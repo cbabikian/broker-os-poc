@@ -1,7 +1,9 @@
-import type { FeatureTrace } from "./types";
+import type { Citation, FeatureTrace } from "./types";
+import { CARDS_P3, retrievalFor } from "./cards.p3";
+import { assessRelevance } from "./relevance";
 
 /** Phase 3 features (Nov 2). Evidence is paraphrased and cited; no customer text. */
-export const FEATURES_P3: FeatureTrace[] = [
+const RAW_P3: FeatureTrace[] = [
   {
     id: "pre-review",
     phase: 3,
@@ -498,3 +500,13 @@ export const FEATURES_P3: FeatureTrace[] = [
     validate: "Seat argument: compare licensed vs producing agents at intranet-heavy sites.",
   },
 ];
+
+/** Attach question cards, per-citation claim types, the retrieval log and the relevance status. */
+export const FEATURES_P3: FeatureTrace[] = RAW_P3.map((f): FeatureTrace => {
+  const e = CARDS_P3[f.id];
+  if (!e) return f;
+  const evidence = f.evidence.map((c): Citation => { const t = e.claim?.[c.source]; return t ? { ...c, claimType: t } : c; });
+  const withCard: FeatureTrace = { ...f, evidence, card: e.card, retrieval: retrievalFor(f.id, f.evidence) };
+  const r = assessRelevance(withCard);
+  return r ? { ...withCard, relevance: r.status } : withCard;
+});

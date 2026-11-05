@@ -36,6 +36,32 @@ export interface Citation {
   loc?: string;
   /** Our paraphrase of what it shows. */
   shows: string;
+  /** What kind of material this is (defaults from SOURCE_KIND in relevance.ts). */
+  kind?: MaterialKind;
+  /** The claim this citation is used for. */
+  claimType?: ClaimType;
+}
+
+/** Evidence-relevance rules (learning/proposals/2026-11-03-evidence-relevance.md). */
+export type MaterialKind = "evidence" | "stakeholder" | "reference" | "code";
+export type ClaimType = "workflow" | "prevalence" | "commercial";
+
+/** Written before retrieval. Evidence that doesn't match user/job, product and segment is out of scope. */
+export interface QuestionCard {
+  userJob: string;
+  product: string;
+  segment: string;
+  decision: string;
+  claimType: ClaimType;
+  wouldChangeMind: string;
+}
+
+/** What was read, and when relative to the decision. "unrecorded" = read order was not logged at the time. */
+export interface RetrievalEntry {
+  source: SourceKey;
+  loc?: string;
+  read: "before" | "after" | "unrecorded";
+  role: "inspired" | "validated" | "context";
 }
 
 export type SourceKey =
@@ -96,4 +122,9 @@ export interface FeatureTrace {
   validate?: string;
   /** Phase the feature first appeared in (defaults from src/trace/phases.ts). */
   phase?: PocPhase;
+  /** Question card (phase 3 cards were written retroactively on 2026-11-05). */
+  card?: QuestionCard;
+  retrieval?: RetrievalEntry[];
+  /** Status under the relevance rules: grounded needs a source that can ground the claim type plus an independent corroborating one. */
+  relevance?: "grounded" | "partial" | "design choice";
 }
