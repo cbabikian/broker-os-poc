@@ -12,6 +12,10 @@ export const phaseOf = (f: FeatureTrace): PocPhase =>
 
 /** Features traced under the 4a process (the 14 rebuilt ones plus A–D). */
 export const tracedIn4a = (f: FeatureTrace) => f.traceRun === "4a";
+/** Features traced under the 4b process (AI flows + the two D6 questions). */
+export const tracedIn4b = (f: FeatureTrace) => f.traceRun === "4b";
+/** Both evidence-rule runs (read-order stats). */
+export const tracedUnderRules = (f: FeatureTrace) => tracedIn4a(f) || tracedIn4b(f);
 
 export interface PhaseSummary {
   phase: PocPhase;
@@ -96,7 +100,7 @@ export const PHASES_SUMMARY: PhaseSummary[] = [
   {
     phase: 4,
     date: "Nov 6",
-    name: "Phase 4a: rebuilt under the evidence-relevance rules, plus A–D",
+    name: "Phase 4a: rebuilt under the evidence-relevance rules, plus A–D; 4b: AI inside the flows (simulated, metered)",
     evidenceIn: [
       "Same sources as phase 3, re-read through the append-only read log (session fable-4a): the 2026-11-05/06 re-analysis, Melissa WS, Pendo, feedback, onboarding, support, and the primary transcripts (VRS, BC, Product Update Call, three Gong calls)",
       "Dan's citation labels (30 rows) and the calibrated two-pass judge",
@@ -110,6 +114,7 @@ export const PHASES_SUMMARY: PhaseSummary[] = [
       "Excerpts carry who and where: every paraphrase was judged against a verbatim excerpt kept outside git; the judge sent five paraphrases back for asserting 'Workspace has this' when the excerpt only listed the item.",
       "A card's segment is a filter the judge applies literally: 'US brokerages' scored every Canadian call off-segment until the card said 'US and Canadian' (card revision recorded in cards.ts).",
       "Three features stay design choices (bulk-approve, hr-notes, prequal): stakeholder testimony or usage alone is not a customer workflow source.",
+      "4b (same evening): the four AI flows were traced the same way (cards.4b.ts before retrieval, session fable-4b, judge run 4b: 29 citations, all faithful, none below relevance 2). The AI is simulated and labelled so. The D6 'will customers pay' question comes out contradicted: reps pitch AI review as included and no call mentions a charge; 'does it save time' has no source that grounds it.",
     ],
   },
 ];

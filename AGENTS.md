@@ -130,6 +130,24 @@ Summit Realty Group, three Texas offices. Not production code.
 - Data version 7. Critic Q1–Q19 in `trace/critic.ts`; report in the intelligence layer
   (`products/broker-os/poc-v4/critic-2026-11-06-4a.md`); results in `4a-results.md` there.
 
+## Phase 4b (Nov 6, evening)
+- AI inside the flows, on top of 4a; brief `products/broker-os/poc-v4/4b-brief.md` (rules 1–9), trace in
+  `trace/cards.4b.ts` (cards before retrieval), `features.4b.ts`, generated `citations.4b.gen.ts` /
+  `retrieval.4b.gen.ts` (`scripts/gen-trace-4a.py … --run 4b`; session fable-4b; judge run 4b).
+- **The AI is simulated.** `domain/ai.ts` is a pure, deterministic function of seeded document fields (hash of
+  the document id); no model is called. Every AI output in the UI carries "AI suggestion · simulated"
+  (`features/ai/AiBits.tsx`). Don't present it as a model.
+- **Metered (D6).** Every call lands in `data.aiCalls` (`meter()` in actions.ts); `AiMeter` shows the month by
+  kind; `AiPriceCard` replaces each flow while `licenses.aiReview` is off. `settings.aiOnUpload` (default on)
+  runs the pre-review and the amendment read inside `uploadDoc`.
+- **Nothing decides itself.** E `acceptAiSuggestion` goes through `decideDoc` (thread says "AI-suggested,
+  accepted by …"; `overrideAiSuggestion` records a hand decision). F `decideAiAmendment` confirms through
+  `confirmClosingDate` / `requestChange`. G `decideAiAnswer` applies through `setCondition`. H `decideAiCda`
+  refuses while a blocking anomaly stands and posts through `postCDA`; `clearAiAnomaly` records the check.
+- `domain/cda.ts` holds the CDA figures (moved from routes/funding.tsx) so the draft and the page agree.
+- `relevance.ts`: no supporting citation plus judged contradictions → "contradicted" (first used by ai-pay).
+- Seed `domain/seed.4b.ts`, data version 8.
+
 ## Tests
 `npm test` runs `tests/domain.test.ts`, `tests/domain4a.test.ts`, `tests/relevance.test.ts` and
 `tests/relevance4a.test.ts` (vitest) against `src/domain` and `src/trace`. Every critic finding that

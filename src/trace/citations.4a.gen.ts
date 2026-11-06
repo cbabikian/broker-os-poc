@@ -6,7 +6,7 @@ import type { Citation } from "./types";
 export const CITATIONS_4A: Record<string, { evidence: Citation[]; against: Citation[] }> = {
   "pre-review": {
     evidence: [
-      { source: "GONG", loc: "call 17 (RE/MAX customerty Specialists, Canada) @10:51-11:26", shows: "An admin reviews every document by email today and asks whether an admin can approve every document in the system.", judge: { id: 1, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
+      { source: "GONG", loc: "call 17 (RE/MAX Realty Specialists, Canada) @10:51-11:26", shows: "An admin reviews every document by email today and asks whether an admin can approve every document in the system.", judge: { id: 1, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "GONG", loc: "call 47 (W and Partners, AZ) @52:29", shows: "Agents complete their documents but never press review, so admins can't see them.", judge: { id: 2, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "GONG", loc: "stage 1 tally, pre-review row", shows: "Sixteen calls bear on in-system, document-level review, often by admins or TCs rather than the broker; three carry nuance.", claimType: "prevalence", judge: { id: 3, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "FEEDBACK", loc: "B1 Transact comments, Review / approval row", shows: "55 Transact comment rows: the broker is not notified of items to review and compliance setup is confusing.", judge: { id: 4, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4a" } },
@@ -28,7 +28,7 @@ export const CITATIONS_4A: Record<string, { evidence: Citation[]; against: Citat
   "review-thread": {
     evidence: [
       { source: "GONG", loc: "call 31 (William Wright Commercial, BC) @19:16-20:27", shows: "Reviewers add notes and want two-way comments between brokers and admin on the file.", judge: { id: 10, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
-      { source: "GONG", loc: "call 29 (Signature Elite customerty, Canada) @14:13-14:49", shows: "An admin asks whether the agent is emailed on rejection and whether one inbox can be notified for all reviews.", judge: { id: 11, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4a" } },
+      { source: "GONG", loc: "call 29 (Signature Elite Realty, Canada) @14:13-14:49", shows: "An admin asks whether the agent is emailed on rejection and whether one inbox can be notified for all reviews.", judge: { id: 11, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "PENDO", loc: "What it means, point 2", shows: "In TransactionDesk 256 offices reject documents and 98 ever add a review note.", claimType: "prevalence", judge: { id: 12, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "MELWS", loc: "M4 @20:08-22:04", shows: "A required reason on reject and a review thread, so the next reviewer sees the history.", judge: { id: 13, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
     ],
@@ -48,7 +48,7 @@ export const CITATIONS_4A: Record<string, { evidence: Citation[]; against: Citat
   },
   "file-lock": {
     evidence: [
-      { source: "GONG", loc: "call 28 (RE/MAX Prairie customerty, Canada) @21:53-22:31", shows: "A broker: once the broker approves a document it is no longer editable, and every touch has metadata.", judge: { id: 19, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4a" } },
+      { source: "GONG", loc: "call 28 (RE/MAX Prairie Realty, Canada) @21:53-22:31", shows: "A broker: once the broker approves a document it is no longer editable, and every touch has metadata.", judge: { id: 19, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "RULES", loc: "§A Requirement line", shows: "7.6% of Workspace rules are exemptible (waivable), and exemptible rules are present in every site.", claimType: "prevalence", judge: { id: 21, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "MELWS", loc: "M5 @23:08", shows: "Lock the file only after post-closing documents are in.", judge: { id: 22, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
     ],
@@ -58,8 +58,8 @@ export const CITATIONS_4A: Record<string, { evidence: Citation[]; against: Citat
   },
   "broker-checklist": {
     evidence: [
-      { source: "GONG", loc: "call 2 (Clements customertors, TX) @10:43-12:05", shows: "A broker-admin wants a question-driven checklist alongside the contract that reminds the agent what goes where.", judge: { id: 24, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4a" } },
-      { source: "GONG", loc: "call 13 (LKV customerty) @30:23-31:35", shows: "A TC team wants tasks split by owner (agent, TC, title) with a record of who completed each.", judge: { id: 25, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
+      { source: "GONG", loc: "call 2 (Clements Realtors, TX) @10:43-12:05", shows: "A broker-admin wants a question-driven checklist alongside the contract that reminds the agent what goes where.", judge: { id: 24, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4a" } },
+      { source: "GONG", loc: "call 13 (LKV Realty) @30:23-31:35", shows: "A TC team wants tasks split by owner (agent, TC, title) with a record of who completed each.", judge: { id: 25, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "GONG", loc: "stage 1 tally, broker-checklist row", shows: "Twelve calls bear on broker checklists (variants by state or property type, phases, steps with owners, waivers); one team says not another task list.", claimType: "prevalence", judge: { id: 26, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "FEEDBACK", loc: "B1 Transact comments, Checklist / required docs row", shows: "15 Transact comment rows want required documents auto-queued by side, reordered checklist items and agent-added items.", judge: { id: 27, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "MELWS", loc: "M6 @24:09-29:17", shows: "Broker checklist items that aren't documents (marketing steps, scheduling tasks), on their own tab, growing by phase.", judge: { id: 28, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
@@ -83,7 +83,7 @@ export const CITATIONS_4A: Record<string, { evidence: Citation[]; against: Citat
   "cda-generation": {
     evidence: [
       { source: "GONG", loc: "call 44 (Preferred customer Estate Brokers, FL) @24:33", shows: "An admin: agents submit, staff review, the system knows the commission tier and creates the DA, which is emailed to title.", judge: { id: 36, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
-      { source: "GONG", loc: "call 18 (Blair customerty Group, TX) @16:05-29:53", shows: "A bookkeeper won't leave QuickBooks; Back Office doesn't integrate with it, so the deal paused.", judge: { id: 37, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4a" } },
+      { source: "GONG", loc: "call 18 (Blair Realty Group, TX) @16:05-29:53", shows: "A bookkeeper won't leave QuickBooks; Back Office doesn't integrate with it, so the deal paused.", judge: { id: 37, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "GONG", loc: "call 49 (Boom customer Estate, TX) @25:26, @34:23", shows: "A solo broker does CDAs by hand in Excel and emails title; table funds so agents are paid the same day.", judge: { id: 38, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "MELWS", loc: "M2 @12:10-15:30", shows: "QuickBooks doesn't produce a CDA, so Workspace's CDA is still sent to title; the agent copy is watermarked by default.", judge: { id: 39, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
     ],
@@ -95,7 +95,7 @@ export const CITATIONS_4A: Record<string, { evidence: Citation[]; against: Citat
       { source: "SUPPORT2", loc: "§1 sampled cases, transaction transfer", shows: "Transaction transfer when an agent moves or leaves is a routine support workflow: broker admins email to move an agent's transactions between accounts.", judge: { id: 40, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "VRS", loc: "T2.10", shows: "Offboarding reassigns the agent's files to the broker and retains them five years.", judge: { id: 41, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "GONG", loc: "call 41 (The customer Estate Ranch, TX) @46:47-48:03", shows: "Ops staff: a departing agent should get a link to their own transactions (two years), with seven-year retention.", judge: { id: 42, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
-      { source: "GONG", loc: "call 17 (RE/MAX customerty Specialists, Canada) @15:59-17:24", shows: "A broker: a peer brokerage lost deal data when an agent left under the member-benefit account; wants files to stay in the broker account.", judge: { id: 43, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
+      { source: "GONG", loc: "call 17 (RE/MAX Realty Specialists, Canada) @15:59-17:24", shows: "A broker: a peer brokerage lost deal data when an agent left under the member-benefit account; wants files to stay in the broker account.", judge: { id: 43, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "MELWS", loc: "M11 @38:43-40:22", shows: "Capture why and where they went; choose per deal what happens (release stale listings, keep under-contract and high-value deals).", judge: { id: 44, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
     ],
     against: [
@@ -103,7 +103,7 @@ export const CITATIONS_4A: Record<string, { evidence: Citation[]; against: Citat
   },
   "associate-reports": {
     evidence: [
-      { source: "GONG", loc: "call 13 (LKV customerty) @54:05", shows: "A broker wants agent-profile reporting such as which agents' licences expire this month.", judge: { id: 45, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
+      { source: "GONG", loc: "call 13 (LKV Realty) @54:05", shows: "A broker wants agent-profile reporting such as which agents' licences expire this month.", judge: { id: 45, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "GONG", loc: "call 35 (Luxe Properties, FL) @6:38", shows: "A QC department checks that every MLS listing has a signed listing agreement.", judge: { id: 46, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "GONG", loc: "call 37 (Private Label customer Estate, OK) @26:16-26:58", shows: "A broker plans to charge inactive agents (no closing in a year) a monthly fee, conditional on closings.", judge: { id: 47, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
       { source: "VRS", loc: "T2.5", shows: "The listing-vs-MLS reconciliation report is run via the receptionist, not the broker.", judge: { id: 48, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
@@ -149,7 +149,7 @@ export const CITATIONS_4A: Record<string, { evidence: Citation[]; against: Citat
       { source: "MELWS", loc: "Intranet / social @50:08", shows: "Social should not take over Home; it matters from roughly 50–60 agents and multiple offices; make it an optional module.", claimType: "workflow", judge: { id: 64, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4a" } },
     ],
     against: [
-      { source: "GONG", loc: "call 33 (Thrive customerty Group, Canada, ~50 agents) @1:18, @6:33", shows: "Agents at one brokerage asked for a place to post exclusive listings and buyer needs; WhatsApp falls off really quick: a feed ask.", claimType: "workflow", judge: { id: 65, relevance: 3, direction: "contradicts", faithful: "Y", sufficient: "Y", run: "4a" } },
+      { source: "GONG", loc: "call 33 (Thrive Realty Group, Canada, ~50 agents) @1:18, @6:33", shows: "Agents at one brokerage asked for a place to post exclusive listings and buyer needs; WhatsApp falls off really quick: a feed ask.", claimType: "workflow", judge: { id: 65, relevance: 3, direction: "contradicts", faithful: "Y", sufficient: "Y", run: "4a" } },
     ],
   },
   "checklist-rules": {

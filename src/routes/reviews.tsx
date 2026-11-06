@@ -27,6 +27,7 @@ import { RejectionsQueue, ReviewRightsPanel } from "@/features/review/Rejections
 import { rejectionRows } from "@/domain/queue";
 import { cn } from "@/lib/utils";
 import { TraceTag } from "@/trace/TraceUI";
+import { AiMeter } from "@/features/ai/AiBits";
 
 export const Route = createFileRoute("/reviews")({
   head: () => ({ meta: [{ title: "Reviews | Transact" }] }),
@@ -190,7 +191,11 @@ function ReviewsPage() {
         </div>
       )}
       {view === "docs" && strict && can(actor, "doc.review") ? (
-        <NewDocsQueue office={office} onOffice={setOffice} />
+        <div className="space-y-4">
+          <NewDocsQueue office={office} onOffice={setOffice} />
+          {/* 4b: the D6 meter sits with the queue the AI feeds. */}
+          <div className="max-w-md"><AiMeter /></div>
+        </div>
       ) : view === "rejections" && strict && can(actor, "doc.review") ? (
         <RejectionsQueue office={office} />
       ) : view === "rights" && strict && can(actor, "doc.review") ? (

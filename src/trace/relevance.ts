@@ -54,7 +54,7 @@ export const CAN_GROUND: Record<MaterialKind, ClaimType[]> = {
 };
 
 export interface RelevanceResult {
-  status: Exclude<EvidenceStatus, "hypothesis" | "contradicted">;
+  status: Exclude<EvidenceStatus, "hypothesis">;
   /** Distinct origins whose sources can ground the card's claim type. */
   origins: string[];
   /** Declared status claims more than the rules allow. */
@@ -102,6 +102,12 @@ export function assessRelevance(f: FeatureTrace): RelevanceResult | null {
   const contra = judged
     ? [...f.evidence, ...(f.against ?? [])].filter((c) => c.judge?.direction === "contradicts")
     : (f.against ?? []);
+  // 4b: nothing supports and the judge marks on-card citations as contradicting: that is "contradicted", not
+  // "design choice" (which means no source bears on the claim at all). First used by ai-pay (D6).
+  if (status === "design choice" && judged && contra.length && contra.some((c) => (c.judge?.relevance ?? 0) >= 2)) {
+    status = "contradicted";
+    notes.push(`No citation supports the decision and the judge marks ${contra.length} as contradicting it (${contra.map((c) => `${c.source}${c.loc ? " " + c.loc : ""}`).join("; ")}).`);
+  }
   if (status === "grounded" && contra.length) {
     status = "partial";
     notes.push(

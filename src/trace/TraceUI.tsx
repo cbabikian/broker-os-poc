@@ -111,6 +111,8 @@ export function FeatureDetail({ f }: { f: FeatureTrace }) {
           </Chip>
         ))}
         {f.newIn4a && <Chip tone="brand">New in 4a</Chip>}
+        {f.newIn4b && <Chip tone="brand">New in 4b</Chip>}
+        {f.simulated && <Chip tone="warn">Simulated AI</Chip>}
         {f.traceRun === "4a" && !f.newIn4a && <Chip>Rebuilt in 4a</Chip>}
         {f.designChoice && <Chip tone="info">Design choice</Chip>}
         {f.proposed && <Chip tone="warn">Proposed</Chip>}
@@ -125,6 +127,14 @@ export function FeatureDetail({ f }: { f: FeatureTrace }) {
         <p className="rounded-xl border border-warn/40 bg-warn-soft px-3 py-2 text-xs">
           <span className="font-medium">Proposed.</span> {f.proposed}
         </p>
+      )}
+      {f.simulated && (
+        <p className="rounded-xl border border-warn/40 bg-warn-soft px-3 py-2 text-xs">
+          <span className="font-medium">Simulated AI.</span> {f.simulated}
+        </p>
+      )}
+      {f.deepens && f.deepens.length > 0 && (
+        <p className="text-xs text-muted-foreground">Deepens: {f.deepens.join(", ")}.</p>
       )}
 
       {f.statusChange && (
