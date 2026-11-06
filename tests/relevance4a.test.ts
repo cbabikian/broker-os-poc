@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FEATURES_4A } from "../src/trace/features.4a";
-import { FEATURES_P3 } from "../src/trace/features.p3";
+import { FEATURES_P3, FEATURES_P3_UNJUDGED } from "../src/trace/features.p3";
 import { CARDS_4A } from "../src/trace/cards";
 import { assessRelevance, deployedOnCodeAlone, SOURCE_KIND } from "../src/trace/relevance";
 
@@ -86,5 +86,25 @@ describe("phase 4a trace (build brief rules 1–7)", () => {
 
   it("no capability statement claims deployment on code alone (rule B)", () => {
     for (const f of FEATURES_4A) expect(deployedOnCodeAlone(f), f.id).toEqual([]);
+  });
+});
+
+describe("phase 3 re-run under the judge-aware rule (2026-11-06)", () => {
+  it("attaches a verdict to every phase 3 citation that has a text source", () => {
+    const all = FEATURES_P3.flatMap((f) => [...f.evidence, ...(f.against ?? [])]);
+    const judged = all.filter((c) => c.judge);
+    expect(all).toHaveLength(60);
+    expect(judged).toHaveLength(57);
+    expect(judged.filter((c) => c.judge!.run === "dan-2026-11-06")).toHaveLength(22);
+    expect(judged.filter((c) => c.judge!.run === "p3")).toHaveLength(35);
+    const unjudged = all.filter((c) => !c.judge).map((c) => c.source).sort();
+    expect(unjudged).toEqual(["DAN", "USAGESIZE", "USAGESIZE"]);
+  });
+  it("moves only training-record once silent citations stop grounding", () => {
+    const before = Object.fromEntries(FEATURES_P3_UNJUDGED.map((f) => [f.id, f.status]));
+    const after = Object.fromEntries(FEATURES_P3.map((f) => [f.id, f.status]));
+    expect(before["training-record"]).toBe("grounded");
+    expect(after["training-record"]).toBe("partial");
+    for (const id of Object.keys(before)) if (id !== "training-record") expect(after[id], id).toBe(before[id]);
   });
 });

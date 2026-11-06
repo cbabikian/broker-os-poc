@@ -1,5 +1,6 @@
 import type { Citation, FeatureTrace } from "./types";
 import { CARDS_P3, retrievalFor } from "./cards.p3";
+import { P3_JUDGE } from "./citations.p3.judge.gen";
 import { applyRelevance } from "./relevance";
 
 /** Phase 3 features (Nov 2). Evidence is paraphrased and cited; no customer text. */
@@ -531,11 +532,24 @@ const RAW_P3: FeatureTrace[] = [
   },
 ];
 
-/** Attach question cards, per-citation claim types and the retrieval log, then let the relevance rules set the status. */
-export const FEATURES_P3: FeatureTrace[] = RAW_P3.map((f): FeatureTrace => {
+/** Phase 3 statuses as they stood before the judge-aware rule: cards + rules only, no verdicts (the "before" column). */
+export const FEATURES_P3_UNJUDGED: FeatureTrace[] = RAW_P3.map((f): FeatureTrace => {
   const e = CARDS_P3[f.id];
   if (!e) return f;
   const evidence = f.evidence.map((c): Citation => { const t = e.claim?.[c.source]; return t ? { ...c, claimType: t } : c; });
   const withCard: FeatureTrace = { ...f, evidence, card: e.card, retrieval: retrievalFor(f.id, f.evidence) };
   return applyRelevance(withCard);
+});
+
+/** Re-run of 2026-11-06: the same citations with verdicts attached (Dan's labels for 22, the citation judge's run p3
+ *  for 35, none for the 3 with no text source), then the judge-aware relevance rules. */
+const judged = (featureId: string, where: "evidence" | "against", c: Citation): Citation => {
+  const v = P3_JUDGE[`${featureId}|${where}|${c.source}|${c.loc ?? ""}`];
+  return v ? { ...c, judge: v } : c;
+};
+export const FEATURES_P3: FeatureTrace[] = FEATURES_P3_UNJUDGED.map((f): FeatureTrace => {
+  if (!f.card) return f;
+  const base: FeatureTrace = { ...f, evidence: f.evidence.map((c) => judged(f.id, "evidence", c)) };
+  const withAgainst: FeatureTrace = f.against ? { ...base, against: f.against.map((c) => judged(f.id, "against", c)) } : base;
+  return applyRelevance(withAgainst);
 });
