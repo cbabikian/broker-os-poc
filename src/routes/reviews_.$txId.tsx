@@ -33,6 +33,7 @@ import {
   reviewDoc,
   runAIReview,
   sendToBroker,
+  waiveRequirement,
 } from "@/domain/actions";
 import { LockedTerms } from "@/features/transaction/DealPanels";
 import { TraceTag } from "@/trace/TraceUI";
@@ -232,6 +233,21 @@ function ReviewFile() {
               />
             )}
           </div>
+          {/* 4a (A): waive a required item outright, with the reason and approver recorded */}
+          {current &&
+            !orphan &&
+            current.rule.level === "required" &&
+            ["required_now", "required_later", "denied", "exemption_requested"].includes(current.status) &&
+            can(actor, "review.waive") &&
+            tx.agentId !== actor.id &&
+            !tx.filedAt && (
+              <WaiveBar
+                title={current.rule.title}
+                mandatory={Boolean(current.rule.mandatory)}
+                canMandatory={can(actor, "review.mandatory")}
+                onWaive={(reason) => waiveRequirement(tx.id, current.rule.id, reason)}
+              />
+            )}
           {/* Decision bar */}
           {((canDecideDoc &&
             doc?.review === "on_file" &&
@@ -520,6 +536,54 @@ function AIPanel({ doc }: { doc: DocFile }) {
       <p className="mt-2 text-[11px] text-muted-foreground">
         Suggestions only. The reviewer decides; AI never approves.
       </p>
+    </div>
+  );
+}
+
+/** 4a (A): reviewer waiver with a required reason (Gong call 31: "does the reviewer have the authority to waive"). */
+function WaiveBar({
+  title,
+  mandatory,
+  canMandatory,
+  onWaive,
+}: {
+  title: string;
+  mandatory: boolean;
+  canMandatory: boolean;
+  onWaive: (reason: string) => void;
+}) {
+  const [reason, setReason] = useState("");
+  const blocked = mandatory && !canMandatory;
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-t border-border bg-warn-soft/40 px-4 py-2">
+      <span className="text-xs text-muted-foreground">
+        {blocked
+          ? `${title} is office-mandatory: only the managing broker can waive it.`
+          : `Waive ${title} for this deal? The reason and your name go on the file.`}
+      </span>
+      {!blocked && (
+        <>
+          <input
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            aria-label="Reason for waiving"
+            placeholder="Reason (required)"
+            className="h-8 min-w-56 flex-1 rounded-full border border-border bg-surface px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30"
+          />
+          <Btn
+            size="sm"
+            variant="outline"
+            disabled={!reason.trim()}
+            onClick={() => {
+              onWaive(reason.trim());
+              setReason("");
+            }}
+          >
+            Waive
+          </Btn>
+        </>
+      )}
+      <TraceTag id="checklist-rules" />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { enrichPhase3 } from "./seed.p3";
+import { enrichPhase4a } from "./seed.4a";
 import { TX_STATE_DEFAULTS } from "./rules.tx";
 import { buildOffboardPlan, seedRecruits, templateById } from "./onboarding";
 import type {
@@ -822,7 +823,7 @@ export function buildSeed(): AppData {
       });
     }
 
-  return enrichPhase3({
+  return enrichPhase4a(enrichPhase3({
     version: 6,
     now: DEMO_NOW,
     offices: OFFICES,
@@ -952,5 +953,5 @@ export function buildSeed(): AppData {
         status: "new",
       },
     ],
-  });
+  }));
 }

@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CalendarClock, Check, FileLock2, Link2, MessageSquare, Stamp, Unlink } from "lucide-react";
+import { CalendarClock, Check, FileLock2, Link2, MessageSquare, Plus, Stamp, Trash2, Unlink } from "lucide-react";
 import { BrokerOSTag, Btn, Card, Chip } from "@/components/kit";
-import { commentOnDoc, linkDeals, toggleChecklistItem, unlinkDeals } from "@/domain/actions";
+import { addAgentChecklistItem, commentOnDoc, linkDeals, removeChecklistItem, toggleChecklistItem, unlinkDeals } from "@/domain/actions";
 import { dateTime, personOf, relDay, shortDate } from "@/domain/format";
 import { can, canIn } from "@/domain/permissions";
-import { checklistFor, licenseExpired, PHASE_LABEL, PHASES } from "@/domain/requirements";
+import { checklistFor, checklistLevel, CONDITION_BECAUSE, LEVEL_LABEL, licenseExpired, PHASE_LABEL, PHASES } from "@/domain/requirements";
 import { useActor, useData } from "@/domain/store";
-import type { DocFile, RejectReason, Transaction } from "@/domain/types";
+import type { DocFile, Phase, RejectReason, Transaction } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
 import { cn } from "@/lib/utils";
 
@@ -219,14 +219,11 @@ export function BrokerChecklistTab({
   locked?: boolean;
 }) {
   const data = useData();
+  const actor = useActor();
   const items = checklistFor(tx, data);
-  if (!items.length)
-    return (
-      <Card>
-        <p className="text-sm text-muted-foreground">No checklist items for this kind of deal.</p>
-      </Card>
-    );
   const closing = tx.closingDate ? new Date(tx.closingDate).getTime() : undefined;
+  // 4a (A): the deal's own agent (or TC) adds their own steps; office items stay the office's.
+  const canAddOwn = editable && !tx.filedAt && (actor.id === tx.agentId || actor.role === "tc");
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -237,7 +234,13 @@ export function BrokerChecklistTab({
         </span>
         <BrokerOSTag />
         <TraceTag id="broker-checklist" />
+        <TraceTag id="checklist-rules" />
       </div>
+      {!items.length && (
+        <Card>
+          <p className="text-sm text-muted-foreground">No checklist items for this kind of deal.</p>
+        </Card>
+      )}
       {PHASES.map((p) => {
         const rows = items.filter((c) => c.item.phase === p);
         if (!rows.length) return null;
@@ -284,12 +287,29 @@ export function BrokerChecklistTab({
                         Due {shortDate(dueDate)}
                       </span>
                     )}
-                    {item.required ? (
+                    {item.when && (
+                      <Chip tone="info">{CONDITION_BECAUSE[item.when] ?? item.when}</Chip>
+                    )}
+                    {item.mandatory && <Chip tone="warn">Office mandatory</Chip>}
+                    {item.source === "agent" && (
+                      <Chip tone="brand">{item.addedBy === actor.id ? "My step" : "Agent's step"}</Chip>
+                    )}
+                    {checklistLevel(item) === "required" ? (
                       <Chip tone={due && !done ? "urgent" : "muted"}>Required</Chip>
                     ) : (
-                      <Chip tone="muted">Suggested</Chip>
+                      <Chip tone="muted">{LEVEL_LABEL[checklistLevel(item)]}</Chip>
                     )}
                     {!due && <Chip tone="muted">Later</Chip>}
+                    {item.source === "agent" && item.addedBy === actor.id && !tx.filedAt && (
+                      <button
+                        type="button"
+                        aria-label={`Remove ${item.title}`}
+                        onClick={() => removeChecklistItem(item.id)}
+                        className="text-muted-foreground hover:text-urgent"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    )}
                   </li>
                 );
               })}
@@ -297,7 +317,48 @@ export function BrokerChecklistTab({
           </Card>
         );
       })}
+      {canAddOwn && <OwnStepForm txId={tx.id} />}
     </div>
+  );
+}
+
+/** 4a (A): an agent's own step on this deal only (feedback: "can't add items broker has no slot for"). */
+function OwnStepForm({ txId }: { txId: string }) {
+  const [title, setTitle] = useState("");
+  const [phase, setPhase] = useState<Phase>("contract");
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border px-3 py-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!title.trim()) return;
+        addAgentChecklistItem(txId, title.trim(), phase);
+        setTitle("");
+      }}
+    >
+      <input
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        aria-label="My own step"
+        placeholder="Add a step of your own for this deal (it stays off the office list)"
+        className="h-8 min-w-64 flex-1 rounded-full border border-border bg-surface px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30"
+      />
+      <select
+        aria-label="Phase"
+        value={phase}
+        onChange={(e) => setPhase(e.target.value as Phase)}
+        className="h-8 rounded-full border border-border bg-surface px-2 text-sm"
+      >
+        {PHASES.map((p) => (
+          <option key={p} value={p}>
+            {PHASE_LABEL[p]}
+          </option>
+        ))}
+      </select>
+      <Btn size="sm" variant="outline" type="submit" disabled={!title.trim()}>
+        <Plus className="size-3" /> Add my step
+      </Btn>
+    </form>
   );
 }
 

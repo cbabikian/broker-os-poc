@@ -21,9 +21,10 @@ import {
 import { TraceTag } from "@/trace/TraceUI";
 import { SIDE_LABEL } from "@/domain/format";
 import { brokerOSOn, can } from "@/domain/permissions";
-import { allRules, PHASE_LABEL } from "@/domain/requirements";
+import { allRules, CONDITION_BECAUSE, CONDITION_UNLESS, LEVEL_LABEL, PHASE_LABEL, checklistLevel } from "@/domain/requirements";
+import { officeOf } from "@/domain/format";
 import { useActor, useData, useSession } from "@/domain/store";
-import type { Phase, RuleItem, Side, TxType } from "@/domain/types";
+import type { ConditionKey, Phase, RuleItem, RuleLevel, Side, TxType } from "@/domain/types";
 
 export const Route = createFileRoute("/checklists")({
   head: () => ({ meta: [{ title: "Checklists | Transact" }] }),
@@ -65,10 +66,11 @@ function ChecklistsPage() {
       </FoundationShell>
     );
 
-  const rules = allRules(data).filter((r) => r.txType === c.type && r.side === c.side);
+  const rules = allRules(data).filter((r) => r.txType === c.type && r.side === c.side && r.source !== "agent");
   const phases = Array.from(new Set(rules.map((r) => r.phase)));
   const stateCount = rules.filter((r) => r.source === "state").length;
-  const added = rules.filter((r) => r.source === "brokerage").length;
+  const added = rules.filter((r) => r.source === "brokerage" || r.source === "office").length;
+  const conditional = rules.filter((r) => r.when || r.unless).length;
 
   return (
     <FoundationShell>
@@ -93,8 +95,9 @@ function ChecklistsPage() {
           options={COMBOS.map((x) => ({ value: x.value, label: x.label }))}
         />
         <span className="text-sm text-muted-foreground">
-          {stateCount} Texas defaults · {added} Summit additions
+          {stateCount} Texas defaults · {added} Summit additions · {conditional} conditional
         </span>
+        <TraceTag id="checklist-rules" />
       </div>
       {adding && <AddRule type={c.type} side={c.side} onDone={() => setAdding(false)} />}
       <div className="space-y-4">
@@ -113,7 +116,9 @@ function ChecklistsPage() {
       <p className="mt-4 text-xs text-muted-foreground">
         Source: 1,415 Texas Workspace profiles (Aug 2026). Items shown are required or suggested by
         at least half of them. Conditions (financing, HOA, pre-1978, flood zone…) are a POC mapping
-        of Workspace's unlabelled Flags column — confirm with Aaron.
+        of Workspace's unlabelled Flags column — confirm with Aaron. New in 4a: a modifier can also
+        switch an item off (land, manufactured home, in-house), office additions can be mandatory,
+        and agents add their own steps on a deal.
       </p>
       <BrokerChecklistEditor c={c} />
     </FoundationShell>
@@ -121,6 +126,9 @@ function ChecklistsPage() {
 }
 
 function RuleRow({ r }: { r: RuleItem }) {
+  const data = useData();
+  const actor = useActor();
+  const canRemove = !r.mandatory || can(actor, "review.mandatory");
   return (
     <li className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-sm">
       {r.source === "state" ? (
@@ -129,11 +137,16 @@ function RuleRow({ r }: { r: RuleItem }) {
         <span className="size-3.5 rounded-full bg-brand" />
       )}
       <span className="min-w-0 flex-1">{r.title}</span>
-      {r.when && <Chip tone="info">if {r.when.replace(/([A-Z])/g, " $1").toLowerCase()}</Chip>}
+      {r.when && <Chip tone="info">if {CONDITION_BECAUSE[r.when]?.toLowerCase() ?? r.when}</Chip>}
+      {r.unless?.map((k) => (
+        <Chip key={k} tone="info">
+          {CONDITION_UNLESS[k]?.toLowerCase() ?? `not when ${k}`}
+        </Chip>
+      ))}
       {r.exemptible && <Chip tone="warn">Exemptible</Chip>}
-      <Chip tone={r.level === "required" ? "urgent" : "muted"}>
-        {r.level === "required" ? "Required" : "Recommended"}
-      </Chip>
+      {r.mandatory && <Chip tone="warn">Office mandatory</Chip>}
+      {r.officeId && <Chip>{officeOf(data, r.officeId)?.name}</Chip>}
+      <Chip tone={r.level === "required" ? "urgent" : "muted"}>{LEVEL_LABEL[r.level]}</Chip>
       {r.source === "state" ? (
         <span className="w-28 text-right text-xs text-muted-foreground">
           {Math.round((r.adoption ?? 0) * 100)}% of TX brokerages
@@ -144,8 +157,10 @@ function RuleRow({ r }: { r: RuleItem }) {
           <button
             type="button"
             aria-label="Remove requirement"
+            disabled={!canRemove}
+            title={canRemove ? "" : "Office-mandatory: only the managing broker can remove it"}
             onClick={() => removeBrokerageRule(r.id)}
-            className="text-muted-foreground hover:text-urgent"
+            className="text-muted-foreground hover:text-urgent disabled:opacity-40"
           >
             <Trash2 className="size-4" />
           </button>
@@ -155,10 +170,27 @@ function RuleRow({ r }: { r: RuleItem }) {
   );
 }
 
+const MODIFIERS: Array<{ value: ConditionKey | ""; label: string }> = [
+  { value: "", label: "Every deal" },
+  { value: "land", label: "Unimproved land" },
+  { value: "manufactured", label: "Manufactured home" },
+  { value: "inHouse", label: "In-house deal" },
+  { value: "financed", label: "Buyer financing" },
+  { value: "hoa", label: "HOA" },
+  { value: "floodZone", label: "Flood zone" },
+];
+
 function AddRule({ type, side, onDone }: { type: TxType; side: Side; onDone: () => void }) {
+  const data = useData();
+  const actor = useActor();
   const [title, setTitle] = useState("");
   const [phase, setPhase] = useState<Phase>("contract");
-  const [level, setLevel] = useState<"required" | "recommended">("required");
+  const [level, setLevel] = useState<RuleLevel>("required");
+  const [when, setWhen] = useState<ConditionKey | "">("");
+  const [unless, setUnless] = useState<ConditionKey | "">("");
+  const [officeId, setOfficeId] = useState<string>("");
+  const [mandatory, setMandatory] = useState(false);
+  const canMandatory = can(actor, "review.mandatory");
   return (
     <Card
       className="mb-4"
@@ -177,6 +209,10 @@ function AddRule({ type, side, onDone }: { type: TxType; side: Side; onDone: () 
             level,
             docType: "Collateral",
             exemptible: false,
+            ...(when ? { when } : {}),
+            ...(unless ? { unless: [unless] } : {}),
+            ...(officeId ? { officeId } : {}),
+            ...(mandatory && canMandatory ? { mandatory: true } : {}),
           });
           onDone();
         }}
@@ -203,13 +239,35 @@ function AddRule({ type, side, onDone }: { type: TxType; side: Side; onDone: () 
           onChange={setLevel}
           options={[
             { value: "required", label: "Required" },
-            { value: "recommended", label: "Recommended" },
+            { value: "recommended", label: "Suggested" },
+            { value: "optional", label: "Optional" },
           ]}
         />
+        <Select label="Applies when" value={when} onChange={(v: ConditionKey | "") => setWhen(v)} options={MODIFIERS} />
+        <Select
+          label="Not when"
+          value={unless}
+          onChange={(v: ConditionKey | "") => setUnless(v)}
+          options={MODIFIERS.map((m) => (m.value === "" ? { value: "" as const, label: "—" } : m))}
+        />
+        <Select
+          label="Office"
+          value={officeId}
+          onChange={setOfficeId}
+          options={[{ value: "", label: "All offices" }, ...data.offices.map((o) => ({ value: o.id, label: o.name }))]}
+        />
+        {canMandatory && (
+          <label className="flex items-center gap-1.5 text-xs">
+            <input type="checkbox" checked={mandatory} onChange={(e) => setMandatory(e.target.checked)} />
+            Mandatory (agents can't remove or waive it)
+          </label>
+        )}
         <Btn type="submit">Add</Btn>
       </form>
       <p className="mt-2 text-xs text-muted-foreground">
-        Applies to every matching deal immediately, across all offices.
+        Applies to every matching deal immediately{officeId ? ` in ${officeOf(data, officeId)?.name}` : ", across all offices"}.
+        {when ? ` Only when: ${CONDITION_BECAUSE[when]?.toLowerCase()}.` : ""}
+        {unless ? ` Switched off: ${CONDITION_UNLESS[unless]?.toLowerCase()}.` : ""}
       </p>
     </Card>
   );
@@ -221,11 +279,16 @@ function BrokerChecklistEditor({ c }: { c: { type: TxType; side: Side; label: st
   const actor = useActor();
   const [title, setTitle] = useState("");
   const [phase, setPhase] = useState<Phase>("contract");
-  const [req, setReq] = useState<"required" | "suggested">("suggested");
+  const [req, setReq] = useState<RuleLevel>("recommended");
+  const [when, setWhen] = useState<ConditionKey | "">("");
   const manage = can(actor, "rules.manage");
   const items = data.brokerChecklist.filter(
-    (i) => (i.txType === "any" || i.txType === c.type) && (i.side === "any" || i.side === c.side),
+    (i) =>
+      i.source !== "agent" &&
+      (i.txType === "any" || i.txType === c.type) &&
+      (i.side === "any" || i.side === c.side),
   );
+  const own = data.brokerChecklist.filter((i) => i.source === "agent").length;
   return (
     <Card
       title={`Summit checklist · ${c.label}`}
@@ -254,16 +317,25 @@ function BrokerChecklistEditor({ c }: { c: { type: TxType; side: Side; label: st
                 {i.dueBeforeClosing} days before closing
               </span>
             )}
-            <Chip tone={i.required ? "info" : "muted"}>
-              {i.required ? "Required" : "Suggested"}
+            {i.when && <Chip tone="info">if {CONDITION_BECAUSE[i.when]?.toLowerCase() ?? i.when}</Chip>}
+            {i.unless?.map((k) => (
+              <Chip key={k} tone="info">
+                {CONDITION_UNLESS[k]?.toLowerCase() ?? `not when ${k}`}
+              </Chip>
+            ))}
+            {i.mandatory && <Chip tone="warn">Office mandatory</Chip>}
+            {i.officeId && <Chip>{officeOf(data, i.officeId)?.name}</Chip>}
+            <Chip tone={checklistLevel(i) === "required" ? "info" : "muted"}>
+              {LEVEL_LABEL[checklistLevel(i)]}
             </Chip>
             {i.txType === "any" && i.side === "any" && <Chip>All deals</Chip>}
             {manage && (
               <button
                 type="button"
                 aria-label={`Remove ${i.title}`}
+                disabled={Boolean(i.mandatory) && !can(actor, "review.mandatory")}
                 onClick={() => removeChecklistItem(i.id)}
-                className="text-muted-foreground hover:text-urgent"
+                className="text-muted-foreground hover:text-urgent disabled:opacity-40"
               >
                 <Trash2 className="size-4" />
               </button>
@@ -283,6 +355,9 @@ function BrokerChecklistEditor({ c }: { c: { type: TxType; side: Side; label: st
               txType: c.type,
               side: c.side,
               required: req === "required",
+              level: req,
+              source: "brokerage",
+              ...(when ? { when } : {}),
             });
             setTitle("");
           }}
@@ -309,13 +384,20 @@ function BrokerChecklistEditor({ c }: { c: { type: TxType; side: Side; label: st
             onChange={setReq}
             options={[
               { value: "required", label: "Required" },
-              { value: "suggested", label: "Suggested" },
+              { value: "recommended", label: "Suggested" },
+              { value: "optional", label: "Optional" },
             ]}
           />
+          <Select label="Applies when" value={when} onChange={(v: ConditionKey | "") => setWhen(v)} options={MODIFIERS} />
           <Btn type="submit" disabled={!title.trim()}>
             <Plus className="size-4" /> Add step
           </Btn>
         </form>
+      )}
+      {own > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Agents have added {own} step{own === 1 ? "" : "s"} of their own on individual deals; those never change the office list.
+        </p>
       )}
     </Card>
   );

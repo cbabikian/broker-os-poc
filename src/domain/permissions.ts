@@ -23,7 +23,12 @@ export type Action =
   | "onboarding.sensitive"
   | "offboard"
   | "promos.manage"
-  | "hr.notes";
+  | "hr.notes"
+  // 4a (A, C): review rights that brokerages set per office (reviewer-roles). Defaults below; per-office
+  // grants in BrokerageSettings.reviewRights override them through canIn().
+  | "review.waive"
+  | "review.mandatory"
+  | "review.notices";
 
 const MATRIX: Record<Action, RoleId[]> = {
   "queue.view": ["reviewer", "tc", "office_manager", "broker"],
@@ -54,6 +59,13 @@ const MATRIX: Record<Action, RoleId[]> = {
   "promos.manage": ["broker", "office_manager"],
   // Phase 3: HR notes on a profile (Melissa WS @35:57). Not compliance.
   "hr.notes": ["broker", "office_manager"],
+  // 4a (A): waive a required item outright, with reason and approver recorded (Gong call 31: "does the
+  // reviewer have the authority to waive a required item").
+  "review.waive": ["reviewer", "broker"],
+  // 4a (C): make an item mandatory for an office (TD help request: a managing broker couldn't).
+  "review.mandatory": ["broker"],
+  // 4a (C): receive review notices for an office (Gong call 3/29: staff who own the paperwork).
+  "review.notices": ["reviewer", "broker", "office_manager"],
 };
 
 export const can = (actor: Person, action: Action) => MATRIX[action].includes(actor.role);

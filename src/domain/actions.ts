@@ -157,6 +157,34 @@ export function decideExemption(txId: string, ruleId: string, grant: boolean) {
   });
 }
 
+/**
+ * 4a (A): a reviewer waives a required item outright, with the reason and the approver recorded
+ * (Gong call 31; VRS: today the closing coordinator stops closings to push an exemption through).
+ * Needs review.waive in the deal's office (per-office grants, feature C). Office-mandatory items can
+ * only be waived by someone with review.mandatory for that office.
+ */
+export function waiveRequirement(txId: string, ruleId: string, reason: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    const a = actorOf(s);
+    if (!tx || !a || !writable(tx) || !reason.trim()) return;
+    const rule = allRules(s.data).find((r) => r.id === ruleId);
+    if (!rule || rule.level !== "required") return;
+    if (!allowed(s, "review.waive", tx.officeId)) return;
+    if (rule.mandatory && !allowed(s, "review.mandatory", tx.officeId)) return;
+    tx.exemptions = tx.exemptions.filter((e) => e.ruleId !== ruleId);
+    tx.exemptions.push({
+      ruleId,
+      state: "granted",
+      reason: reason.trim(),
+      requestedBy: a.id,
+      decidedBy: a.id,
+      waiver: { by: a.id, approvedBy: a.id, at: now() },
+    });
+    tx.history.push({ at: now(), by: a.id, text: `Waived ${rule.title}: ${reason.trim()}` });
+  });
+}
+
 /** Deal answers. Locked with the file; turning off an answer that carries a training gate is flagged. */
 export function setCondition(txId: string, key: string, on: boolean) {
   update((s) => {
@@ -713,16 +741,24 @@ export function postCDA(txId: string) {
 }
 
 // ---------- rules admin ----------
-export function addBrokerageRule(rule: Omit<RuleItem, "id" | "source">) {
+export function addBrokerageRule(rule: Omit<RuleItem, "id" | "source"> & { source?: "brokerage" | "office" }) {
   update((s) => {
-    if (allowed(s, "rules.manage"))
-      s.data.brokerageRules.push({ ...rule, id: uid("br"), source: "brokerage" });
+    if (!allowed(s, "rules.manage")) return;
+    const source = rule.officeId ? "office" : (rule.source ?? "brokerage");
+    // 4a (C): office-mandatory needs review.mandatory for that office.
+    if (rule.mandatory && !allowed(s, "review.mandatory", rule.officeId ?? actorOf(s)!.officeId)) return;
+    s.data.brokerageRules.push({ ...rule, id: uid("br"), source });
   });
 }
 export function removeBrokerageRule(id: string) {
   update((s) => {
-    if (allowed(s, "rules.manage"))
-      s.data.brokerageRules = s.data.brokerageRules.filter((r) => r.id !== id);
+    const a = actorOf(s);
+    const r = s.data.brokerageRules.find((x) => x.id === id);
+    if (!a || !r) return;
+    const own = r.source === "agent" && r.addedBy === a.id;
+    if (!own && !allowed(s, "rules.manage")) return;
+    if (r.mandatory && !allowed(s, "review.mandatory", r.officeId ?? a.officeId)) return;
+    s.data.brokerageRules = s.data.brokerageRules.filter((x) => x.id !== id);
   });
 }
 
@@ -1403,6 +1439,9 @@ export function linkDeals(aId: string, bId: string) {
     if (!allowed(s, "doc.review", a.officeId) || !allowed(s, "doc.review", b.officeId)) return;
     a.linkedTxId = b.id;
     b.linkedTxId = a.id;
+    // 4a (A): the link is what makes it an in-house deal; the INHO modifier switches its items on.
+    a.conditions.inHouse = true;
+    b.conditions.inHouse = true;
     for (const t of [a, b])
       t.history.push({
         at: now(),
@@ -1420,7 +1459,11 @@ export function unlinkDeals(txId: string) {
     if (b && !allowed(s, "doc.review", b.officeId)) return;
     if (b) b.history.push({ at: now(), by: s.session.actorId, text: "Unlinked in-house deal" });
     delete a.linkedTxId;
-    if (b) delete b.linkedTxId;
+    delete a.conditions.inHouse;
+    if (b) {
+      delete b.linkedTxId;
+      delete b.conditions.inHouse;
+    }
     a.history.push({ at: now(), by: s.session.actorId, text: "Unlinked in-house deal" });
   });
 }
@@ -1445,13 +1488,48 @@ export function toggleChecklistItem(txId: string, itemId: string) {
 export function addChecklistItem(item: Omit<ChecklistItem, "id">) {
   update((s) => {
     if (!allowed(s, "rules.manage") || !item.title.trim()) return;
+    // 4a (C): marking an item mandatory for an office needs review.mandatory there.
+    if (item.mandatory && !allowed(s, "review.mandatory", item.officeId ?? actorOf(s)!.officeId)) return;
     s.data.brokerChecklist.push({ ...item, title: item.title.trim(), id: uid("ck") });
   });
 }
 
+/**
+ * 4a (A): agents add their own steps to a deal (feedback: "can't add items broker has no slot for").
+ * The step lives on that deal only and never touches the office's items.
+ */
+export function addAgentChecklistItem(txId: string, title: string, phase: Phase) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    const a = actorOf(s);
+    if (!tx || !a || !writable(tx) || !worksDeal(s, tx) || !title.trim()) return;
+    s.data.brokerChecklist.push({
+      id: uid("ck"),
+      title: title.trim(),
+      phase,
+      txType: "any",
+      side: "any",
+      required: false,
+      level: "optional",
+      source: "agent",
+      txId,
+      addedBy: a.id,
+    });
+  });
+}
+
+/** Remove a step: rules managers for office/brokerage items (mandatory needs review.mandatory); agents only their own. */
 export function removeChecklistItem(id: string) {
   update((s) => {
-    if (!allowed(s, "rules.manage")) return;
+    const a = actorOf(s);
+    const item = s.data.brokerChecklist.find((c) => c.id === id);
+    if (!a || !item) return;
+    const own = item.source === "agent" && item.addedBy === a.id;
+    if (!own) {
+      if (!allowed(s, "rules.manage")) return;
+      // 4a (A): office-mandatory items can't be removed by anyone without the mandatory right (TD help requests).
+      if (item.mandatory && !allowed(s, "review.mandatory", item.officeId ?? a.officeId)) return;
+    }
     s.data.brokerChecklist = s.data.brokerChecklist.filter((c) => c.id !== id);
   });
 }

@@ -103,7 +103,15 @@ export type ConditionKey =
   | "coopBroker"
   | "waterDistrict"
   | "manufactured"
-  | "fellThrough";
+  | "fellThrough"
+  // 4a (A): property modifiers from the Workspace rules profile (LAND in 2,196 sites; INHO in 1,391).
+  | "land"
+  | "inHouse";
+
+/** 4a (A): requirement levels as Workspace names them (Required 19%, Suggested 4%, Optional 77% of rules). */
+export type RuleLevel = "required" | "recommended" | "optional";
+/** Who owns a rule or checklist item. Office and brokerage items can be mandatory; agents add their own. */
+export type RuleSource = "state" | "brokerage" | "office" | "agent";
 
 export interface RuleItem {
   id: string;
@@ -112,12 +120,22 @@ export interface RuleItem {
   side: Side;
   /** "termination" items only apply once a deal falls through. */
   phase: Phase | "termination";
-  level: "required" | "recommended";
+  /** "recommended" is Workspace's "Suggested"; "optional" never blocks and is shown collapsed. */
+  level: RuleLevel;
   docType: string;
   exemptible: boolean;
   when?: ConditionKey;
-  /** "state" = locked Texas default; "brokerage" = brokerage addition. */
-  source: "state" | "brokerage";
+  /** 4a (A): a modifier that removes the item (a land deal drops the Seller's Disclosure Notice). */
+  unless?: ConditionKey[];
+  /** "state" = locked Texas default; "brokerage" = brokerage addition; "office" = one office; "agent" = the agent's own item on one deal. */
+  source: RuleSource;
+  /** Office additions apply to that office's deals only. */
+  officeId?: string;
+  /** 4a (A): office-mandatory items can't be removed or waived away by agents. */
+  mandatory?: boolean;
+  /** Agent-added items live on one deal. */
+  txId?: string;
+  addedBy?: string;
   adoption?: number;
 }
 
@@ -183,6 +201,8 @@ export interface Exemption {
   reason: string;
   requestedBy: string;
   decidedBy?: string;
+  /** 4a (A): a reviewer waived the item outright; who waived, who approved, when. */
+  waiver?: { by: string; approvedBy: string; at: string };
 }
 
 export type ReviewLane =
@@ -272,6 +292,17 @@ export interface ChecklistItem {
   required: boolean;
   /** Days before closing it's due, if date-driven. */
   dueBeforeClosing?: number;
+  /** 4a (A): "optional" items never count; absent = required ? "required" : "recommended". */
+  level?: RuleLevel;
+  /** 4a (A): conditional on a deal answer or modifier; `unless` removes the step. */
+  when?: ConditionKey;
+  unless?: ConditionKey[];
+  /** 4a (A): brokerage (default), one office, or an agent's own step on one deal. */
+  source?: Exclude<RuleSource, "state">;
+  officeId?: string;
+  mandatory?: boolean;
+  txId?: string;
+  addedBy?: string;
 }
 
 export type LockedField = "price" | "closingDate" | "commissionPct";

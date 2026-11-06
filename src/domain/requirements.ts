@@ -1,13 +1,16 @@
 import { TX_STATE_DEFAULTS } from "./rules.tx";
+import { TX_MODIFIER_RULES, withModifiers } from "./rules.tx.4a";
 import { agentGates, GATE_LABEL } from "./onboarding";
 import type {
   AppData,
+  ChecklistItem,
   ConditionKey,
   DocFile,
   Exemption,
   GateId,
   Phase,
   RuleItem,
+  RuleLevel,
   Transaction,
 } from "./types";
 
@@ -25,6 +28,8 @@ export const DEAL_QUESTIONS: Array<{ key: ConditionKey; q: string; because: stri
     because: "Property is in a flood zone",
   },
   { key: "manufactured", q: "Is it a manufactured home?", because: "Manufactured home" },
+  // 4a (A): land is its own kind of deal (VRS: agents request exemptions on every land deal today).
+  { key: "land", q: "Is it unimproved land (no dwelling)?", because: "Unimproved land" },
   { key: "shortSale", q: "Is this a short sale?", because: "Short sale" },
   { key: "sellerFinanced", q: "Is the seller financing?", because: "Seller financing" },
   {
@@ -42,7 +47,22 @@ export const CONDITION_BECAUSE: Partial<Record<ConditionKey, string>> = {
   ...Object.fromEntries(DEAL_QUESTIONS.map((x) => [x.key, x.because])),
   closingExtended: "Closing date was amended",
   fellThrough: "Deal fell through",
+  inHouse: "In-house deal (both sides at Summit)",
 };
+/** What switched an item off (4a: `unless` modifiers). */
+export const CONDITION_UNLESS: Partial<Record<ConditionKey, string>> = {
+  land: "Not on unimproved land",
+  manufactured: "Not for a manufactured home",
+  inHouse: "Not on an in-house deal",
+  financed: "Not when financed",
+};
+
+/** 4a (A): conditions on the deal, including the ones the system sets (in-house from the link). */
+export const dealConditions = (tx: Transaction): Partial<Record<ConditionKey, boolean>> =>
+  tx.linkedTxId ? { ...tx.conditions, inHouse: true } : tx.conditions;
+
+const modifierOff = (cond: Partial<Record<ConditionKey, boolean>>, unless?: ConditionKey[]) =>
+  Boolean(unless?.some((k) => cond[k]));
 
 /** Training gates that stop this deal being submitted (Broker OS onboarding → Transact). */
 export function gateBlocks(
@@ -99,19 +119,26 @@ export const REQ_LABEL: Record<ReqStatus, string> = {
   recommended: "Recommended",
 };
 
-/** All rules that could apply: locked state defaults plus brokerage additions. */
+/** All rules that could apply: locked state defaults (with 4a modifier deletions), modifier inserts, brokerage, office and agent additions. */
 export function allRules(data: AppData): RuleItem[] {
-  return [...TX_STATE_DEFAULTS, ...data.brokerageRules];
+  return [...withModifiers(TX_STATE_DEFAULTS), ...TX_MODIFIER_RULES, ...data.brokerageRules];
 }
 
-/** Rules that apply to this deal: type, side, conditions, and termination items only once it fell through. */
+/**
+ * Rules that apply to this deal: type, side, conditions (`when` inserts, `unless` removes), office scope,
+ * agent-added items on this deal only, and termination items only once it fell through.
+ */
 export function applicableRules(tx: Transaction, data: AppData): RuleItem[] {
   const fellThrough = tx.status === "fell_through";
+  const cond = dealConditions(tx);
   return allRules(data).filter((r) => {
     if (r.txType !== tx.type || r.side !== tx.side) return false;
+    if (r.officeId && r.officeId !== tx.officeId) return false;
+    if (r.txId && r.txId !== tx.id) return false;
     if (r.phase === "termination") return fellThrough;
     if (r.when === "fellThrough") return fellThrough;
-    if (r.when && !tx.conditions[r.when]) return false;
+    if (r.when && !cond[r.when]) return false;
+    if (modifierOff(cond, r.unless)) return false;
     return true;
   });
 }
@@ -139,7 +166,7 @@ export function computeRequirements(
       else if (latest?.review === "denied") status = "denied";
       else if (latest) status = "on_file";
       else if (exemption?.state === "requested") status = "exemption_requested";
-      else if (!strict || rule.level === "recommended") status = "recommended";
+      else if (!strict || rule.level !== "required") status = "recommended";
       else status = due ? "required_now" : "required_later";
       const blocking =
         strict &&
@@ -186,7 +213,7 @@ export function canSubmit(tx: Transaction, reqs: Requirement[], data: AppData, s
   if (licenseExpired(data, tx.agentId))
     return { ok: false, reason: "Licence expired. Upload the renewal to your profile first." };
   // Phase 3 (M6): required broker checklist items due by this phase count like documents.
-  const todo = checklistFor(tx, data).filter((c) => c.due && c.item.required && !c.done).length;
+  const todo = checklistFor(tx, data).filter((c) => c.due && checklistLevel(c.item) === "required" && !c.done).length;
   const missing = reqs.filter((r) => r.blocking).length + todo;
   if (missing > 0 && data.settings.submitMode === "block")
     return {
@@ -201,12 +228,36 @@ export const licenseExpired = (data: AppData, personId: string) => {
   return Boolean(exp && exp < data.now);
 };
 
-/** Broker checklist items that apply to this deal, with whether they are due yet and done. */
+/** 4a (A): state or brokerage items a modifier switched off for this deal, so the agent sees why they are missing. */
+export function switchedOffRules(tx: Transaction, data: AppData): Array<{ rule: RuleItem; by: ConditionKey }> {
+  const cond = dealConditions(tx);
+  const out: Array<{ rule: RuleItem; by: ConditionKey }> = [];
+  for (const r of allRules(data)) {
+    if (r.txType !== tx.type || r.side !== tx.side || r.txId) continue;
+    const by = r.unless?.find((k) => cond[k]);
+    if (by) out.push({ rule: r, by });
+  }
+  return out;
+}
+
+export const LEVEL_LABEL: Record<RuleLevel, string> = { required: "Required", recommended: "Suggested", optional: "Optional" };
+
+/** Effective level of a checklist step (4a: Required / Suggested / Optional). */
+export const checklistLevel = (i: ChecklistItem): RuleLevel =>
+  i.level ?? (i.required ? "required" : "recommended");
+
+/** Broker checklist items that apply to this deal (type, side, office, conditions, the agent's own), with whether they are due yet and done. */
 export function checklistFor(tx: Transaction, data: AppData) {
+  const cond = dealConditions(tx);
   return (data.brokerChecklist ?? [])
     .filter(
       (i) =>
-        (i.txType === "any" || i.txType === tx.type) && (i.side === "any" || i.side === tx.side),
+        (i.txType === "any" || i.txType === tx.type) &&
+        (i.side === "any" || i.side === tx.side) &&
+        (!i.officeId || i.officeId === tx.officeId) &&
+        (!i.txId || i.txId === tx.id) &&
+        (!i.when || cond[i.when]) &&
+        !modifierOff(cond, i.unless),
     )
     .map((item) => ({
       item,
