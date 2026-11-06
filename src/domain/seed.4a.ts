@@ -4,6 +4,8 @@
  *     Houston Galleria, an in-house step, a recorded waiver and an agent-added step.
  *  C  reviewer roles: per-office grants (Dana approves in Austin pre-review; Grace receives review notices
  *     in San Antonio) and a history of rejection tasks so time-to-resolution means something.
+ *  D  cap tracking (module off by default): cap plans for the "90/10 cap" agents and Jordan, a prorated
+ *     join-year cap for Farah, a ledger that puts Jordan near his cap and one agent past it.
  */
 import type { AppData, Transaction } from "./types";
 
@@ -163,6 +165,55 @@ export function enrichPhase4a(d: AppData): AppData {
       ...(hours !== null ? { resolvedAt: new Date(new Date(created).getTime() + hours * 36e5).toISOString() } : {}),
     });
   });
+
+  // ---- D · cap plans (Back Office owns these in production) and a ledger of this year's brokerage shares.
+  d.settings.capTracking ??= false;
+  const plans: Array<[string, number, number, string]> = [
+    ["jordan", 10000, 10, "2026-01-05"],
+    ["agent-2", 10000, 10, "2024-03-11"],
+    ["agent-6", 10000, 10, "2025-06-02"],
+    ["agent-10", 18000, 20, "2023-09-18"],
+    ["farah", 10000, 10, "2026-10-20"],
+  ];
+  for (const [id, cap, pct, joinedAt] of plans) {
+    const p = d.people.find((x) => x.id === id);
+    if (!p || p.capPlan) continue;
+    p.plan = `${100 - pct}/${pct} cap`;
+    p.capPlan = { cap, brokeragePct: pct, postCapPct: 0, joinedAt, label: `${100 - pct}/${pct} to a $${cap.toLocaleString("en-US")} cap` };
+  }
+  // The "Approved, waiting on funding" deal is Jordan's, so posting its CDA shows the cut-to-remainder.
+  const waiting = d.transactions.find((t) => t.scenario === "Approved, waiting on funding");
+  if (waiting && waiting.officeId === "aus") waiting.agentId = "jordan";
+  if (!d.capLedger) {
+    d.capLedger = [];
+    const closed = (agentId: string) => d.transactions.filter((t) => t.agentId === agentId && t.status === "closed");
+    const entry = (agentId: string, i: number, at: string, gross: number, planned: number, taken: number, remainingAfter: number) =>
+      d.capLedger!.push({
+        id: `cap-${agentId}-${i}`,
+        agentId,
+        txId: closed(agentId)[i]?.id ?? d.transactions.find((t) => t.agentId === agentId && t.lane !== "approved")?.id ?? "tx-001",
+        at,
+        gross,
+        plannedShare: planned,
+        brokerageShare: taken,
+        cutToRemainder: taken < planned,
+        remainingAfter,
+        by: "marcus",
+      });
+    // Jordan: four closings this year, $8,650 of $10,000 paid.
+    entry("jordan", 0, at(now, -200, 10), 21000, 2100, 2100, 7900);
+    entry("jordan", 1, at(now, -140, 10), 24500, 2450, 2450, 5450);
+    entry("jordan", 2, at(now, -75, 10), 19000, 1900, 1900, 3550);
+    entry("jordan", 3, at(now, -21, 10), 22000, 2200, 2200, 1350);
+    // agent-2 hit the cap in September: the last split was cut to the remainder.
+    entry("agent-2", 0, at(now, -230, 10), 30000, 3000, 3000, 7000);
+    entry("agent-2", 1, at(now, -160, 10), 32000, 3200, 3200, 3800);
+    entry("agent-2", 2, at(now, -90, 10), 28000, 2800, 2800, 1000);
+    entry("agent-2", 3, at(now, -48, 10), 26000, 2600, 1000, 0);
+    // agent-6: mid-way.
+    entry("agent-6", 0, at(now, -120, 10), 18000, 1800, 1800, 8200);
+    entry("agent-6", 1, at(now, -40, 10), 20000, 2000, 2000, 6200);
+  }
 
   return d;
 }

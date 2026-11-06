@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BadgeDollarSign, Check, Database, RefreshCw } from "lucide-react";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
@@ -17,6 +18,7 @@ import {
 import { completeStage, nextStage, postCDA, setCdaAgentCopy } from "@/domain/actions";
 import { FundingRequestButton } from "@/features/funding/FundingRequestButton";
 import { TraceTag } from "@/trace/TraceUI";
+import { CapEffect, CapLedgerView } from "@/features/funding/CapLedger";
 import { daysFrom, money, personOf, relDay, STAGE_LABEL } from "@/domain/format";
 import { brokerOSOn, can, canIn, coversOffice } from "@/domain/permissions";
 import { useActor, useData, useSession } from "@/domain/store";
@@ -69,6 +71,7 @@ function FundingPage() {
   const data = useData();
   const actor = useActor();
   const { client } = useSession();
+  const [view, setView] = useState<"pipeline" | "cap">("pipeline");
   if (!brokerOSOn(data, client))
     return (
       <FoundationShell>
@@ -121,6 +124,22 @@ function FundingPage() {
           </>
         }
       />
+      {data.settings.capTracking && (
+        <div className="mb-4">
+          <Segmented
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "pipeline", label: "Pipeline" },
+              { value: "cap", label: "Cap ledger (proposed)" },
+            ]}
+          />
+        </div>
+      )}
+      {view === "cap" && data.settings.capTracking ? (
+        <CapLedgerView />
+      ) : (
+      <>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           label="Waiting on confirmation"
@@ -253,11 +272,12 @@ function FundingPage() {
                       In-house deal: this side has its own CDA; volume counts once in reports.
                     </p>
                   )}
-                  {c.cap && data.settings.backOffice && (
+                  {c.cap && data.settings.backOffice && !data.settings.capTracking && (
                     <p className="mt-1 text-[11px] text-muted-foreground">
                       Cap: {money(c.cap.paid)} of {money(c.cap.of)} paid this year (Back Office)
                     </p>
                   )}
+                  {next === "funding" && <CapEffect tx={t} agent={agent} />}
                 </div>
                 <div className="flex flex-col items-end gap-1">
                   {next === "funding" && !t.funding ? (
@@ -309,6 +329,8 @@ function FundingPage() {
           );
         })}
       </div>
+      </>
+      )}
     </FoundationShell>
   );
 }

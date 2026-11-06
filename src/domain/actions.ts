@@ -30,6 +30,7 @@ import {
 import type { State } from "./store";
 import { can, canIn, gatesApply, holdersOf, strictFor, type Action } from "./permissions";
 import { itemsToCreate, mapRows, parseImport, resolveMapping, type ImportSource } from "./importer";
+import { splitForDeal } from "./cap";
 import type {
   Channel,
   ChecklistItem,
@@ -502,6 +503,8 @@ export function grantReviewRights(personId: string, officeId: string | "all", ri
     s.data.settings.reviewRights = list;
   });
 }
+/** 4a (D): cap tracking module switch (D11 proposed; off by default). Demo panel. */
+export const setCapTracking = (on: boolean) => update((s) => void (s.data.settings.capTracking = on));
 export const setRejectionDueDays = (days: number) =>
   update((s) => {
     if (allowed(s, "settings.manage") && days >= 0) s.data.settings.rejectionDueDays = days;
@@ -834,6 +837,47 @@ export function postCDA(txId: string) {
     if (nextStage(tx.stages) !== "funding") return;
     tx.funding.postedTo = s.data.settings.backOffice ? "backoffice" : "quickbooks";
     tx.funding.postedAt = now();
+    // 4a (D): with the cap module on, the CDA recalculates the remaining cap and cuts the last split to it;
+    // the broker and the agent are told when the cap is hit.
+    const agent = s.data.people.find((p) => p.id === tx.agentId);
+    const split = splitForDeal(s.data, tx, agent);
+    if (split && agent) {
+      (s.data.capLedger ??= []).push({
+        id: uid("cap"),
+        agentId: agent.id,
+        txId: tx.id,
+        at: now(),
+        gross: split.gross,
+        plannedShare: split.planned,
+        brokerageShare: split.taken,
+        cutToRemainder: split.cut,
+        remainingAfter: split.remainingAfter,
+        by: s.session.actorId,
+      });
+      tx.history.push({
+        at: now(),
+        by: s.session.actorId,
+        text: split.cut
+          ? `Cap: brokerage split cut to the remaining ${Math.round(split.taken)} (plan share ${Math.round(split.planned)})`
+          : `Cap: brokerage split ${Math.round(split.taken)}; ${Math.round(split.remainingAfter)} left on the cap`,
+      });
+      if (split.hitsCap) {
+        const broker = s.data.people.find((p) => p.role === "broker" && !p.inactive);
+        for (const to of [agent.id, broker?.id].filter((x): x is string => Boolean(x)))
+          s.data.tasks.push({
+            id: uid("task"),
+            title: to === agent.id ? "You've hit your cap: splits move to your post-cap plan" : `${agent.name} hit their cap on ${tx.ref}`,
+            detail: `Cap ${agent.capPlan!.label}: reached with this CDA (${tx.address}). Next deals pay at the post-cap share.`,
+            source: "notice",
+            assigneeId: to,
+            fromId: s.session.actorId,
+            txId: tx.id,
+            due: now(),
+            done: false,
+            createdAt: now(),
+          });
+      }
+    }
     // Phase 3 (M2): without Back Office, Broker OS generates the CDA and contribution letters
     // (QuickBooks doesn't make a disbursement). With Back Office, Back Office issues the CDA.
     if (!s.data.settings.backOffice) {

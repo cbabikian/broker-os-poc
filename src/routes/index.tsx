@@ -32,6 +32,7 @@ import type { AppData, Person } from "@/domain/types";
 import { cn } from "@/lib/utils";
 import { SponsoredSlot } from "@/features/home/SponsoredSlot";
 import { CommunitySnippet } from "@/features/home/CommunitySnippet";
+import { CapProgressCard } from "@/features/funding/CapLedger";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Home | Foundation" }] }),
@@ -81,7 +82,8 @@ function Home() {
 
       {client === "brokerage" && strict && <NoticesModule />}
       {client === "brokerage" && strict && (
-        <div className="mt-4">
+        <div className="mt-4 space-y-4">
+          <CapProgressCard />
           <CommunitySnippet />
         </div>
       )}

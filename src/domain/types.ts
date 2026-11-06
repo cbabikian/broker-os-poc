@@ -34,6 +34,34 @@ export interface Person {
   hrNotes?: HrNote[];
   /** Training record on the profile (M13): courses, hours, who verified. */
   training?: TrainingRecord[];
+  /** 4a (D): commission cap plan (optional module, D11 proposed). Set from Back Office in production. */
+  capPlan?: CapPlan;
+}
+
+/** 4a (D): e.g. 90/10 with a $10,000 cap: brokeragePct 10 until the cap, then postCapPct (0 = agent keeps 100%). */
+export interface CapPlan {
+  cap: number;
+  brokeragePct: number;
+  postCapPct: number;
+  /** Join date: a join-year cap is prorated by the months left in the year. */
+  joinedAt: string;
+  label: string;
+}
+
+/** 4a (D): one brokerage-share entry on an agent's cap ledger, written when a CDA posts. */
+export interface CapEntry {
+  id: string;
+  agentId: string;
+  txId: string;
+  at: string;
+  gross: number;
+  /** Share the plan would have taken. */
+  plannedShare: number;
+  /** Share taken: cut to the remainder when the cap was close. */
+  brokerageShare: number;
+  cutToRemainder: boolean;
+  remainingAfter: number;
+  by: string;
 }
 
 export interface HrNote {
@@ -88,6 +116,8 @@ export interface BrokerageSettings {
   reviewRights?: ReviewGrant[];
   /** 4a (C): days an agent gets to clear a rejection before it escalates (default 2). */
   rejectionDueDays?: number;
+  /** 4a (D): cap tracking module (D11 proposed). Off by default. */
+  capTracking?: boolean;
 }
 
 /** 4a (C): one person's extra review rights in one office (or every office). */
@@ -434,6 +464,8 @@ export interface AppData {
   posts: Post[];
   /** 4a (B): checklist / template imports with their mapping (demo CSVs only). */
   imports?: ChecklistImport[];
+  /** 4a (D): cap ledger entries written when CDAs post (module on). */
+  capLedger?: CapEntry[];
 }
 
 import type { ChecklistImport } from "./importer";

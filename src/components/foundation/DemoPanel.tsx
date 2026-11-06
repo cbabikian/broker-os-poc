@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import {
   setActor,
   setBackOffice,
+  setCapTracking,
   setCommunity,
   setCommunityFeed,
   setClient,
@@ -108,6 +109,9 @@ export function DemoPanel() {
                 <Switch checked={data.settings.communityFeed} onCheckedChange={setCommunityFeed} />
               </Row>
             )}
+            <Row label="Cap tracking module" hint="Proposed (D11): cap ledger, CDA recalculation, cap notices. Off by default.">
+              <Switch checked={Boolean(data.settings.capTracking)} onCheckedChange={setCapTracking} />
+            </Row>
           </div>
 
           <p className="mt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">

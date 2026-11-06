@@ -8,6 +8,7 @@ import { getState, resetDemo } from "../src/domain/store";
 import { applicableRules, checklistFor, computeRequirements, switchedOffRules } from "../src/domain/requirements";
 import { detectSource, mapRows, parseCsv, parseImport, readinessByOffice } from "../src/domain/importer";
 import { medianResolutionHours, rejectionRows } from "../src/domain/queue";
+import { capStatus, proratedCap, splitForDeal } from "../src/domain/cap";
 import { canIn, holdersOf } from "../src/domain/permissions";
 import { IMPORT_SAMPLES } from "../src/domain/importSamples";
 
@@ -268,5 +269,53 @@ describe("4a C: reviewer roles per office; rejections become owned tasks", () =>
     const median = medianResolutionHours(rejectionRows(data()));
     expect(median).not.toBeNull();
     expect(median!).toBeGreaterThan(0);
+  });
+});
+
+describe("4a D: commission cap tracking (optional module, proposed D11)", () => {
+  it("is off by default and prorates a join-year cap by the months left", () => {
+    expect(data().settings.capTracking).toBe(false);
+    const farah = data().people.find((p) => p.id === "farah")!;
+    expect(proratedCap(farah.capPlan!, data().now)).toBe(Math.round((10000 * 3) / 12)); // joined Oct 20
+    const jordan = capStatus(data(), "jordan")!;
+    expect(jordan.cap).toBe(10000);
+    expect(jordan.paid).toBe(8650);
+    expect(jordan.remaining).toBe(1350);
+    expect(jordan.hit).toBe(false);
+    const capped = capStatus(data(), "agent-2")!;
+    expect(capped.hit).toBe(true);
+    expect(capped.currentPct).toBe(0);
+    expect(capped.entries.at(-1)!.cutToRemainder).toBe(true);
+  });
+
+  it("with the module off, posting a CDA writes no ledger entry", () => {
+    as("marcus");
+    const before = (data().capLedger ?? []).length;
+    A.postCDA("tx-007");
+    expect((data().capLedger ?? []).length).toBe(before);
+  });
+
+  it("with the module on, the CDA cuts the last split to the remainder and notifies the broker and the agent", () => {
+    as("melissa");
+    A.setCapTracking(true);
+    const t = tx("tx-007"); // Jordan's deal waiting on funding
+    expect(t.agentId).toBe("jordan");
+    const preview = splitForDeal(data(), t, data().people.find((p) => p.id === "jordan"))!;
+    expect(preview.planned).toBeGreaterThan(1350);
+    expect(preview.taken).toBe(1350);
+    expect(preview.cut).toBe(true);
+    expect(preview.hitsCap).toBe(true);
+    as("marcus");
+    A.postCDA("tx-007");
+    const entry = data().capLedger!.filter((e) => e.txId === "tx-007").at(-1)!;
+    expect(entry.brokerageShare).toBe(1350);
+    expect(entry.cutToRemainder).toBe(true);
+    expect(entry.remainingAfter).toBe(0);
+    const st = capStatus(data(), "jordan")!;
+    expect(st.hit).toBe(true);
+    expect(st.currentPct).toBe(0);
+    const notices = data().tasks.filter((x) => x.txId === "tx-007" && x.source === "notice");
+    expect(notices.map((x) => x.assigneeId).sort()).toEqual(["jordan", "melissa"]);
+    expect(tx("tx-007").history.some((h) => h.text.startsWith("Cap: brokerage split cut"))).toBe(true);
   });
 });
