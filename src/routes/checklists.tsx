@@ -19,6 +19,7 @@ import {
   removeChecklistItem,
 } from "@/domain/actions";
 import { TraceTag } from "@/trace/TraceUI";
+import { ImportView } from "@/features/checklists/ImportView";
 import { SIDE_LABEL } from "@/domain/format";
 import { brokerOSOn, can } from "@/domain/permissions";
 import { allRules, CONDITION_BECAUSE, CONDITION_UNLESS, LEVEL_LABEL, PHASE_LABEL, checklistLevel } from "@/domain/requirements";
@@ -44,6 +45,7 @@ function ChecklistsPage() {
   const { client } = useSession();
   const [combo, setCombo] = useState("sale-buyer");
   const [adding, setAdding] = useState(false);
+  const [view, setView] = useState<"rules" | "import">("rules");
   const c = COMBOS.find((x) => x.value === combo)!;
   const on = brokerOSOn(data, client);
 
@@ -82,12 +84,28 @@ function ChecklistsPage() {
         actions={
           <>
             <BrokerOSTag />
-            <Btn onClick={() => setAdding((v) => !v)}>
-              <Plus className="size-4" /> Add requirement
-            </Btn>
+            {view === "rules" && (
+              <Btn onClick={() => setAdding((v) => !v)}>
+                <Plus className="size-4" /> Add requirement
+              </Btn>
+            )}
           </>
         }
       />
+      <div className="mb-4">
+        <Segmented
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "rules", label: "Requirements & steps" },
+            { value: "import", label: "Import", ...(data.imports?.length ? { count: data.imports.length } : {}) },
+          ]}
+        />
+      </div>
+      {view === "import" ? (
+        <ImportView />
+      ) : (
+      <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Segmented
           value={combo}
@@ -121,6 +139,8 @@ function ChecklistsPage() {
         and agents add their own steps on a deal.
       </p>
       <BrokerChecklistEditor c={c} />
+      </>
+      )}
     </FoundationShell>
   );
 }

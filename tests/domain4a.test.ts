@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import * as A from "../src/domain/actions";
 import { getState, resetDemo } from "../src/domain/store";
 import { applicableRules, checklistFor, computeRequirements, switchedOffRules } from "../src/domain/requirements";
+import { detectSource, mapRows, parseCsv, parseImport, readinessByOffice } from "../src/domain/importer";
+import { IMPORT_SAMPLES } from "../src/domain/importSamples";
 
 const data = () => getState().data;
 const as = (id: string) => A.setActor(id);
@@ -139,5 +141,65 @@ describe("4a A: checklist rules, conditional by deal, with recorded waivers", ()
     expect(data().brokerChecklist.some((i) => i.id === "ck-tc24")).toBe(true);
     A.removeChecklistItem(own.id);
     expect(data().brokerChecklist.some((i) => i.id === own.id)).toBe(false);
+  });
+});
+
+describe("4a B: checklist and template import with a mapping view", () => {
+  it("parses CSV with quotes and detects the source from the headers", () => {
+    expect(parseCsv('a,"b, c",d\n1,"x ""y""",3')).toEqual([["a", "b, c", "d"], ["1", 'x "y"', "3"]]);
+    expect(detectSource(["Checklist Name", "Section", "Item", "Form", "Transaction Type", "Side", "Mandatory"])).toBe("td");
+    expect(detectSource(["Checklist", "Stage", "Document", "Library Form", "Required", "Status"])).toBe("zipforms");
+    expect(detectSource(["SiteTag", "ProfileName", "Phase", "DocumentTitle", "Requirement", "Exemptible"])).toBe("workspace");
+    expect(detectSource(["title", "phase", "level"])).toBe("generic");
+  });
+
+  it("maps a TD export: known forms map, tasks become steps, blanks need review, junk is unmapped", () => {
+    const { source, rows } = parseImport(IMPORT_SAMPLES.td.csv);
+    expect(source).toBe("td");
+    const ms = mapRows(rows, data());
+    const by = (title: string) => ms[rows.findIndex((r) => r.title === title)]!;
+    expect(by("Residential Contract")).toMatchObject({ status: "mapped", kind: "document", matchesRuleId: expect.stringMatching(/^tx-/) });
+    expect(by("Summit Wire Fraud Advisory (signed)")).toMatchObject({ status: "mapped", matchesRuleId: "br-001" });
+    expect(by("Order the home warranty")).toMatchObject({ status: "mapped", kind: "step", phase: "contract", level: "optional" });
+    expect(by("Lockbox serial number on file").status).toBe("needs_review");
+    expect(by("Shred paper file after 7 years").status).not.toBe("mapped");
+    expect(ms.filter((m) => m.status === "mapped").length).toBeGreaterThanOrEqual(14);
+  });
+
+  it("recognises zipForms, Workspace and generic layouts", () => {
+    for (const [src, pct] of [["zipforms", 50], ["workspace", 80], ["generic", 70]] as const) {
+      const { source, rows } = parseImport(IMPORT_SAMPLES[src].csv);
+      expect(source).toBe(src);
+      const ms = mapRows(rows, data());
+      const score = Math.round(((ms.filter((m) => m.status === "mapped").length + ms.filter((m) => m.status === "needs_review").length / 2) / ms.length) * 100);
+      expect(score, src).toBeGreaterThanOrEqual(pct);
+    }
+    const g = mapRows(parseImport(IMPORT_SAMPLES.generic.csv).rows, data());
+    expect(g.at(-1)!.status).toBe("unmapped"); // "Office party RSVP"
+  });
+
+  it("the admin resolves a row, applies the import, and the readiness score reflects it; agents can't import", () => {
+    as("jordan");
+    expect(A.startImport("x.csv", IMPORT_SAMPLES.td.csv, "all")).toBeUndefined();
+    as("melissa");
+    const id = A.startImport(IMPORT_SAMPLES.td.fileName, IMPORT_SAMPLES.td.csv, "hou")!;
+    const imp = () => data().imports!.find((i) => i.id === id)!;
+    const pending = imp().mappings.find((m) => m.status === "needs_review")!;
+    A.resolveImportRow(id, pending.n, { kind: "document", phase: "start", level: "optional" });
+    expect(imp().mappings.find((m) => m.n === pending.n)!.status).toBe("mapped");
+    const rulesBefore = data().brokerageRules.length;
+    const stepsBefore = data().brokerChecklist.length;
+    A.applyImport(id);
+    expect(imp().appliedAt).toBeTruthy();
+    expect(data().brokerageRules.length + data().brokerChecklist.length - rulesBefore - stepsBefore).toBe(imp().appliedCount);
+    // office-scoped: new items carry the office
+    const added = data().brokerChecklist.filter((i) => i.officeId === "hou");
+    expect(added.length).toBeGreaterThan(0);
+    const r = readinessByOffice(data());
+    expect(r.find((x) => x.officeId === "hou")!.score).toBeGreaterThan(0);
+    expect(r.find((x) => x.officeId === "aus")!.total).toBe(0);
+    // applying twice adds nothing
+    A.applyImport(id);
+    expect(data().brokerChecklist.filter((i) => i.officeId === "hou").length).toBe(added.length);
   });
 });

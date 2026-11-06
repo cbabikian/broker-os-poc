@@ -28,6 +28,7 @@ import {
 } from "./onboarding";
 import type { State } from "./store";
 import { can, canIn, gatesApply, strictFor, type Action } from "./permissions";
+import { itemsToCreate, mapRows, parseImport, resolveMapping, type ImportSource } from "./importer";
 import type {
   Channel,
   ChecklistItem,
@@ -182,6 +183,68 @@ export function waiveRequirement(txId: string, ruleId: string, reason: string) {
       waiver: { by: a.id, approvedBy: a.id, at: now() },
     });
     tx.history.push({ at: now(), by: a.id, text: `Waived ${rule.title}: ${reason.trim()}` });
+  });
+}
+
+// ---------- 4a (B): checklist / template import ----------
+/** Parse and map an export (CSV text). Rules managers only; nothing is applied until applyImport. */
+export function startImport(fileName: string, csv: string, officeId: string | "all", sourceHint?: ImportSource): string | undefined {
+  let id: string | undefined;
+  update((s) => {
+    if (!allowed(s, "rules.manage")) return;
+    const { source, rows } = parseImport(csv, sourceHint);
+    if (!rows.length) return;
+    id = uid("imp");
+    (s.data.imports ??= []).push({
+      id,
+      source,
+      fileName,
+      officeId,
+      by: s.session.actorId,
+      at: now(),
+      rows,
+      mappings: mapRows(rows, s.data),
+    });
+  });
+  return id;
+}
+
+/** The admin resolves a needs-review row (kind, phase, level, deal kinds). */
+export function resolveImportRow(importId: string, n: number, fix: Parameters<typeof resolveMapping>[1]) {
+  update((s) => {
+    const imp = s.data.imports?.find((i) => i.id === importId);
+    if (!imp || imp.appliedAt || !allowed(s, "rules.manage")) return;
+    imp.mappings = imp.mappings.map((m) => (m.n === n ? resolveMapping(m, fix) : m));
+  });
+}
+
+/** Drop an unmapped or unwanted row from the import (it never becomes an item). */
+export function dismissImportRow(importId: string, n: number) {
+  update((s) => {
+    const imp = s.data.imports?.find((i) => i.id === importId);
+    if (!imp || imp.appliedAt || !allowed(s, "rules.manage")) return;
+    imp.mappings = imp.mappings.filter((m) => m.n !== n);
+    imp.rows = imp.rows.filter((r) => r.n !== n);
+  });
+}
+
+/** Create the mapped rows as Summit requirements and steps. Rows that match an existing rule add nothing. */
+export function applyImport(importId: string) {
+  update((s) => {
+    const imp = s.data.imports?.find((i) => i.id === importId);
+    if (!imp || imp.appliedAt || !allowed(s, "rules.manage")) return;
+    const { rules, steps } = itemsToCreate(imp);
+    for (const r of rules) s.data.brokerageRules.push({ ...r, id: uid("br") });
+    for (const st of steps) s.data.brokerChecklist.push({ ...st, id: uid("ck") });
+    imp.appliedAt = now();
+    imp.appliedCount = rules.length + steps.length;
+  });
+}
+
+export function discardImport(importId: string) {
+  update((s) => {
+    if (!allowed(s, "rules.manage") || !s.data.imports) return;
+    s.data.imports = s.data.imports.filter((i) => i.id !== importId);
   });
 }
 

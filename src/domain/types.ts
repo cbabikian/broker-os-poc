@@ -407,7 +407,12 @@ export interface AppData {
   mlsListings: MlsListing[];
   /** Community module posts (D10). */
   posts: Post[];
+  /** 4a (B): checklist / template imports with their mapping (demo CSVs only). */
+  imports?: ChecklistImport[];
 }
+
+import type { ChecklistImport } from "./importer";
+export type { ChecklistImport };
 
 export interface MlsListing {
   mlsId: string;
