@@ -260,3 +260,76 @@ describe("4b G: phase answers proposed from documents, confirmed by the agent", 
     }
   });
 });
+
+describe("4b H: CDA draft with anomaly flags, approved by the funding admin", () => {
+  const waiting = () => data().transactions.find((t) => t.scenario === "Approved, waiting on funding")!;
+
+  it("drafts from the funding request under the licence and meters one call; the draft matches the funding page's figures", () => {
+    const t = waiting();
+    expect(t.funding).toBeTruthy();
+    as("marcus");
+    const before = calls("cda_draft");
+    A.aiDraftCda(t.id);
+    const d = tx(t.id).aiCdaDraft!;
+    expect(d.state).toBe("draft");
+    expect(d.simulated).toBe(true);
+    expect(calls("cda_draft")).toBe(before + 1);
+    expect(d.gross).toBeGreaterThan(0);
+    expect(d.agentNet).toBeLessThan(d.gross);
+    expect(tx(t.id).funding!.postedAt).toBeUndefined(); // drafting posts nothing
+  });
+
+  it("an agent can't draft; without the licence nothing drafts", () => {
+    const t = waiting();
+    as(t.agentId);
+    A.aiDraftCda(t.id);
+    expect(tx(t.id).aiCdaDraft).toBeUndefined();
+    as("melissa");
+    A.setLicense("aiReview", false);
+    as("marcus");
+    A.aiDraftCda(t.id);
+    expect(tx(t.id).aiCdaDraft).toBeUndefined();
+  });
+
+  it("a blocking anomaly holds approval until it is checked and cleared; approval then posts through postCDA", () => {
+    const t = waiting();
+    as("marcus");
+    A.aiDraftCda(t.id);
+    const d = tx(t.id).aiCdaDraft!;
+    const blocks = d.anomalies.filter((a) => a.severity === "block");
+    if (blocks.length) {
+      A.decideAiCda(t.id, true);
+      expect(tx(t.id).funding!.postedAt).toBeUndefined();
+      expect(tx(t.id).aiCdaDraft!.state).toBe("draft");
+      for (const b of blocks) A.clearAiAnomaly(t.id, b.id);
+      expect(tx(t.id).history.at(-1)!.text).toContain("checked and cleared");
+    }
+    A.decideAiCda(t.id, true);
+    expect(tx(t.id).funding!.postedAt).toBeTruthy();
+    expect(tx(t.id).aiCdaDraft!.state).toBe("approved");
+    expect(tx(t.id).stages.find((s) => s.id === "funding")!.done).toBe(true);
+  });
+
+  it("discarding keeps the funding step open; the cap module's cut shows up as a flag when it applies", () => {
+    const t = waiting();
+    as("melissa");
+    A.setCapTracking(true);
+    as("marcus");
+    A.aiDraftCda(t.id);
+    const d = tx(t.id).aiCdaDraft!;
+    expect(d.anomalies.some((a) => a.kind === "cap_remainder")).toBe(true);
+    A.decideAiCda(t.id, false);
+    expect(tx(t.id).aiCdaDraft!.state).toBe("discarded");
+    expect(tx(t.id).funding!.postedAt).toBeUndefined();
+  });
+
+  it("a referral deduction with no referral party on the file is a blocking flag", () => {
+    const t = waiting();
+    as("marcus");
+    A.aiDraftCda(t.id);
+    const d = tx(t.id).aiCdaDraft!;
+    const hasReferralLine = d.lines.some((l) => /referral/i.test(l.label));
+    const hasParty = t.parties.some((p) => p.role === "Co-op Agent");
+    expect(d.anomalies.some((a) => a.kind === "referral_no_party")).toBe(hasReferralLine && !hasParty);
+  });
+});

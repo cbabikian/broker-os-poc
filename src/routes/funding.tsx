@@ -19,6 +19,7 @@ import { completeStage, nextStage, postCDA, setCdaAgentCopy } from "@/domain/act
 import { FundingRequestButton } from "@/features/funding/FundingRequestButton";
 import { TraceTag } from "@/trace/TraceUI";
 import { CapEffect, CapLedgerView } from "@/features/funding/CapLedger";
+import { AiCdaDraftPanel } from "@/features/funding/AiCdaDraft";
 import { cda } from "@/domain/cda";
 import { daysFrom, money, personOf, relDay, STAGE_LABEL } from "@/domain/format";
 import { brokerOSOn, can, canIn, coversOffice } from "@/domain/permissions";
@@ -241,6 +242,11 @@ function FundingPage() {
                     </p>
                   )}
                   {next === "funding" && <CapEffect tx={t} agent={agent} />}
+                  {next === "funding" && t.funding && (
+                    <div className="mt-2">
+                      <AiCdaDraftPanel tx={t} canPost={canIn(actor, "stage.funding", t.officeId)} />
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-col items-end gap-1">
                   {next === "funding" && !t.funding ? (
