@@ -329,7 +329,7 @@ describe("4b H: CDA draft with anomaly flags, approved by the funding admin", ()
     A.aiDraftCda(t.id);
     const d = tx(t.id).aiCdaDraft!;
     const hasReferralLine = d.lines.some((l) => /referral/i.test(l.label));
-    const hasParty = t.parties.some((p) => p.role === "Co-op Agent");
+    const hasParty = t.parties.some((p) => /referr/i.test(`${p.name} ${p.company ?? ""}`));
     expect(d.anomalies.some((a) => a.kind === "referral_no_party")).toBe(hasReferralLine && !hasParty);
   });
 });

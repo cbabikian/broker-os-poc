@@ -73,13 +73,15 @@ export function simulatePreReview(data: AppData, doc: DocFile, at: string): AiPr
   const rule = allRules(data).find((r) => r.id === doc.ruleId);
   const tx = data.transactions.find((t) => t.id === doc.txId);
   const h = hashOf(doc.id + doc.name);
-  const pick = h % 7; // 0-4 pick a finding, 5-6 clear
+  // Roughly two documents in seven get a finding (Pendo: most approvals are clean clicks); which one is a second hash.
+  const flagged = h % 7 < 2;
   const land = Boolean(tx?.conditions.land);
   let findings: AiFindingItem[] = [];
   let reason: AiPreReview["reason"];
-  if (pick <= 4) {
+  if (flagged) {
+    const pick = (h >>> 3) % 5;
     // The "wrong form" finding is only plausible on a land deal that still carries the residential contract.
-    const f = PRE_FINDINGS[pick === 4 && !land ? 2 : pick]!;
+    const f = PRE_FINDINGS[pick === 4 && !land ? (h >>> 6) % 4 : pick]!;
     findings = [
       {
         id: `aif-${h.toString(36)}`,
@@ -259,13 +261,15 @@ export function simulateCdaDraft(data: AppData, tx: Transaction, at: string): Ai
       });
   }
   const referral = c.lines.find((l) => /referral/i.test(l.label));
-  if (referral && !tx.parties.some((p) => p.role === "Co-op Agent"))
+  // The mock CDA pays "Referral agent" by label; a real payee must be a named party on the file.
+  const namedReferral = tx.parties.some((p) => /referr/i.test(`${p.name} ${p.company ?? ""}`));
+  if (referral && !namedReferral)
     anomalies.push({
       id: "an-ref",
       kind: "referral_no_party",
       severity: "block",
-      title: "Referral fee with no referral party on the file",
-      detail: `${referral.label} (${Math.round(referral.amount)}) is deducted, but no referring agent is listed on the deal.`,
+      title: "Referral fee with no named referral party on the file",
+      detail: `${referral.label} (${Math.round(referral.amount)}) is deducted, but nobody on the file is named as the referring agent or brokerage.`,
     });
   if (n % 4 === 1)
     anomalies.push({

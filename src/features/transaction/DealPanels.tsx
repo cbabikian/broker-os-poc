@@ -79,12 +79,12 @@ export function DealQuestions({ tx, editable }: { tx: Transaction; editable: boo
                     <span className="font-mono text-[11px] text-muted-foreground">{p.sourceLine}</span>
                     {editable && (
                       <span className="flex gap-1">
-                        <button type="button" aria-label={`Confirm ${q.q}`} onClick={() => decideAiAnswer(tx.id, q.key, true)} className="rounded-full border border-border p-0.5 hover:bg-secondary">
-                          <Check className="size-3" />
-                        </button>
-                        <button type="button" aria-label={`Dismiss proposal for ${q.q}`} onClick={() => decideAiAnswer(tx.id, q.key, false)} className="rounded-full border border-border p-0.5 hover:bg-secondary">
-                          <X className="size-3" />
-                        </button>
+                        <Btn size="sm" variant="outline" onClick={() => decideAiAnswer(tx.id, q.key, true)}>
+                          <Check className="size-3" /> Confirm
+                        </Btn>
+                        <Btn size="sm" variant="ghost" onClick={() => decideAiAnswer(tx.id, q.key, false)}>
+                          <X className="size-3" /> Dismiss
+                        </Btn>
                       </span>
                     )}
                   </span>

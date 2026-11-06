@@ -7,6 +7,7 @@
  *  H  nothing seeded: the funding admin drafts the CDA on the waiting deal with one click.
  */
 import { simulateAmendment, simulatePhaseAnswers, simulatePreReview } from "./ai";
+import { allRules } from "./requirements";
 import type { AiCall, AppData } from "./types";
 
 const at = (now: string, offset: number, hour = 12) => {
@@ -71,6 +72,14 @@ export function enrichPhase4b(d: AppData): AppData {
   // ---- G · proposed answers on the land listing (4a): the listing says "Lots and Land", the contract says cash.
   const land = d.transactions.find((t) => t.id === "tx-4a1");
   if (land) {
+    // The land listing (4a) has no paper yet: two uploads from yesterday give the reader something to read.
+    if (!d.documents.some((x) => x.txId === land.id))
+      for (const [i, name] of ["Unimproved_Property_Contract.pdf", "MLS_Listing_Sheet.pdf"].entries()) {
+        const rule = i === 0 ? allRules(d).find((r) => /unimproved property contract/i.test(r.title)) : undefined;
+        const doc = { id: `doc-4b-land-${i}`, txId: land.id, ruleId: rule?.id ?? null, name, uploadedBy: land.agentId, uploadedAt: at(now, -1, 14 + i), pages: 3, review: "on_file" as const };
+        d.documents.push({ ...doc, aiPre: simulatePreReview(d, doc, doc.uploadedAt) });
+        d.aiCalls.push({ id: `aic-${doc.id}`, kind: "prereview", at: doc.uploadedAt, by: doc.uploadedBy, txId: land.id, docId: doc.id });
+      }
     land.aiAnswers = simulatePhaseAnswers(d, land).filter(
       (p) => Boolean(land.conditions[p.key]) !== p.value,
     );
