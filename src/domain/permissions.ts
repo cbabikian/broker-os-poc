@@ -1,4 +1,4 @@
-import type { AppData, ClientContext, Person, RoleId, Transaction } from "./types";
+import type { AppData, ClientContext, Person, ReviewGrant, ReviewRight, RoleId, Transaction } from "./types";
 
 export type Action =
   | "queue.view"
@@ -68,15 +68,47 @@ const MATRIX: Record<Action, RoleId[]> = {
   "review.notices": ["reviewer", "broker", "office_manager"],
 };
 
-export const can = (actor: Person, action: Action) => MATRIX[action].includes(actor.role);
+/**
+ * 4a (C): per-office review grants, mirrored from BrokerageSettings.reviewRights by the store on every update
+ * (same pattern as onboarding template overrides). A grant adds a right in one office or everywhere; role
+ * defaults still apply. Checked here so every write that calls can()/canIn() honours them.
+ */
+let GRANTS: ReviewGrant[] = [];
+export const setReviewGrants = (g: ReviewGrant[] | undefined) => {
+  GRANTS = g ?? [];
+};
+/** Which grant right unlocks which action. */
+const RIGHT_FOR: Partial<Record<Action, ReviewRight>> = {
+  "doc.review": "approve",
+  "exemption.decide": "approve",
+  "queue.view": "approve",
+  "review.waive": "waive",
+  "review.mandatory": "mandatory",
+  "review.notices": "notices",
+};
+const granted = (actor: Person, action: Action, officeId?: string) => {
+  const right = RIGHT_FOR[action];
+  if (!right) return false;
+  return GRANTS.some(
+    (g) => g.personId === actor.id && g.rights.includes(right) && (officeId === undefined || g.officeId === "all" || g.officeId === officeId),
+  );
+};
+/** Everyone who holds a review right in an office (role default or grant). */
+export function holdersOf(people: Person[], right: ReviewRight, officeId: string): Person[] {
+  const action = (Object.keys(RIGHT_FOR) as Action[]).find((a) => RIGHT_FOR[a] === right && a !== "queue.view" && a !== "exemption.decide")!;
+  return people.filter((p) => !p.inactive && canIn(p, action, officeId));
+}
+
+export const can = (actor: Person, action: Action) =>
+  MATRIX[action].includes(actor.role) || granted(actor, action);
 
 /** Office managers act on their own office only; brokers and compliance cover every office. */
 export const coversOffice = (actor: Person, officeId: string) =>
   actor.role !== "office_manager" || actor.officeId === officeId;
 
-/** can() plus office scope, for records that belong to one office. */
+/** can() plus office scope, for records that belong to one office. Per-office grants (4a C) count here. */
 export const canIn = (actor: Person, action: Action, officeId: string) =>
-  can(actor, action) && coversOffice(actor, officeId);
+  (MATRIX[action].includes(actor.role) && coversOffice(actor, officeId)) || granted(actor, action, officeId);
 
 export const ROLE_LABEL: Record<RoleId, string> = {
   agent: "Agent",

@@ -14,6 +14,7 @@ import type {
   OnbItemState,
   Phase,
   Recruit,
+  ReviewRight,
   RuleItem,
   StageId,
   Task,
@@ -27,7 +28,7 @@ import {
   templateFor,
 } from "./onboarding";
 import type { State } from "./store";
-import { can, canIn, gatesApply, strictFor, type Action } from "./permissions";
+import { can, canIn, gatesApply, holdersOf, strictFor, type Action } from "./permissions";
 import { itemsToCreate, mapRows, parseImport, resolveMapping, type ImportSource } from "./importer";
 import type {
   Channel,
@@ -121,9 +122,12 @@ export function uploadDoc(txId: string, ruleId: string | null, title: string) {
         : {}),
     });
     if (ai) s.data.aiReviewsUsed += 1;
-    // Re-uploading a denied item closes the correction task.
+    // Re-uploading a denied item closes the correction task (4a C: and records the resolution time).
     s.data.tasks.forEach((t) => {
-      if (t.txId === txId && t.ruleId === ruleId && t.source === "review") t.done = true;
+      if (t.txId === txId && t.ruleId === ruleId && t.source === "review" && !t.done) {
+        t.done = true;
+        t.resolvedAt = now();
+      }
     });
     tx.history.push({ at: now(), by: s.session.actorId, text: `Uploaded ${name}` });
     // Phase 3 (M1): any amendment asks whether the closing date moved, until someone answers.
@@ -423,6 +427,11 @@ function decideDoc(
   });
   if (!approve) {
     const rule = allRules(s.data).find((r) => r.id === doc.ruleId);
+    // 4a (C): every rejection is an owned task with a due date and an escalation path (Dan's pick from brief
+    // 4; Pendo: 256 TD offices reject, 98 add notes; Gong call 3: staff who own the paperwork want it).
+    const days = s.data.settings.rejectionDueDays ?? 2;
+    const due = addDays(now(), days);
+    const escalateTo = escalationTarget(s, tx.officeId, tx.agentId);
     s.data.tasks.push({
       id: uid("task"),
       title: `Correct ${rule?.title ?? doc.name}`,
@@ -432,13 +441,71 @@ function decideDoc(
       fromId: s.session.actorId,
       txId: tx.id,
       ...(doc.ruleId ? { ruleId: doc.ruleId } : {}),
-      due: now(),
+      docId: doc.id,
+      due,
+      ...(escalateTo ? { escalateTo, escalateAt: addDays(due, 1) } : {}),
       done: false,
       createdAt: now(),
     });
   }
   return true;
 }
+
+const addDays = (iso: string, days: number) => new Date(new Date(iso).getTime() + days * 86_400_000).toISOString();
+
+/** 4a (C): who a rejection escalates to: the office's notice-holders (office manager first), never the agent. */
+function escalationTarget(s: State, officeId: string, agentId: string): string | undefined {
+  const holders = holdersOf(s.data.people, "notices", officeId).filter((p) => p.id !== agentId);
+  const om = holders.find((p) => p.role === "office_manager" && p.officeId === officeId);
+  return (om ?? holders.find((p) => p.role === "reviewer") ?? holders[0])?.id;
+}
+
+/**
+ * 4a (C): an open rejection task past its escalation time hands the office manager (or notice-holder) a task
+ * of their own. Idempotent; the queue calls it when it renders ("time-to-resolution" view).
+ */
+export function escalateOverdueRejections() {
+  update((s) => {
+    const t = now();
+    for (const task of s.data.tasks) {
+      if (task.source !== "review" || task.done || !task.escalateTo || !task.escalateAt || task.escalatedAt) continue;
+      if (task.escalateAt > t) continue;
+      task.escalatedAt = t;
+      const agent = s.data.people.find((p) => p.id === task.assigneeId);
+      s.data.tasks.push({
+        id: uid("task"),
+        title: `Escalated: ${task.title} (${agent?.name ?? "agent"})`,
+        detail: `Rejected on ${task.createdAt.slice(0, 10)}, due ${task.due?.slice(0, 10)}, still open.`,
+        source: "review",
+        assigneeId: task.escalateTo,
+        fromId: task.fromId,
+        ...(task.txId ? { txId: task.txId } : {}),
+        ...(task.ruleId ? { ruleId: task.ruleId } : {}),
+        ...(task.docId ? { docId: task.docId } : {}),
+        due: t,
+        done: false,
+        createdAt: t,
+      });
+    }
+  });
+}
+
+// ---------- 4a (C): per-office review rights ----------
+/** Grant extra review rights to a person in one office (or everywhere). Managing broker only. */
+export function grantReviewRights(personId: string, officeId: string | "all", rights: ReviewRight[]) {
+  update((s) => {
+    if (!allowed(s, "settings.manage")) return;
+    const person = s.data.people.find((p) => p.id === personId && !p.inactive);
+    if (!person) return;
+    const list = (s.data.settings.reviewRights ??= []).filter((g) => !(g.personId === personId && g.officeId === officeId));
+    if (rights.length) list.push({ personId, officeId, rights, by: s.session.actorId, at: now() });
+    s.data.settings.reviewRights = list;
+  });
+}
+export const setRejectionDueDays = (days: number) =>
+  update((s) => {
+    if (allowed(s, "settings.manage") && days >= 0) s.data.settings.rejectionDueDays = days;
+  });
 
 export function reviewDoc(docId: string, approve: boolean, note?: string, reason?: RejectReason) {
   update((s) => {
@@ -829,7 +896,13 @@ export function removeBrokerageRule(id: string) {
 export function toggleTask(id: string) {
   update((s) => {
     const t = s.data.tasks.find((x) => x.id === id);
-    if (t) t.done = !t.done;
+    if (!t) return;
+    t.done = !t.done;
+    // 4a (C): rejection tasks keep their resolution time (time-to-resolution in the reviewer queue).
+    if (t.source === "review") {
+      if (t.done) t.resolvedAt = now();
+      else delete t.resolvedAt;
+    }
   });
 }
 export function createTask(t: Omit<Task, "id" | "createdAt" | "done" | "fromId">) {

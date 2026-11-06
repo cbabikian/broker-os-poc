@@ -1,6 +1,6 @@
 import { nextStage } from "./actions";
 import { can } from "./permissions";
-import type { AppData, Notice, Person, Promo, Transaction } from "./types";
+import type { AppData, Notice, Person, Promo, Task, Transaction } from "./types";
 
 /** What this person can act on next: reviewers approve/confirm, office managers fund/file. */
 export function actionableFor(tx: Transaction, actor: Person) {
@@ -46,4 +46,42 @@ export function promosFor(
     .filter((p) => p.audience.roles === "all" || p.audience.roles.includes(person.role))
     .filter((p) => !hidden[p.id] || t - new Date(hidden[p.id]!).getTime() > week)
     .sort((a, b) => order[a.source] - order[b.source]);
+}
+
+// ---------- 4a (C): rejections as owned tasks ----------
+export type RejectionState = "open" | "overdue" | "escalated" | "resolved";
+export interface RejectionRow {
+  task: Task;
+  state: RejectionState;
+  /** Hours from rejection to resolution (resolved) or to now (open). */
+  hours: number;
+}
+
+const hoursBetween = (a: string, b: string) => Math.max(0, Math.round((new Date(b).getTime() - new Date(a).getTime()) / 36e5));
+
+/** Every rejection task (source "review" with a document), newest first, with its state and time-to-resolution. */
+export function rejectionRows(data: AppData, officeId?: string): RejectionRow[] {
+  const txOffice = new Map(data.transactions.map((t) => [t.id, t.officeId]));
+  return data.tasks
+    .filter((t) => t.source === "review" && t.docId && !t.title.startsWith("Escalated:"))
+    .filter((t) => !officeId || officeId === "all" || txOffice.get(t.txId ?? "") === officeId)
+    .map((task): RejectionRow => {
+      const state: RejectionState = task.done
+        ? "resolved"
+        : task.escalatedAt || (task.escalateAt && task.escalateAt <= data.now)
+          ? "escalated"
+          : task.due && task.due < data.now
+            ? "overdue"
+            : "open";
+      return { task, state, hours: hoursBetween(task.createdAt, task.resolvedAt ?? data.now) };
+    })
+    .sort((a, b) => b.task.createdAt.localeCompare(a.task.createdAt));
+}
+
+/** Median hours to resolution over resolved rejections (what the reviewer queue reports). */
+export function medianResolutionHours(rows: RejectionRow[]): number | null {
+  const done = rows.filter((r) => r.state === "resolved").map((r) => r.hours).sort((a, b) => a - b);
+  if (!done.length) return null;
+  const mid = Math.floor(done.length / 2);
+  return done.length % 2 ? done[mid]! : Math.round((done[mid - 1]! + done[mid]!) / 2);
 }

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { setTemplateOverrides } from "./onboarding";
+import { setReviewGrants } from "./permissions";
 import { buildSeed } from "./seed";
 import type { AppData, ClientContext } from "./types";
 
@@ -31,6 +32,7 @@ const initial = (): State => ({
 
 let state: State = initial();
 setTemplateOverrides(state.data.onbTemplate);
+setReviewGrants(state.data.settings.reviewRights);
 let hydrated = false;
 // Pages are client-rendered (router defaultSsr: false), so load saved state immediately.
 if (typeof window !== "undefined") queueMicrotask(() => hydrateFromStorage());
@@ -55,6 +57,7 @@ export function hydrateFromStorage() {
       if (parsed?.data?.version === state.data.version) {
         state = parsed;
         setTemplateOverrides(state.data.onbTemplate);
+  setReviewGrants(state.data.settings.reviewRights);
         emit();
       }
     }
@@ -71,6 +74,7 @@ export function update(fn: (draft: State) => void) {
   fn(draft);
   state = draft;
   setTemplateOverrides(state.data.onbTemplate);
+  setReviewGrants(state.data.settings.reviewRights);
   persist();
   emit();
 }
@@ -79,6 +83,7 @@ export function resetDemo() {
   const session = state.session;
   state = { ...initial(), session };
   setTemplateOverrides(state.data.onbTemplate);
+  setReviewGrants(state.data.settings.reviewRights);
   persist();
   emit();
 }

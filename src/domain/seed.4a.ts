@@ -1,7 +1,9 @@
 /**
  * Phase 4a seed additions (fictional Summit Realty data only). Runs after enrichPhase3.
  *  A  checklist rules: a land deal with the residential items switched off, an office-mandatory rule for
- *     Houston Heights, an in-house step, a recorded waiver and an agent-added step.
+ *     Houston Galleria, an in-house step, a recorded waiver and an agent-added step.
+ *  C  reviewer roles: per-office grants (Dana approves in Austin pre-review; Grace receives review notices
+ *     in San Antonio) and a history of rejection tasks so time-to-resolution means something.
  */
 import type { AppData, Transaction } from "./types";
 
@@ -50,7 +52,7 @@ export function enrichPhase4a(d: AppData): AppData {
   if (!d.brokerageRules.some((r) => r.id === "br-hou-flood"))
     d.brokerageRules.push({
       id: "br-hou-flood",
-      title: "Flood insurance quote on file (Houston Heights)",
+      title: "Flood insurance quote on file (Houston Galleria)",
       txType: "sale",
       side: "buyer",
       phase: "contract",
@@ -104,6 +106,63 @@ export function enrichPhase4a(d: AppData): AppData {
       txId: jordanDeal.id,
       addedBy: "jordan",
     });
+
+  // ---- C · per-office review rights (TD help requests: a non-super-user could approve; brokers couldn't review).
+  d.settings.rejectionDueDays ??= 2;
+  if (!d.settings.reviewRights)
+    d.settings.reviewRights = [
+      { personId: "dana", officeId: "aus", rights: ["approve", "notices"], by: "melissa", at: at(now, -10, 9) },
+      { personId: "grace", officeId: "sat", rights: ["notices", "waive"], by: "melissa", at: at(now, -10, 9) },
+    ];
+
+  // ---- C · rejection history: resolved tasks with their resolution times, one overdue, one escalated.
+  const rejected = d.documents.filter((x) => x.review === "denied");
+  const existing = new Set(d.tasks.filter((t) => t.source === "review").map((t) => t.txId));
+  for (const t of d.tasks)
+    if (t.source === "review" && !t.docId) {
+      const doc = rejected.find((x) => x.txId === t.txId && x.ruleId === t.ruleId);
+      if (doc) t.docId = doc.id;
+      const tx = d.transactions.find((x) => x.id === t.txId);
+      if (tx) {
+        const om = d.people.find((p) => p.role === "office_manager" && p.officeId === tx.officeId);
+        if (om) {
+          t.escalateTo = om.id;
+          t.escalateAt = at(now, 2, 15);
+        }
+      }
+    }
+  const hist: Array<[number, number | null, string]> = [
+    [-14, 9, "Correct Seller's Disclosure Notice (Signed by all parties)"],
+    [-12, 30, "Correct Third Party Financing Addendum"],
+    [-9, 52, "Correct Residential Contract"],
+    [-7, 6, "Correct Information about Brokerage Services"],
+    [-5, null, "Correct Site Survey"],
+  ];
+  const agents = d.people.filter((p) => p.role === "agent" && !p.inactive && p.officeId === "aus");
+  hist.forEach(([daysAgo, hours, title], i) => {
+    const agent = agents[i % agents.length]!;
+    const tx = d.transactions.find((x) => x.agentId === agent.id && !existing.has(x.id)) ?? d.transactions.find((x) => x.agentId === agent.id);
+    if (!tx) return;
+    const created = at(now, daysAgo, 10);
+    const id = `task-rej-4a-${i}`;
+    if (d.tasks.some((t) => t.id === id)) return;
+    d.tasks.push({
+      id,
+      title,
+      detail: "Rejected in review; see the document thread.",
+      source: "review",
+      assigneeId: agent.id,
+      fromId: "priya",
+      txId: tx.id,
+      docId: `seed-rej-${i}`,
+      due: at(now, daysAgo + 2, 10),
+      escalateTo: "marcus",
+      escalateAt: at(now, daysAgo + 3, 10),
+      done: hours !== null,
+      createdAt: created,
+      ...(hours !== null ? { resolvedAt: new Date(new Date(created).getTime() + hours * 36e5).toISOString() } : {}),
+    });
+  });
 
   return d;
 }

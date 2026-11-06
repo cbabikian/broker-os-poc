@@ -294,7 +294,7 @@ const META: Meta[] = [
     traceRun: "4a",
     newIn4a: true,
     title: "C · Reviewer roles per office; rejections become owned tasks",
-    route: "/reviews → Rejections (as Priya) · Demo panel → Review rights",
+    route: "/reviews → Rejections and Review rights (as Priya or Melissa)",
     area: "Broker OS",
     decisions: ["D2"],
     capabilities: ["tm.compliance_review", "ops.tasks_workflow"],

@@ -80,6 +80,24 @@ export interface BrokerageSettings {
    * Across 600 retained Workspace sites posts fell 64% and events 73% while notices held (−14%).
    */
   communityFeed: boolean;
+  /**
+   * 4a (C): review rights set per office (TD help requests: a non-super-user could approve; a managing
+   * broker couldn't make an item mandatory; brokers couldn't review submissions). Grants add to the role
+   * defaults in permissions.ts; they never remove a default.
+   */
+  reviewRights?: ReviewGrant[];
+  /** 4a (C): days an agent gets to clear a rejection before it escalates (default 2). */
+  rejectionDueDays?: number;
+}
+
+/** 4a (C): one person's extra review rights in one office (or every office). */
+export type ReviewRight = "approve" | "waive" | "mandatory" | "notices";
+export interface ReviewGrant {
+  personId: string;
+  officeId: string | "all";
+  rights: ReviewRight[];
+  by: string;
+  at: string;
 }
 
 // ---------- Transact: transactions, documents, rules ----------
@@ -355,6 +373,13 @@ export interface Task {
   done: boolean;
   createdAt: string;
   response?: string;
+  /** 4a (C): a rejection task. The document it came from, who it escalates to and when, and when it was cleared. */
+  docId?: string;
+  escalateTo?: string;
+  escalateAt?: string;
+  resolvedAt?: string;
+  /** Set when the escalation fired (the escalatee got their own task). */
+  escalatedAt?: string;
 }
 
 export interface CalendarEvent {

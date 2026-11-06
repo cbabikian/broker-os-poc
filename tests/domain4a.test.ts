@@ -7,6 +7,8 @@ import * as A from "../src/domain/actions";
 import { getState, resetDemo } from "../src/domain/store";
 import { applicableRules, checklistFor, computeRequirements, switchedOffRules } from "../src/domain/requirements";
 import { detectSource, mapRows, parseCsv, parseImport, readinessByOffice } from "../src/domain/importer";
+import { medianResolutionHours, rejectionRows } from "../src/domain/queue";
+import { canIn, holdersOf } from "../src/domain/permissions";
 import { IMPORT_SAMPLES } from "../src/domain/importSamples";
 
 const data = () => getState().data;
@@ -201,5 +203,70 @@ describe("4a B: checklist and template import with a mapping view", () => {
     // applying twice adds nothing
     A.applyImport(id);
     expect(data().brokerChecklist.filter((i) => i.officeId === "hou").length).toBe(added.length);
+  });
+});
+
+describe("4a C: reviewer roles per office; rejections become owned tasks", () => {
+  it("a per-office grant lets a coordinator approve in Austin only, and the broker can revoke it", () => {
+    const dana = data().people.find((p) => p.id === "dana")!;
+    expect(canIn(dana, "doc.review", "aus")).toBe(true);
+    expect(canIn(dana, "doc.review", "hou")).toBe(false);
+    const ausDoc = data().documents.find((d) => {
+      const t = data().transactions.find((x) => x.id === d.txId);
+      return d.review === "on_file" && t?.officeId === "aus" && t.status === "active" && t.agentId !== "dana" && !t.filedAt;
+    })!;
+    as("dana");
+    A.reviewDoc(ausDoc.id, true);
+    expect(data().documents.find((d) => d.id === ausDoc.id)!.review).toBe("approved");
+    const houDoc = data().documents.find((d) => {
+      const t = data().transactions.find((x) => x.id === d.txId);
+      return d.review === "on_file" && t?.officeId === "hou" && t.status === "active" && !t.filedAt;
+    })!;
+    A.reviewDoc(houDoc.id, true);
+    expect(data().documents.find((d) => d.id === houDoc.id)!.review).toBe("on_file");
+    // only the managing broker grants; grants are visible as holders
+    A.grantReviewRights("dana", "hou", ["approve"]);
+    expect(canIn(data().people.find((p) => p.id === "dana")!, "doc.review", "hou")).toBe(false);
+    as("melissa");
+    A.grantReviewRights("dana", "aus", []);
+    expect(canIn(data().people.find((p) => p.id === "dana")!, "doc.review", "aus")).toBe(false);
+    expect(holdersOf(data().people, "notices", "sat").map((p) => p.id)).toContain("grace");
+  });
+
+  it("a rejection creates a task owned by the agent with a due date and an escalation path; re-upload resolves it", () => {
+    as("priya");
+    const doc = data().documents.find((d) => {
+      const t = data().transactions.find((x) => x.id === d.txId);
+      return d.review === "on_file" && d.ruleId && t?.lane === "pending_review" && t.officeId === "aus" && t.agentId !== "priya";
+    })!;
+    const tx0 = data().transactions.find((x) => x.id === doc.txId)!;
+    A.reviewDoc(doc.id, false, "Initials missing on page 2", "missing_initials");
+    const task = data().tasks.find((t) => t.docId === doc.id)!;
+    expect(task.assigneeId).toBe(tx0.agentId);
+    expect(task.escalateTo).toBe("marcus");
+    expect(new Date(task.due!).getTime() - new Date(task.createdAt).getTime()).toBe(2 * 86_400_000);
+    expect(task.escalateAt! > task.due!).toBe(true);
+    const row = rejectionRows(data()).find((r) => r.task.id === task.id)!;
+    expect(row.state).toBe("open");
+    as(tx0.agentId);
+    A.uploadDoc(tx0.id, doc.ruleId!, "Corrected copy");
+    const done = data().tasks.find((t) => t.id === task.id)!;
+    expect(done.done).toBe(true);
+    expect(done.resolvedAt).toBeTruthy();
+    expect(rejectionRows(data()).find((r) => r.task.id === task.id)!.state).toBe("resolved");
+  });
+
+  it("overdue rejections escalate to the office manager once, and the queue reports a median time to resolution", () => {
+    const before = data().tasks.filter((t) => t.title.startsWith("Escalated:")).length;
+    expect(rejectionRows(data()).some((r) => r.state === "escalated")).toBe(true);
+    A.escalateOverdueRejections();
+    const esc = data().tasks.filter((t) => t.title.startsWith("Escalated:"));
+    expect(esc.length).toBeGreaterThan(before);
+    expect(esc.every((t) => t.assigneeId === "marcus")).toBe(true);
+    A.escalateOverdueRejections();
+    expect(data().tasks.filter((t) => t.title.startsWith("Escalated:")).length).toBe(esc.length);
+    const median = medianResolutionHours(rejectionRows(data()));
+    expect(median).not.toBeNull();
+    expect(median!).toBeGreaterThan(0);
   });
 });

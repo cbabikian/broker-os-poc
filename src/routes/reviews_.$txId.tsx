@@ -38,7 +38,7 @@ import {
 import { LockedTerms } from "@/features/transaction/DealPanels";
 import { TraceTag } from "@/trace/TraceUI";
 import { personOf, relDay, shortDate, STAGE_LABEL, txKind } from "@/domain/format";
-import { brokerOSOn, strictFor, can } from "@/domain/permissions";
+import { brokerOSOn, strictFor, can, holdersOf } from "@/domain/permissions";
 import { computeRequirements, PHASE_LABEL, type Requirement } from "@/domain/requirements";
 import { useActor, useData, useSession } from "@/domain/store";
 import type { DocFile } from "@/domain/types";
@@ -322,6 +322,13 @@ function ReviewFile() {
             </div>
           )}
           <LinkedDealCard tx={tx} />
+          {strict && (
+            <p className="text-xs text-muted-foreground">
+              Review notices for {data.offices.find((o) => o.id === tx.officeId)?.name} go to{" "}
+              {holdersOf(data.people, "notices", tx.officeId).map((p) => p.name).join(", ") || "nobody yet"}.{" "}
+              <TraceTag id="reviewer-roles" />
+            </p>
+          )}
           {data.licenses.aiReview && doc && <AIPanel doc={doc} />}
           <FileDecision
             reqs={reqs}
