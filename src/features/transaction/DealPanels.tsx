@@ -1,10 +1,12 @@
 import { FundingRequestButton } from "@/features/funding/FundingRequestButton";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { BadgeDollarSign, GraduationCap, Lock, Pencil } from "lucide-react";
+import { BadgeDollarSign, Check, GraduationCap, Lock, Pencil, Sparkles, X } from "lucide-react";
 import { BrokerOSTag, Btn, Card, Chip } from "@/components/kit";
 import {
+  aiProposeAnswers,
   changeError,
+  decideAiAnswer,
   decideChange,
   LOCKED_FIELD_LABEL,
   publishListing,
@@ -18,6 +20,7 @@ import { DEAL_QUESTIONS, gateBlocks } from "@/domain/requirements";
 import { useActor, useData } from "@/domain/store";
 import type { LockedField, Transaction } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
+import { AiPriceCard, AiTag } from "@/features/ai/AiBits";
 import { cn } from "@/lib/utils";
 
 /** Workspace-style guided intake: yes/no answers switch conditional requirements on. */
@@ -27,6 +30,9 @@ export function DealQuestions({ tx, editable }: { tx: Transaction; editable: boo
       tx.type === "sale" ||
       !["financed", "shortSale", "sellerFinanced", "manufactured"].includes(q.key),
   );
+  const data = useData();
+  const open = (tx.aiAnswers ?? []).filter((p) => p.state === "proposed");
+  const docsOnFile = data.documents.some((d) => d.txId === tx.id && !d.generated);
   return (
     <Card
       title="About this deal"
@@ -41,12 +47,49 @@ export function DealQuestions({ tx, editable }: { tx: Transaction; editable: boo
         Your answers decide which paperwork applies. Each conditional item on the Documents tab says
         which answer added it.
       </p>
+      {/* 4b (G): answers proposed from the documents on the file; the agent confirms each one. */}
+      {editable && !data.licenses.aiReview && (
+        <div className="mb-3">
+          <AiPriceCard what="Answers read from your documents" />
+        </div>
+      )}
+      {editable && data.licenses.aiReview && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <Btn size="sm" variant="outline" disabled={!docsOnFile} onClick={() => aiProposeAnswers(tx.id)}>
+            <Sparkles className="size-3" /> Read answers from the documents (1 call)
+          </Btn>
+          <TraceTag id="ai-phase-answers" />
+          {open.length > 0 && <AiTag />}
+          {!docsOnFile && <span className="text-[11px] text-muted-foreground">Upload a document first.</span>}
+        </div>
+      )}
       <ul className="divide-y divide-border">
         {qs.map((q) => {
           const v = Boolean(tx.conditions[q.key]);
+          const p = open.find((x) => x.key === q.key);
           return (
-            <li key={q.key} className="flex items-center gap-3 py-2 text-sm">
-              <span className="flex-1">{q.q}</span>
+            <li key={q.key} className="flex flex-wrap items-center gap-3 py-2 text-sm">
+              <span className="flex-1">
+                {q.q}
+                {p && (
+                  <span className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="rounded-full bg-brand-soft px-2 py-0.5 font-medium text-brand">
+                      Proposed: {p.value ? "Yes" : "No"} · from {p.docName} p.{p.page}
+                    </span>
+                    <span className="font-mono text-[11px] text-muted-foreground">{p.sourceLine}</span>
+                    {editable && (
+                      <span className="flex gap-1">
+                        <button type="button" aria-label={`Confirm ${q.q}`} onClick={() => decideAiAnswer(tx.id, q.key, true)} className="rounded-full border border-border p-0.5 hover:bg-secondary">
+                          <Check className="size-3" />
+                        </button>
+                        <button type="button" aria-label={`Dismiss proposal for ${q.q}`} onClick={() => decideAiAnswer(tx.id, q.key, false)} className="rounded-full border border-border p-0.5 hover:bg-secondary">
+                          <X className="size-3" />
+                        </button>
+                      </span>
+                    )}
+                  </span>
+                )}
+              </span>
               <div
                 className="flex rounded-full border border-border p-0.5"
                 role="group"

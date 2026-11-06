@@ -190,3 +190,73 @@ describe("4b F: the amendment reader proposes the closing-date change", () => {
       expect(done.changeRequests.some((c) => c.field === "price" && c.state === "requested")).toBe(true);
   });
 });
+
+describe("4b G: phase answers proposed from documents, confirmed by the agent", () => {
+  it("proposes only what a document on the file can answer, never defaults, and meters one call", () => {
+    const t = openDeal();
+    as("jordan");
+    A.uploadDoc(t.id, null, "Residential Purchase Contract");
+    A.uploadDoc(t.id, null, "MLS Listing Sheet");
+    const before = calls("phase_answers");
+    A.aiProposeAnswers(t.id);
+    const after = tx(t.id);
+    expect(calls("phase_answers")).toBe(before + 1);
+    const props = after.aiAnswers ?? [];
+    expect(props.length).toBeGreaterThan(0);
+    for (const p of props) {
+      expect(p.state).toBe("proposed");
+      expect(data().documents.some((d) => d.id === p.docId && d.txId === t.id)).toBe(true);
+      expect(p.sourceLine.length).toBeGreaterThan(5);
+      // proposing changes nothing on the deal
+      expect(Boolean(after.conditions[p.key])).toBe(Boolean(t.conditions[p.key]));
+    }
+  });
+
+  it("a file with no documents yields no proposals; the licence gates the call", () => {
+    const t = data().transactions.find((x) => x.agentId === "jordan" && x.status === "active" && x.lane === "none" && !data().documents.some((d) => d.txId === x.id && !d.generated));
+    if (t) {
+      as("jordan");
+      A.aiProposeAnswers(t.id);
+      expect(tx(t.id).aiAnswers ?? []).toEqual([]);
+    }
+    as("melissa");
+    A.setLicense("aiReview", false);
+    const u = openDeal();
+    as("jordan");
+    A.uploadDoc(u.id, null, "Residential Purchase Contract");
+    const before = calls("phase_answers");
+    A.aiProposeAnswers(u.id);
+    expect(calls("phase_answers")).toBe(before);
+    expect(tx(u.id).aiAnswers).toBeUndefined();
+  });
+
+  it("confirming applies the answer through setCondition (history entry, conditional items follow); dismissing doesn't", () => {
+    const t = openDeal();
+    as("jordan");
+    A.uploadDoc(t.id, null, "Residential Purchase Contract");
+    A.uploadDoc(t.id, null, "MLS Listing Sheet");
+    A.aiProposeAnswers(t.id);
+    const props = tx(t.id).aiAnswers!;
+    const flip = props.find((p) => Boolean(t.conditions[p.key]) !== p.value)!;
+    expect(flip).toBeTruthy();
+    const other = props.find((p) => p.key !== flip.key);
+    const hist = tx(t.id).history.length;
+    A.decideAiAnswer(t.id, flip.key, true);
+    expect(Boolean(tx(t.id).conditions[flip.key])).toBe(flip.value);
+    expect(tx(t.id).aiAnswers!.find((p) => p.key === flip.key)!.state).toBe("confirmed");
+    expect(tx(t.id).history.length).toBe(hist + 1);
+    if (other) {
+      A.decideAiAnswer(t.id, other.key, false);
+      expect(tx(t.id).aiAnswers!.find((p) => p.key === other.key)!.state).toBe("dismissed");
+      expect(Boolean(tx(t.id).conditions[other.key])).toBe(Boolean(t.conditions[other.key]));
+    }
+    // another agent can't confirm on Jordan's deal
+    A.aiProposeAnswers(t.id);
+    const again = tx(t.id).aiAnswers!.find((p) => p.state === "proposed");
+    if (again) {
+      as("agent-3");
+      A.decideAiAnswer(t.id, again.key, true);
+      expect(tx(t.id).aiAnswers!.find((p) => p.key === again.key)!.state).toBe("proposed");
+    }
+  });
+});

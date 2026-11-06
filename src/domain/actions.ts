@@ -278,9 +278,10 @@ export function aiProposeAnswers(txId: string) {
 }
 /** G · the agent confirms (applies through setCondition) or dismisses one proposed answer. */
 export function decideAiAnswer(txId: string, key: ConditionKey, accept: boolean) {
-  const tx = getState().data.transactions.find((t) => t.id === txId);
+  const st = getState();
+  const tx = st.data.transactions.find((t) => t.id === txId);
   const p = tx?.aiAnswers?.find((x) => x.key === key && x.state === "proposed");
-  if (!tx || !p) return;
+  if (!tx || !p || tx.locked || !writable(tx) || !worksDeal(st, tx)) return;
   if (accept) setCondition(txId, key, p.value);
   update((s) => {
     const t = s.data.transactions.find((x) => x.id === txId);
