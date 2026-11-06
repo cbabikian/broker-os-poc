@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, Eye } from "lucide-react";
+import { Check, Eye, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Btn, Card, Chip, EmptyState, Select } from "@/components/kit";
 import type { AppData, Person } from "@/domain/types";
 import { bulkApproveDocs } from "@/domain/actions";
 import { dateTime, LANE_LABEL, personOf } from "@/domain/format";
 import { canIn } from "@/domain/permissions";
+import { aiClearedFirst } from "@/domain/queue";
 import { allRules } from "@/domain/requirements";
 import { useActor, useData } from "@/domain/store";
 import { TraceTag } from "@/trace/TraceUI";
@@ -52,7 +53,8 @@ export function NewDocsQueue({
   const allRows = newDocRows(data, actor, office);
   const cutoff = recentCutoff(data.now);
   const recent = allRows.filter(({ d }) => d.uploadedAt >= cutoff);
-  const rows = older ? allRows : recent;
+  const rows = aiClearedFirst(older ? allRows : recent, data.licenses.aiReview);
+  const cleared = rows.filter(({ d }) => d.aiPre?.verdict === "clear" && !d.aiPre.outcome).map(({ d }) => d.id);
   const today = rows.filter(({ d }) => d.uploadedAt.slice(0, 10) === data.now.slice(0, 10)).length;
   const visible = rows.filter(({ d }) => picked.has(d.id)).map(({ d }) => d.id);
   const all = rows.length > 0 && visible.length === rows.length;
@@ -82,6 +84,14 @@ export function NewDocsQueue({
         </label>
         <TraceTag id="pre-review" />
         <TraceTag id="bulk-approve" />
+        {data.licenses.aiReview && (
+          <>
+            <Chip tone="brand">
+              <Sparkles className="size-3" /> {cleared.length} AI-cleared
+            </Chip>
+            <TraceTag id="ai-prereview" />
+          </>
+        )}
         <div className="ml-auto flex items-center gap-2">
           <Select
             label="Office"
@@ -92,6 +102,11 @@ export function NewDocsQueue({
               ...data.offices.map((o) => ({ value: o.id, label: o.name })),
             ]}
           />
+          {data.licenses.aiReview && cleared.length > 0 && (
+            <Btn size="sm" variant="outline" onClick={() => setPicked(new Set(cleared))}>
+              <Sparkles className="size-3" /> Select AI-cleared
+            </Btn>
+          )}
           <Btn
             size="sm"
             disabled={visible.length === 0}
@@ -126,6 +141,7 @@ export function NewDocsQueue({
                 <th className="px-4 py-2.5">File</th>
                 <th className="px-4 py-2.5">Agent</th>
                 <th className="px-4 py-2.5">File status</th>
+                {data.licenses.aiReview && <th className="px-4 py-2.5">AI</th>}
                 <th className="px-4 py-2.5" />
               </tr>
             </thead>
@@ -171,6 +187,17 @@ export function NewDocsQueue({
                     <td className="px-4 py-2 text-xs text-muted-foreground">
                       {tx.lane === "none" ? "Working" : LANE_LABEL[tx.lane]}
                     </td>
+                    {data.licenses.aiReview && (
+                      <td className="px-4 py-2 text-xs">
+                        {!d.aiPre ? (
+                          <span className="text-muted-foreground">not run</span>
+                        ) : d.aiPre.verdict === "clear" ? (
+                          <Chip tone="ok">Cleared</Chip>
+                        ) : (
+                          <Chip tone="warn">{d.aiPre.findings[0]?.title ?? "Flagged"}</Chip>
+                        )}
+                      </td>
+                    )}
                     <td className="px-4 py-2 text-right">
                       <Link
                         to="/reviews/$txId"
@@ -190,7 +217,7 @@ export function NewDocsQueue({
       )}
       <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
         Bulk approve is for documents you have looked at. To reject, open the file: every rejection
-        needs a reason and a note.
+        needs a reason and a note.{data.licenses.aiReview && " AI-cleared is a suggestion from a simulated pre-review; it never approves on its own."}
       </p>
     </Card>
   );

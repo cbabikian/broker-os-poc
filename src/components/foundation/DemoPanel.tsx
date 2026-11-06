@@ -9,6 +9,7 @@ import {
   setCommunity,
   setCommunityFeed,
   setClient,
+  setAiOnUpload,
   setLicense,
   setReviewTiers,
   setSubmitMode,
@@ -86,6 +87,14 @@ export function DemoPanel() {
                 onCheckedChange={(v) => setLicense("aiReview", v)}
               />
             </Row>
+            {data.licenses.aiReview && (
+              <Row label="AI pre-review on upload" hint="4b: every landing document is pre-reviewed (metered)">
+                <Switch
+                  checked={data.settings.aiOnUpload ?? true}
+                  onCheckedChange={(v) => setAiOnUpload(v)}
+                />
+              </Row>
+            )}
             <Row label="Block submission" hint="Off = warn but allow">
               <Switch
                 checked={data.settings.submitMode === "block"}

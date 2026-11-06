@@ -359,8 +359,8 @@ describe("4a critic fixes (Q1–Q19)", () => {
     expect(data().brokerChecklist.length).toBe(n);
   });
 
-  it("Q2: the 4a seed carries its own data version", () => {
-    expect(data().version).toBe(7);
+  it("Q2: the seed carries its own data version (7 in 4a, 8 once 4b ran)", () => {
+    expect(data().version).toBeGreaterThanOrEqual(7);
   });
 
   it("Q3: a per-office grant never lights up outside its office, including the paid AI review", () => {

@@ -32,6 +32,8 @@ import type { State } from "./store";
 import { can, canIn, gatesApply, holdersOf, strictFor, type Action } from "./permissions";
 import { itemsToCreate, mapRows, parseImport, resolveMapping, type ImportSource } from "./importer";
 import { splitForDeal } from "./cap";
+import { simulateAmendment, simulateCdaDraft, simulatePhaseAnswers, simulatePreReview } from "./ai";
+import type { AiKind, ConditionKey } from "./types";
 import type {
   Channel,
   ChecklistItem,
@@ -134,8 +136,211 @@ export function uploadDoc(txId: string, ruleId: string | null, title: string) {
     tx.history.push({ at: now(), by: s.session.actorId, text: `Uploaded ${name}` });
     // Phase 3 (M1): any amendment asks whether the closing date moved, until someone answers.
     const rule = ruleId ? allRules(s.data).find((r) => r.id === ruleId) : undefined;
-    if (/amend/i.test(title) || /amend/i.test(rule?.docType ?? ""))
-      tx.closingCheck = { docId: s.data.documents.at(-1)!.id, at: now() };
+    const isAmendment = /amend/i.test(title) || /amend/i.test(rule?.docType ?? "");
+    if (isAmendment) tx.closingCheck = { docId: s.data.documents.at(-1)!.id, at: now() };
+    // 4b (E, F): with the licence on and "AI on upload" set, the document is pre-reviewed as it lands and an
+    // amendment is read for the new closing date / price. Both are metered; neither changes a decision.
+    const doc = s.data.documents.at(-1)!;
+    if (aiOn(s)) {
+      doc.aiPre = simulatePreReview(s.data, doc, now());
+      meter(s, "prereview", tx.id, doc.id);
+      if (isAmendment) {
+        tx.aiAmendment = simulateAmendment(tx, doc, now());
+        meter(s, "amendment", tx.id, doc.id);
+      }
+    }
+  });
+}
+
+// ---------- 4b: AI inside the flows (simulated, metered; see domain/ai.ts) ----------
+/** The AI runs only under the aiReview licence (D6: a separately charged function). */
+const aiOn = (s: State) => s.data.licenses.aiReview && (s.data.settings.aiOnUpload ?? true);
+/** One metered call. The meter is the product (D6 at risk: reps pitch AI review as included; no metering). */
+function meter(s: State, kind: AiKind, txId: string, docId?: string) {
+  (s.data.aiCalls ??= []).push({
+    id: uid("aic"),
+    kind,
+    at: now(),
+    by: s.session.actorId,
+    txId,
+    ...(docId ? { docId } : {}),
+  });
+  if (kind === "prereview") s.data.aiReviewsUsed += 1;
+}
+export const setAiOnUpload = (on: boolean) => update((s) => void (s.data.settings.aiOnUpload = on));
+
+/** E · a reviewer asks for the pre-review on a document that landed before the licence / setting was on. */
+export function aiPreReviewDoc(docId: string) {
+  update((s) => {
+    const doc = s.data.documents.find((d) => d.id === docId);
+    const tx = s.data.transactions.find((t) => t.id === doc?.txId);
+    if (
+      !doc ||
+      !tx ||
+      doc.aiPre ||
+      doc.generated ||
+      !s.data.licenses.aiReview ||
+      !allowed(s, "doc.review", tx.officeId)
+    )
+      return;
+    doc.aiPre = simulatePreReview(s.data, doc, now());
+    meter(s, "prereview", tx.id, doc.id);
+  });
+}
+
+/**
+ * E · the reviewer accepts the AI's suggested decision. It goes through decideDoc like any other decision
+ * (same permission, same thread, same rejection task), and the thread says it was AI-suggested.
+ */
+export function acceptAiSuggestion(docId: string): boolean {
+  let ok = false;
+  update((s) => {
+    const doc = s.data.documents.find((d) => d.id === docId);
+    if (!doc?.aiPre || doc.aiPre.outcome) return;
+    const pre = doc.aiPre;
+    const note =
+      pre.verdict === "clear"
+        ? undefined
+        : `AI pre-review: ${pre.findings.map((f) => f.detail).join(" ")}`;
+    ok = decideDoc(s, doc, pre.verdict === "clear", note, pre.reason);
+    if (!ok) return;
+    pre.outcome = { by: s.session.actorId, at: now(), how: "accepted" };
+    const last = doc.thread?.at(-1);
+    if (last)
+      last.text = `${last.text ? last.text + " · " : ""}AI-suggested, accepted by ${actorOf(s)?.name ?? s.session.actorId}`;
+  });
+  return ok;
+}
+/** E · the reviewer decides by hand instead; recorded so the trace can count overrides. */
+export function overrideAiSuggestion(docId: string) {
+  update((s) => {
+    const doc = s.data.documents.find((d) => d.id === docId);
+    const tx = s.data.transactions.find((t) => t.id === doc?.txId);
+    if (!doc?.aiPre || doc.aiPre.outcome || !tx || !allowed(s, "doc.review", tx.officeId)) return;
+    doc.aiPre.outcome = { by: s.session.actorId, at: now(), how: "overridden" };
+  });
+}
+
+/** F · confirm or dismiss what the AI read from the amendment. Confirming uses the existing closing-date path. */
+export function decideAiAmendment(txId: string, accept: boolean) {
+  const st = getState();
+  const tx = st.data.transactions.find((t) => t.id === txId);
+  const a = actorOf(st);
+  const p = tx?.aiAmendment;
+  if (!tx || !a || !p || p.state !== "proposed") return;
+  if (a.id !== tx.agentId && a.role !== "tc" && a.role !== "broker") return;
+  if (!accept) {
+    update((s) => {
+      const t = s.data.transactions.find((x) => x.id === txId);
+      if (t?.aiAmendment)
+        Object.assign(t.aiAmendment, { state: "dismissed", decidedBy: s.session.actorId });
+    });
+    return;
+  }
+  // Closing date: the same confirm path as the manual dialog (locked file -> change request; else direct).
+  if (p.closingDate && tx.closingCheck)
+    confirmClosingDate(txId, p.closingDate, "Amendment (read by AI, confirmed)");
+  // Price: a locked field; it always goes to compliance as a change request when the file is locked.
+  if (p.price !== undefined && p.price !== tx.price) {
+    const after = getState().data.transactions.find((t) => t.id === txId)!;
+    if (after.locked) {
+      if (a.role !== "broker")
+        requestChange(txId, "price", String(p.price), "Amendment (read by AI, confirmed)");
+    } else
+      update((s) => {
+        const t = s.data.transactions.find((x) => x.id === txId)!;
+        t.history.push({
+          at: now(),
+          by: s.session.actorId,
+          text: `Price changed ${t.price} → ${p.price} (amendment, read by AI, confirmed)`,
+        });
+        t.price = p.price!;
+      });
+  }
+  update((s) => {
+    const t = s.data.transactions.find((x) => x.id === txId);
+    if (t?.aiAmendment)
+      Object.assign(t.aiAmendment, { state: "confirmed", decidedBy: s.session.actorId });
+  });
+}
+
+/** G · propose phase answers from the documents on the file (metered). Only the deal's agent / TC / broker. */
+export function aiProposeAnswers(txId: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx || !s.data.licenses.aiReview || tx.locked || !writable(tx) || !worksDeal(s, tx)) return;
+    const proposals = simulatePhaseAnswers(s.data, tx).filter(
+      (p) => Boolean(tx.conditions[p.key]) !== p.value || tx.conditions[p.key] === undefined,
+    );
+    tx.aiAnswers = proposals;
+    meter(s, "phase_answers", tx.id);
+  });
+}
+/** G · the agent confirms (applies through setCondition) or dismisses one proposed answer. */
+export function decideAiAnswer(txId: string, key: ConditionKey, accept: boolean) {
+  const tx = getState().data.transactions.find((t) => t.id === txId);
+  const p = tx?.aiAnswers?.find((x) => x.key === key && x.state === "proposed");
+  if (!tx || !p) return;
+  if (accept) setCondition(txId, key, p.value);
+  update((s) => {
+    const t = s.data.transactions.find((x) => x.id === txId);
+    const q = t?.aiAnswers?.find((x) => x.key === key);
+    if (!q) return;
+    // Only mark confirmed when the answer actually took (setCondition refuses locked / unowned files).
+    q.state = accept
+      ? Boolean(t!.conditions[key]) === p.value
+        ? "confirmed"
+        : "proposed"
+      : "dismissed";
+  });
+}
+
+/** H · draft the CDA with anomaly flags (metered). Funding staff only; the request must exist. */
+export function aiDraftCda(txId: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (
+      !tx?.funding ||
+      tx.funding.postedAt ||
+      !s.data.licenses.aiReview ||
+      !allowed(s, "stage.funding", tx.officeId)
+    )
+      return;
+    tx.aiCdaDraft = simulateCdaDraft(s.data, tx, now());
+    meter(s, "cda_draft", tx.id);
+  });
+}
+/** H · approve the draft (posts through postCDA, so every rule there still applies) or discard it. */
+export function decideAiCda(txId: string, approve: boolean) {
+  const tx = getState().data.transactions.find((t) => t.id === txId);
+  if (!tx?.aiCdaDraft || tx.aiCdaDraft.state !== "draft") return;
+  if (approve) {
+    // A blocking anomaly must be cleared by hand first (the draft is a suggestion, not an approval).
+    if (tx.aiCdaDraft.anomalies.some((a) => a.severity === "block")) return;
+    postCDA(txId);
+    const after = getState().data.transactions.find((t) => t.id === txId);
+    if (!after?.funding?.postedAt) return;
+  }
+  update((s) => {
+    const t = s.data.transactions.find((x) => x.id === txId);
+    if (t?.aiCdaDraft)
+      Object.assign(t.aiCdaDraft, {
+        state: approve ? "approved" : "discarded",
+        decidedBy: s.session.actorId,
+      });
+  });
+}
+/** H · the admin clears a blocking anomaly after checking it (e.g. adds the referral party), so the draft can post. */
+export function clearAiAnomaly(txId: string, anomalyId: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx?.aiCdaDraft || !allowed(s, "stage.funding", tx.officeId)) return;
+    tx.aiCdaDraft.anomalies = tx.aiCdaDraft.anomalies.filter((a) => a.id !== anomalyId);
+    tx.history.push({
+      at: now(),
+      by: s.session.actorId,
+      text: `CDA draft: anomaly ${anomalyId} checked and cleared`,
+    });
   });
 }
 
@@ -201,14 +406,21 @@ export function waiveRequirement(txId: string, ruleId: string, reason: string) {
     tx.history.push({
       at: now(),
       by: a.id,
-      text: canApprove ? `Waived ${rule.title}: ${reason.trim()}` : `Proposed waiving ${rule.title} (needs the broker): ${reason.trim()}`,
+      text: canApprove
+        ? `Waived ${rule.title}: ${reason.trim()}`
+        : `Proposed waiving ${rule.title} (needs the broker): ${reason.trim()}`,
     });
   });
 }
 
 // ---------- 4a (B): checklist / template import ----------
 /** Parse and map an export (CSV text). Rules managers only; nothing is applied until applyImport. */
-export function startImport(fileName: string, csv: string, officeId: string | "all", sourceHint?: ImportSource): string | undefined {
+export function startImport(
+  fileName: string,
+  csv: string,
+  officeId: string | "all",
+  sourceHint?: ImportSource,
+): string | undefined {
   let id: string | undefined;
   update((s) => {
     if (!allowed(s, "rules.manage")) return;
@@ -230,7 +442,11 @@ export function startImport(fileName: string, csv: string, officeId: string | "a
 }
 
 /** The admin resolves a needs-review row (kind, phase, level, deal kinds). */
-export function resolveImportRow(importId: string, n: number, fix: Parameters<typeof resolveMapping>[1]) {
+export function resolveImportRow(
+  importId: string,
+  n: number,
+  fix: Parameters<typeof resolveMapping>[1],
+) {
   update((s) => {
     const imp = s.data.imports?.find((i) => i.id === importId);
     if (!imp || imp.appliedAt || !allowed(s, "rules.manage")) return;
@@ -469,15 +685,23 @@ function decideDoc(
   return true;
 }
 
-const addDays = (iso: string, days: number) => new Date(new Date(iso).getTime() + days * 86_400_000).toISOString();
+const addDays = (iso: string, days: number) =>
+  new Date(new Date(iso).getTime() + days * 86_400_000).toISOString();
 
 /** 4a (C): who a rejection escalates to: the office's notice-holders (office manager first), never the agent. */
 function escalationTarget(s: State, officeId: string, agentId: string): string | undefined {
   // Critic Q17: never the agent and never the reviewer who rejected; the broker is the last resort.
-  const holders = holdersOf(s.data.people, "notices", officeId).filter((p) => p.id !== agentId && p.id !== s.session.actorId);
+  const holders = holdersOf(s.data.people, "notices", officeId).filter(
+    (p) => p.id !== agentId && p.id !== s.session.actorId,
+  );
   const om = holders.find((p) => p.role === "office_manager" && p.officeId === officeId);
   const broker = s.data.people.find((p) => p.role === "broker" && !p.inactive);
-  return (om ?? holders.find((p) => p.role === "reviewer") ?? holders.find((p) => p.role === "broker") ?? broker)?.id;
+  return (
+    om ??
+    holders.find((p) => p.role === "reviewer") ??
+    holders.find((p) => p.role === "broker") ??
+    broker
+  )?.id;
 }
 
 /**
@@ -488,13 +712,26 @@ export function escalateOverdueRejections() {
   // Critic Q19: no store write when nothing is due.
   const t0 = now();
   const due = getState().data.tasks.some(
-    (task) => task.source === "review" && !task.done && task.escalateTo && task.escalateAt && !task.escalatedAt && task.escalateAt <= t0,
+    (task) =>
+      task.source === "review" &&
+      !task.done &&
+      task.escalateTo &&
+      task.escalateAt &&
+      !task.escalatedAt &&
+      task.escalateAt <= t0,
   );
   if (!due) return;
   update((s) => {
     const t = now();
     for (const task of s.data.tasks) {
-      if (task.source !== "review" || task.done || !task.escalateTo || !task.escalateAt || task.escalatedAt) continue;
+      if (
+        task.source !== "review" ||
+        task.done ||
+        !task.escalateTo ||
+        !task.escalateAt ||
+        task.escalatedAt
+      )
+        continue;
       if (task.escalateAt > t) continue;
       task.escalatedAt = t;
       const agent = s.data.people.find((p) => p.id === task.assigneeId);
@@ -518,18 +755,25 @@ export function escalateOverdueRejections() {
 
 // ---------- 4a (C): per-office review rights ----------
 /** Grant extra review rights to a person in one office (or everywhere). Managing broker only. */
-export function grantReviewRights(personId: string, officeId: string | "all", rights: ReviewRight[]) {
+export function grantReviewRights(
+  personId: string,
+  officeId: string | "all",
+  rights: ReviewRight[],
+) {
   update((s) => {
     if (!allowed(s, "settings.manage")) return;
     const person = s.data.people.find((p) => p.id === personId && !p.inactive);
     if (!person) return;
-    const list = (s.data.settings.reviewRights ??= []).filter((g) => !(g.personId === personId && g.officeId === officeId));
+    const list = (s.data.settings.reviewRights ??= []).filter(
+      (g) => !(g.personId === personId && g.officeId === officeId),
+    );
     if (rights.length) list.push({ personId, officeId, rights, by: s.session.actorId, at: now() });
     s.data.settings.reviewRights = list;
   });
 }
 /** 4a (D): cap tracking module switch (D11 proposed; off by default). Demo panel. */
-export const setCapTracking = (on: boolean) => update((s) => void (s.data.settings.capTracking = on));
+export const setCapTracking = (on: boolean) =>
+  update((s) => void (s.data.settings.capTracking = on));
 export const setRejectionDueDays = (days: number) =>
   update((s) => {
     if (allowed(s, "settings.manage") && days >= 0) s.data.settings.rejectionDueDays = days;
@@ -587,7 +831,8 @@ export function runAIReview(docId: string) {
     const doc = s.data.documents.find((d) => d.id === docId);
     const txOf = s.data.transactions.find((t) => t.id === doc?.txId);
     // Critic Q3: the paid review is scoped to the document's office like every other review write.
-    if (!doc || !txOf || !s.data.licenses.aiReview || !allowed(s, "doc.review", txOf.officeId)) return;
+    if (!doc || !txOf || !s.data.licenses.aiReview || !allowed(s, "doc.review", txOf.officeId))
+      return;
     doc.ai = {
       status: "reviewed",
       findings: [
@@ -893,7 +1138,10 @@ export function postCDA(txId: string) {
         for (const to of [agent.id, broker?.id].filter((x): x is string => Boolean(x)))
           s.data.tasks.push({
             id: uid("task"),
-            title: to === agent.id ? "You've hit your cap: splits move to your post-cap plan" : `${agent.name} hit their cap on ${tx.ref}`,
+            title:
+              to === agent.id
+                ? "You've hit your cap: splits move to your post-cap plan"
+                : `${agent.name} hit their cap on ${tx.ref}`,
             detail: `Cap ${agent.capPlan!.label}: reached with this CDA (${tx.address}). Next deals pay at the post-cap share.`,
             source: "notice",
             assigneeId: to,
@@ -942,12 +1190,15 @@ export function postCDA(txId: string) {
 }
 
 // ---------- rules admin ----------
-export function addBrokerageRule(rule: Omit<RuleItem, "id" | "source"> & { source?: "brokerage" | "office" }) {
+export function addBrokerageRule(
+  rule: Omit<RuleItem, "id" | "source"> & { source?: "brokerage" | "office" },
+) {
   update((s) => {
     if (!allowed(s, "rules.manage")) return;
     const source = rule.officeId ? "office" : (rule.source ?? "brokerage");
     // 4a (C): office-mandatory needs review.mandatory for that office.
-    if (rule.mandatory && !allowed(s, "review.mandatory", rule.officeId ?? actorOf(s)!.officeId)) return;
+    if (rule.mandatory && !allowed(s, "review.mandatory", rule.officeId ?? actorOf(s)!.officeId))
+      return;
     s.data.brokerageRules.push({ ...rule, id: uid("br"), source });
   });
 }
@@ -970,7 +1221,9 @@ export function toggleTask(id: string) {
     if (!t) return;
     // 4a (C, critic Q8): a rejection task is resolved by the corrected document, not by ticking the box.
     if (t.source === "review" && t.docId && !t.done) {
-      const latest = s.data.documents.filter((d) => d.txId === t.txId && d.ruleId === t.ruleId).at(-1);
+      const latest = s.data.documents
+        .filter((d) => d.txId === t.txId && d.ruleId === t.ruleId)
+        .at(-1);
       if (!latest || latest.review === "denied") return;
     }
     t.done = !t.done;
@@ -1700,7 +1953,8 @@ export function addChecklistItem(item: Omit<ChecklistItem, "id">) {
   update((s) => {
     if (!allowed(s, "rules.manage") || !item.title.trim()) return;
     // 4a (C): marking an item mandatory for an office needs review.mandatory there.
-    if (item.mandatory && !allowed(s, "review.mandatory", item.officeId ?? actorOf(s)!.officeId)) return;
+    if (item.mandatory && !allowed(s, "review.mandatory", item.officeId ?? actorOf(s)!.officeId))
+      return;
     s.data.brokerChecklist.push({ ...item, title: item.title.trim(), id: uid("ck") });
   });
 }

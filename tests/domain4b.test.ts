@@ -1,0 +1,132 @@
+/**
+ * Phase 4b domain tests: the four AI flows (E–H) are simulated, metered under the aiReview licence, and never
+ * change a record without a person. Same style as domain4a.test.ts.
+ */
+import { beforeEach, describe, expect, it } from "vitest";
+import * as A from "../src/domain/actions";
+import { getState, resetDemo } from "../src/domain/store";
+import { simulatePreReview } from "../src/domain/ai";
+import { aiClearedFirst } from "../src/domain/queue";
+
+const data = () => getState().data;
+const as = (id: string) => A.setActor(id);
+const tx = (id: string) => data().transactions.find((t) => t.id === id)!;
+const calls = (kind?: string) => (data().aiCalls ?? []).filter((c) => !kind || c.kind === kind).length;
+
+beforeEach(() => {
+  resetDemo();
+  as("priya");
+  A.setClient("brokerage");
+});
+
+/** An active deal the given agent works, with a rule left to upload. */
+const openDeal = (agentId = "jordan") =>
+  data().transactions.find((t) => t.agentId === agentId && t.status === "active" && !t.filedAt && t.lane === "none")!;
+
+describe("4b E: AI pre-review on upload (simulated, metered)", () => {
+  it("the seed is on data version 8 with a metered history and recent documents pre-reviewed", () => {
+    expect(data().version).toBe(8);
+    expect(calls()).toBeGreaterThan(30);
+    const pre = data().documents.filter((d) => d.aiPre);
+    expect(pre.length).toBeGreaterThan(0);
+    for (const d of pre) expect(d.aiPre!.simulated).toBe(true);
+  });
+
+  it("is deterministic: the same document always gets the same reading", () => {
+    const d = data().documents.find((x) => x.aiPre)!;
+    const a = simulatePreReview(data(), d, d.uploadedAt);
+    const b = simulatePreReview(data(), d, d.uploadedAt);
+    expect(a.verdict).toBe(b.verdict);
+    expect(a.findings.map((f) => f.title)).toEqual(b.findings.map((f) => f.title));
+  });
+
+  it("a landing document is pre-reviewed and metered only under the licence", () => {
+    const t = openDeal();
+    as("jordan");
+    const before = calls("prereview");
+    A.uploadDoc(t.id, null, "Seller's Disclosure Notice");
+    let doc = data().documents.at(-1)!;
+    expect(doc.aiPre).toBeTruthy();
+    expect(calls("prereview")).toBe(before + 1);
+    expect(data().aiReviewsUsed).toBeGreaterThan(0);
+    // Licence off: nothing runs, nothing is metered, and the panel's manual call refuses too.
+    as("melissa");
+    A.setLicense("aiReview", false);
+    as("jordan");
+    A.uploadDoc(t.id, null, "Lead Paint Addendum");
+    doc = data().documents.at(-1)!;
+    expect(doc.aiPre).toBeUndefined();
+    expect(calls("prereview")).toBe(before + 1);
+    as("priya");
+    A.aiPreReviewDoc(doc.id);
+    expect(data().documents.at(-1)!.aiPre).toBeUndefined();
+  });
+
+  it("'AI on upload' off keeps the licence but stops the automatic call; a reviewer can still ask for one", () => {
+    as("melissa");
+    A.setAiOnUpload(false);
+    const t = openDeal();
+    as("jordan");
+    A.uploadDoc(t.id, null, "HOA Addendum");
+    const doc = data().documents.at(-1)!;
+    expect(doc.aiPre).toBeUndefined();
+    as("priya");
+    const before = calls("prereview");
+    A.aiPreReviewDoc(doc.id);
+    expect(data().documents.find((d) => d.id === doc.id)!.aiPre).toBeTruthy();
+    expect(calls("prereview")).toBe(before + 1);
+    A.aiPreReviewDoc(doc.id); // never twice
+    expect(calls("prereview")).toBe(before + 1);
+  });
+
+  it("accepting the suggestion goes through the same decision path and is recorded in the thread; nothing decides itself", () => {
+    const t = openDeal();
+    as("jordan");
+    // Find an upload whose simulated reading is a rejection and one that is clear.
+    const titles = ["Seller's Disclosure Notice", "Third Party Financing Addendum", "Lead Paint Addendum", "Survey", "Wire Fraud Notice", "HOA Addendum", "T-47 Affidavit", "Flood Disclosure"];
+    for (const title of titles) A.uploadDoc(t.id, null, title);
+    const docs = data().documents.filter((d) => d.txId === t.id && d.aiPre && d.review === "on_file");
+    const bad = docs.find((d) => d.aiPre!.verdict === "reject");
+    const good = docs.find((d) => d.aiPre!.verdict === "clear");
+    expect(bad && good).toBeTruthy();
+    // The uploader can't accept (same rule as any decision: nobody approves their own upload).
+    expect(A.acceptAiSuggestion(good!.id)).toBe(false);
+    expect(data().documents.find((d) => d.id === good!.id)!.review).toBe("on_file");
+    as("priya");
+    expect(A.acceptAiSuggestion(good!.id)).toBe(true);
+    const g = data().documents.find((d) => d.id === good!.id)!;
+    expect(g.review).toBe("approved");
+    expect(g.aiPre!.outcome?.how).toBe("accepted");
+    expect(g.thread!.at(-1)!.text).toContain("AI-suggested, accepted by Priya Shah");
+    const tasksBefore = data().tasks.length;
+    expect(A.acceptAiSuggestion(bad!.id)).toBe(true);
+    const b = data().documents.find((d) => d.id === bad!.id)!;
+    expect(b.review).toBe("denied");
+    expect(b.thread!.at(-1)!.reason).toBe(bad!.aiPre!.reason);
+    expect(data().tasks.length).toBe(tasksBefore + 1); // 4a C: a rejection is an owned task
+    expect(A.acceptAiSuggestion(bad!.id)).toBe(false); // once
+  });
+
+  it("'I'll decide myself' records an override and leaves the document untouched", () => {
+    const t = openDeal();
+    as("jordan");
+    A.uploadDoc(t.id, null, "Seller's Disclosure Notice");
+    const doc = data().documents.at(-1)!;
+    as("priya");
+    A.overrideAiSuggestion(doc.id);
+    const d = data().documents.find((x) => x.id === doc.id)!;
+    expect(d.review).toBe("on_file");
+    expect(d.aiPre!.outcome?.how).toBe("overridden");
+    expect(A.acceptAiSuggestion(doc.id)).toBe(false);
+  });
+
+  it("the queue puts AI-cleared documents first, flagged ones last, and leaves order alone without the licence", () => {
+    const rows = [
+      { d: { id: "a", aiPre: { verdict: "reject" } } },
+      { d: { id: "b" } },
+      { d: { id: "c", aiPre: { verdict: "clear" } } },
+    ];
+    expect(aiClearedFirst(rows, true).map((r) => r.d.id)).toEqual(["c", "b", "a"]);
+    expect(aiClearedFirst(rows, false).map((r) => r.d.id)).toEqual(["a", "b", "c"]);
+  });
+});

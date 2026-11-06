@@ -1,15 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  Check,
-  MessageSquarePlus,
-  Send,
-  ShieldCheck,
-  ShieldX,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { ArrowLeft, Check, Send, ShieldCheck, ShieldX, X } from "lucide-react";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
 import {
   BrokerOSTag,
@@ -28,10 +19,8 @@ import {
   completeStage,
   decideExemption,
   nextStage,
-  resolveFinding,
   returnToAgent,
   reviewDoc,
-  runAIReview,
   sendToBroker,
   waiveRequirement,
 } from "@/domain/actions";
@@ -43,6 +32,7 @@ import { computeRequirements, PHASE_LABEL, type Requirement } from "@/domain/req
 import { useActor, useData, useSession } from "@/domain/store";
 import type { DocFile } from "@/domain/types";
 import { DocThread, LinkedDealCard, REASON_LABEL } from "@/features/transaction/Phase3Panels";
+import { AiPreReviewPanel } from "@/features/review/AiPreReviewPanel";
 import type { RejectReason } from "@/domain/types";
 import { cn } from "@/lib/utils";
 
@@ -238,7 +228,9 @@ function ReviewFile() {
           {current &&
             !orphan &&
             current.rule.level === "required" &&
-            ["required_now", "required_later", "denied", "exemption_requested"].includes(current.status) &&
+            ["required_now", "required_later", "denied", "exemption_requested"].includes(
+              current.status,
+            ) &&
             canIn(actor, "review.waive", tx.officeId) &&
             tx.agentId !== actor.id &&
             !tx.filedAt && (
@@ -327,11 +319,13 @@ function ReviewFile() {
           {strict && (
             <p className="text-xs text-muted-foreground">
               Review notices for {data.offices.find((o) => o.id === tx.officeId)?.name} go to{" "}
-              {holdersOf(data.people, "notices", tx.officeId).map((p) => p.name).join(", ") || "nobody yet"}.{" "}
-              <TraceTag id="reviewer-roles" />
+              {holdersOf(data.people, "notices", tx.officeId)
+                .map((p) => p.name)
+                .join(", ") || "nobody yet"}
+              . <TraceTag id="reviewer-roles" />
             </p>
           )}
-          {data.licenses.aiReview && doc && <AIPanel doc={doc} />}
+          {doc && !doc.generated && <AiPreReviewPanel doc={doc} canReview={canDecideDoc} />}
           <FileDecision
             reqs={reqs}
             canReview={canReview}
@@ -449,7 +443,10 @@ function FileDecision({
 
 /** Mock rendering of a PDF page with AI highlights. */
 function DocPreview({ doc }: { doc: DocFile }) {
-  const findings = doc.ai?.findings.filter((f) => !f.resolution) ?? [];
+  const findings = [
+    ...(doc.ai?.findings.filter((f) => !f.resolution) ?? []),
+    ...(doc.aiPre?.outcome ? [] : (doc.aiPre?.findings ?? [])),
+  ];
   return (
     <div className="mx-auto max-w-[560px] space-y-6">
       {Array.from({ length: Math.min(doc.pages, 3) }, (_, i) => i + 1).map((page) => (
@@ -491,64 +488,6 @@ function DocPreview({ doc }: { doc: DocFile }) {
   );
 }
 
-function AIPanel({ doc }: { doc: DocFile }) {
-  const used = useData().aiReviewsUsed;
-  const open = doc.ai?.findings.filter((f) => !f.resolution) ?? [];
-  return (
-    <div className="surface-card p-4">
-      <div className="flex items-center gap-2">
-        <Sparkles className="size-4 text-brand" />
-        <p className="text-sm font-semibold">AI review</p>
-        <Chip tone="brand">Paid add-on</Chip>
-        <TraceTag id="ai-metering" className="ml-auto" />
-      </div>
-      <p className="mt-1 text-[11px] text-muted-foreground">
-        Billed per file · {used} files reviewed this month · metering is not built yet
-      </p>
-      {!doc.ai ? (
-        <div className="mt-2">
-          <Btn size="sm" variant="outline" onClick={() => runAIReview(doc.id)}>
-            <Sparkles className="size-3" /> Review with AI (1 file)
-          </Btn>
-        </div>
-      ) : open.length === 0 ? (
-        <p className="mt-2 text-xs text-muted-foreground">Reviewed by AI · no open suggestions.</p>
-      ) : (
-        <ul className="mt-2 space-y-2">
-          {open.map((f) => (
-            <li key={f.id} className="rounded-xl border border-brand/30 bg-brand-soft/50 p-3">
-              <p className="text-sm font-medium">
-                {f.title}{" "}
-                <span className="text-xs font-normal text-muted-foreground">· page {f.page}</span>
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">{f.detail}</p>
-              <div className="mt-2 flex gap-2">
-                <Btn
-                  size="sm"
-                  variant="outline"
-                  onClick={() => resolveFinding(doc.id, f.id, "commented")}
-                >
-                  <MessageSquarePlus className="size-3" /> Add as comment
-                </Btn>
-                <Btn
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => resolveFinding(doc.id, f.id, "ignored")}
-                >
-                  Ignore
-                </Btn>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="mt-2 text-[11px] text-muted-foreground">
-        Suggestions only. The reviewer decides; AI never approves.
-      </p>
-    </div>
-  );
-}
-
 /** 4a (A): reviewer waiver with a required reason (Gong call 31: "does the reviewer have the authority to waive"). */
 function WaiveBar({
   title,
@@ -575,7 +514,7 @@ function WaiveBar({
           ? `${title} is ${mandatory ? "office-mandatory" : "not exemptible"}: you can propose a waiver; the managing broker approves it.`
           : `Waive ${title} for this deal? The reason and your name go on the file as the approver.`}
       </span>
-      {(
+      {
         <>
           <input
             value={reason}
@@ -596,7 +535,7 @@ function WaiveBar({
             {propose ? "Propose waiver" : "Waive"}
           </Btn>
         </>
-      )}
+      }
       <TraceTag id="checklist-rules" />
     </div>
   );
