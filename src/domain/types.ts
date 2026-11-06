@@ -34,6 +34,36 @@ export interface Person {
   hrNotes?: HrNote[];
   /** Training record on the profile (M13): courses, hours, who verified. */
   training?: TrainingRecord[];
+  /** 4a (D): commission cap plan (optional module, D11 proposed). Set from Back Office in production. */
+  capPlan?: CapPlan;
+}
+
+/** 4a (D): e.g. 90/10 with a $10,000 cap: brokeragePct 10 until the cap, then postCapPct (0 = agent keeps 100%). */
+export interface CapPlan {
+  cap: number;
+  brokeragePct: number;
+  postCapPct: number;
+  /** Join date: a join-year cap is prorated by the months left in the year. */
+  joinedAt: string;
+  label: string;
+}
+
+/** 4a (D): one brokerage-share entry on an agent's cap ledger, written when a CDA posts. */
+export interface CapEntry {
+  id: string;
+  agentId: string;
+  txId: string;
+  at: string;
+  gross: number;
+  /** Share the plan would have taken. */
+  plannedShare: number;
+  /** Share taken: cut to the remainder when the cap was close. */
+  brokerageShare: number;
+  cutToRemainder: boolean;
+  remainingAfter: number;
+  by: string;
+  /** Address shown when the deal itself is not in the demo (seeded history). */
+  label?: string;
 }
 
 export interface HrNote {
@@ -73,8 +103,33 @@ export interface BrokerageSettings {
   lonewolfPromos: boolean;
   /** Agent copy of a generated CDA: watermarked (default, title gets the real one) or full. */
   cdaAgentCopy: "watermarked" | "full";
-  /** Optional Community module (D10): structured channels, Home snippet. Off by default. */
+  /** Optional Community module (D10): broadcast first (office news, recognition, banner). Off by default. */
   community: boolean;
+  /**
+   * 4a (D10 re-analysis): the agent feed (haves & wants, open houses) is a second switch, off by default.
+   * Across 600 retained Workspace sites posts fell 64% and events 73% while notices held (−14%).
+   */
+  communityFeed: boolean;
+  /**
+   * 4a (C): review rights set per office (TD help requests: a non-super-user could approve; a managing
+   * broker couldn't make an item mandatory; brokers couldn't review submissions). Grants add to the role
+   * defaults in permissions.ts; they never remove a default.
+   */
+  reviewRights?: ReviewGrant[];
+  /** 4a (C): days an agent gets to clear a rejection before it escalates (default 2). */
+  rejectionDueDays?: number;
+  /** 4a (D): cap tracking module (D11 proposed). Off by default. */
+  capTracking?: boolean;
+}
+
+/** 4a (C): one person's extra review rights in one office (or every office). */
+export type ReviewRight = "approve" | "waive" | "mandatory" | "notices";
+export interface ReviewGrant {
+  personId: string;
+  officeId: string | "all";
+  rights: ReviewRight[];
+  by: string;
+  at: string;
 }
 
 // ---------- Transact: transactions, documents, rules ----------
@@ -98,7 +153,15 @@ export type ConditionKey =
   | "coopBroker"
   | "waterDistrict"
   | "manufactured"
-  | "fellThrough";
+  | "fellThrough"
+  // 4a (A): property modifiers from the Workspace rules profile (LAND in 2,196 sites; INHO in 1,391).
+  | "land"
+  | "inHouse";
+
+/** 4a (A): requirement levels as Workspace names them (Required 19%, Suggested 4%, Optional 77% of rules). */
+export type RuleLevel = "required" | "recommended" | "optional";
+/** Who owns a rule or checklist item. Office and brokerage items can be mandatory; agents add their own. */
+export type RuleSource = "state" | "brokerage" | "office" | "agent";
 
 export interface RuleItem {
   id: string;
@@ -107,12 +170,22 @@ export interface RuleItem {
   side: Side;
   /** "termination" items only apply once a deal falls through. */
   phase: Phase | "termination";
-  level: "required" | "recommended";
+  /** "recommended" is Workspace's "Suggested"; "optional" never blocks and is shown collapsed. */
+  level: RuleLevel;
   docType: string;
   exemptible: boolean;
   when?: ConditionKey;
-  /** "state" = locked Texas default; "brokerage" = brokerage addition. */
-  source: "state" | "brokerage";
+  /** 4a (A): a modifier that removes the item (a land deal drops the Seller's Disclosure Notice). */
+  unless?: ConditionKey[];
+  /** "state" = locked Texas default; "brokerage" = brokerage addition; "office" = one office; "agent" = the agent's own item on one deal. */
+  source: RuleSource;
+  /** Office additions apply to that office's deals only. */
+  officeId?: string;
+  /** 4a (A): office-mandatory items can't be removed or waived away by agents. */
+  mandatory?: boolean;
+  /** Agent-added items live on one deal. */
+  txId?: string;
+  addedBy?: string;
   adoption?: number;
 }
 
@@ -178,6 +251,8 @@ export interface Exemption {
   reason: string;
   requestedBy: string;
   decidedBy?: string;
+  /** 4a (A): a reviewer waived (or proposed waiving) the item; who waived, who approved (set on approval), when. */
+  waiver?: { by: string; approvedBy?: string; at: string };
 }
 
 export type ReviewLane =
@@ -267,6 +342,17 @@ export interface ChecklistItem {
   required: boolean;
   /** Days before closing it's due, if date-driven. */
   dueBeforeClosing?: number;
+  /** 4a (A): "optional" items never count; absent = required ? "required" : "recommended". */
+  level?: RuleLevel;
+  /** 4a (A): conditional on a deal answer or modifier; `unless` removes the step. */
+  when?: ConditionKey;
+  unless?: ConditionKey[];
+  /** 4a (A): brokerage (default), one office, or an agent's own step on one deal. */
+  source?: Exclude<RuleSource, "state">;
+  officeId?: string;
+  mandatory?: boolean;
+  txId?: string;
+  addedBy?: string;
 }
 
 export type LockedField = "price" | "closingDate" | "commissionPct";
@@ -319,6 +405,13 @@ export interface Task {
   done: boolean;
   createdAt: string;
   response?: string;
+  /** 4a (C): a rejection task. The document it came from, who it escalates to and when, and when it was cleared. */
+  docId?: string;
+  escalateTo?: string;
+  escalateAt?: string;
+  resolvedAt?: string;
+  /** Set when the escalation fired (the escalatee got their own task). */
+  escalatedAt?: string;
 }
 
 export interface CalendarEvent {
@@ -371,7 +464,14 @@ export interface AppData {
   mlsListings: MlsListing[];
   /** Community module posts (D10). */
   posts: Post[];
+  /** 4a (B): checklist / template imports with their mapping (demo CSVs only). */
+  imports?: ChecklistImport[];
+  /** 4a (D): cap ledger entries written when CDAs post (module on). */
+  capLedger?: CapEntry[];
 }
+
+import type { ChecklistImport } from "./importer";
+export type { ChecklistImport };
 
 export interface MlsListing {
   mlsId: string;
@@ -380,7 +480,10 @@ export interface MlsListing {
   listedAt: string;
 }
 
-export type Channel = "haves_wants" | "open_houses" | "office_news";
+/** Broadcast channels (office_news, recognition) are staff-posted; feed channels need the feed switch. */
+export type Channel = "haves_wants" | "open_houses" | "office_news" | "recognition";
+export const BROADCAST_CHANNELS: Channel[] = ["office_news", "recognition"];
+export const FEED_CHANNELS: Channel[] = ["haves_wants", "open_houses"];
 export interface Post {
   id: string;
   channel: Channel;

@@ -5,7 +5,9 @@ import { Switch } from "@/components/ui/switch";
 import {
   setActor,
   setBackOffice,
+  setCapTracking,
   setCommunity,
+  setCommunityFeed,
   setClient,
   setLicense,
   setReviewTiers,
@@ -99,8 +101,16 @@ export function DemoPanel() {
             <Row label="Uses Lone Wolf Back Office" hint="Off = QuickBooks sync">
               <Switch checked={data.settings.backOffice} onCheckedChange={setBackOffice} />
             </Row>
-            <Row label="Community module" hint="Optional channels + Home snippet (D10)">
+            <Row label="Community module" hint="Broadcast first: office news, recognition, banner (D10)">
               <Switch checked={data.settings.community} onCheckedChange={setCommunity} />
+            </Row>
+            {data.settings.community && (
+              <Row label="Community feed" hint="Haves & wants, open houses (optional; posts fell 64% in the cohort)">
+                <Switch checked={data.settings.communityFeed} onCheckedChange={setCommunityFeed} />
+              </Row>
+            )}
+            <Row label="Cap tracking module" hint="Proposed (D11): cap ledger, CDA recalculation, cap notices. Off by default.">
+              <Switch checked={Boolean(data.settings.capTracking)} onCheckedChange={setCapTracking} />
             </Row>
           </div>
 

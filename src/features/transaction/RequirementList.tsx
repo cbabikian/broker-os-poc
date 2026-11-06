@@ -2,7 +2,9 @@ import { useState } from "react";
 import { FileText, Lock, ShieldQuestion, Sparkles, Upload } from "lucide-react";
 import { Btn, Chip, ReqChip } from "@/components/kit";
 import { requestExemption, uploadDoc } from "@/domain/actions";
-import { CONDITION_BECAUSE, PHASE_LABEL, type Requirement } from "@/domain/requirements";
+import { CONDITION_BECAUSE, CONDITION_UNLESS, PHASE_LABEL, switchedOffRules, type Requirement } from "@/domain/requirements";
+import { personOf } from "@/domain/format";
+import { useData } from "@/domain/store";
 import type { Transaction } from "@/domain/types";
 import { cn } from "@/lib/utils";
 
@@ -32,8 +34,16 @@ export function RequirementList({
     ? reqs.filter((r) => r.status !== "required_later" && r.status !== "recommended")
     : reqs;
   const groups = Array.from(new Set(shown.map((r) => r.rule.phase)));
+  const data = useData();
+  const off = strict ? switchedOffRules(tx, data) : [];
   return (
     <div className="space-y-4">
+      {off.length > 0 && (
+        <p className="rounded-xl border border-info/40 bg-info-soft px-3 py-2 text-xs text-info">
+          Switched off for this deal:{" "}
+          {off.map((o) => `${o.rule.title} (${CONDITION_UNLESS[o.by]?.toLowerCase() ?? o.by})`).join(" · ")}
+        </p>
+      )}
       {groups.map((g) => (
         <div key={g}>
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -108,6 +118,11 @@ function RequirementRow({
             <Sparkles className="size-3" /> {aiOpen} AI
           </Chip>
         )}
+        {r.rule.level === "optional" && <Chip tone="muted">Optional</Chip>}
+        {r.rule.mandatory && <Chip tone="warn">Mandatory</Chip>}
+        {r.rule.source === "office" && !r.rule.mandatory && (
+          <span className="text-[11px] font-medium text-brand">Office addition</span>
+        )}
         <ReqChip status={r.status} />
         {canAct && (
           <>
@@ -134,10 +149,13 @@ function RequirementRow({
           Reviewer: {latest.reviewNote}
         </p>
       )}
-      {r.exemption && (
+      {r.exemption && !r.exemption.waiver && (
         <p className="ml-6 mt-1 text-xs text-muted-foreground">
           Exemption {r.exemption.state}: “{r.exemption.reason}”
         </p>
+      )}
+      {r.exemption?.waiver && (
+        <WaiverLine waiver={r.exemption.waiver} reason={r.exemption.reason} state={r.exemption.state} />
       )}
       {exempting && (
         <div className="ml-6 mt-2 flex flex-wrap gap-1.5">
@@ -157,5 +175,31 @@ function RequirementRow({
         </div>
       )}
     </li>
+  );
+}
+
+/** 4a (A): a waiver records who waived the item, who approved it and why. */
+export function WaiverLine({
+  waiver,
+  reason,
+  state,
+}: {
+  waiver: { by: string; approvedBy?: string; at: string };
+  reason: string;
+  state: "requested" | "granted" | "denied";
+}) {
+  const data = useData();
+  const by = personOf(data, waiver.by)?.name;
+  return (
+    <p className="ml-6 mt-1 text-xs text-muted-foreground">
+      {state === "requested"
+        ? `Waiver proposed by ${by}, waiting on the managing broker`
+        : state === "denied"
+          ? `Waiver proposed by ${by} was declined`
+          : waiver.approvedBy && waiver.approvedBy !== waiver.by
+            ? `Waived by ${by}, approved by ${personOf(data, waiver.approvedBy)?.name}`
+            : `Waived and approved by ${by}`}
+      : “{reason}”
+    </p>
   );
 }

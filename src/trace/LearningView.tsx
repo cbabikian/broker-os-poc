@@ -26,17 +26,17 @@ export function LearningView() {
       <p className="max-w-3xl text-sm text-muted-foreground">
         Each phase adds evidence, the prototype changes to match it, an independent AI critic checks
         the result, and every correction changes how the next phase reads evidence. Phase 1 is still
-        running at /v1, phase 2 at /v2 (both frozen with their own demo data); phase 3 is this app.
+        running at /v1, phase 2 at /v2, phase 3 at /v3 (all frozen with their own demo data); phase 4a is this app.
         Use the Phase switch in the top bar to compare any screen.
       </p>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
         {PHASES_SUMMARY.map((p) => {
           const c = criticFor(p.critic.prefixes);
           const feats = byPhase[p.phase];
           return (
             <Card key={p.phase} className="flex flex-col">
               <div className="mb-2 flex items-center gap-2">
-                <Chip tone={p.phase === 3 ? "brand" : "muted"}>Phase {p.phase}</Chip>
+                <Chip tone={p.phase === 4 ? "brand" : "muted"}>Phase {p.phase === 4 ? "4a" : p.phase}</Chip>
                 <span className="text-xs text-muted-foreground">{p.date}</span>
                 {p.route && (
                   <Link

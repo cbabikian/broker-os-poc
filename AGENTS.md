@@ -97,8 +97,42 @@ Summit Realty Group, three Texas offices. Not production code.
   Add new phase features to `trace/features.p3.ts` (or a new file per phase) and extend `PHASES_SUMMARY`.
 - No new AI in phase 3 by design; phase 4 is the AI-native pass.
 
+## Phase 4a (Nov 6)
+- **Evidence process, in this order:** `src/trace/cards.ts` (question cards, written and committed before any
+  read) → every source opened through the intelligence layer's `read_log.py` (session fable-4a) → verbatim
+  excerpts in `learning/relevance/runs/4a/excerpts.json` there (git-ignored; this repo keeps paraphrase +
+  locator only, no customer names) → the two-pass citation judge → `scripts/gen-trace-4a.py` writes
+  `citations.4a.gen.ts` (with judge verdicts) and `retrieval.4a.gen.ts` (read order from the log). Don't
+  hand-edit the two generated files; re-run the script. `features.4a.ts` holds the 18 features' metadata;
+  `relevance.ts` sets status (a judged citation grounds only when it supports; a judged "contradicts" holds
+  grounded at partial; `designChoice` keeps a declared design choice). The phase 3 trace stays in
+  `features.p3.ts` for comparison and is not shown at the root.
+- **A · checklist rules:** `domain/rules.tx.4a.ts` extends the generated TX defaults (`TX_UNLESS` deletions,
+  `TX_MODIFIER_RULES` inserts; land, manufactured, in-house, financing). `RuleItem` / `ChecklistItem`: level
+  required / recommended (Suggested) / optional, `when` + `unless`, source state / brokerage / office / agent,
+  `officeId`, `mandatory`, `txId`, `addedBy`. `dealConditions` sets in-house from the link. Waivers: an
+  exemptible item is waived by a reviewer with `review.waive` (approver = reviewer); a mandatory or
+  non-exemptible one is proposed and approved by `review.mandatory` (`decideExemption`). Agents add their own
+  steps on one deal (`addAgentChecklistItem`); nobody removes a mandatory item without `review.mandatory`.
+- **B · import:** `domain/importer.ts` (CSV, source detection, mapping, readiness per office) +
+  `importSamples.ts` (four fictional exports). Nothing changes until `applyImport`; rows matching an existing
+  rule or step add nothing. The generic competitor CSV is a design choice.
+- **C · reviewer roles:** `BrokerageSettings.reviewRights` (grants per person per office) are mirrored into
+  `permissions.ts` by the store (`setReviewGrants`); `can()` honours only "all offices" grants, `canIn()` the
+  office ones, so UI buttons must pass the office. Rejections create owned tasks (due `rejectionDueDays`,
+  escalation to the office's notice-holder, never the rejecting reviewer); a rejection task resolves only
+  when the document is no longer denied; `queue.ts` `rejectionRows` / `medianResolutionHours`. Nobody
+  approves a document they uploaded.
+- **D · cap tracking (proposed, D11):** `settings.capTracking` off by default; `domain/cap.ts`; `postCDA`
+  writes `capLedger` entries and cap notices; every surface shows "Proposed · D11". Money stays mocked.
+- **Community** is broadcast-first: `office_news` / `recognition` need `notices.send`; the feed
+  (`haves_wants` / `open_houses`) needs `settings.communityFeed`.
+- Data version 7. Critic Q1–Q19 in `trace/critic.ts`; report in the intelligence layer
+  (`products/broker-os/poc-v4/critic-2026-11-06-4a.md`); results in `4a-results.md` there.
+
 ## Tests
-`npm test` runs `tests/domain.test.ts` (vitest) against `src/domain`. Every critic finding that
+`npm test` runs `tests/domain.test.ts`, `tests/domain4a.test.ts`, `tests/relevance.test.ts` and
+`tests/relevance4a.test.ts` (vitest) against `src/domain` and `src/trace`. Every critic finding that
 was fixed in the domain gets a regression test there.
 
 ## Conventions

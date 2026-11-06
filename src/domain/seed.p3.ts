@@ -113,6 +113,7 @@ export function enrichPhase3(d: AppData): AppData {
   d.version = 6;
   d.settings.cdaAgentCopy = "watermarked";
   d.settings.community = false;
+  d.settings.communityFeed = false;
   d.brokerChecklist = BROKER_CHECKLIST;
 
   // ---- Review threads: every past decision gets a thread entry (who, when, why) ----
@@ -430,11 +431,19 @@ export function enrichPhase3(d: AppData): AppData {
     },
     {
       id: "po-4",
-      channel: "office_news",
+      channel: "recognition",
       officeId: "all",
       by: "melissa",
       at: at(now, -2, 9),
       text: "Q3 awards are in. Congratulations to Jordan, Skye and Hannah.",
+    },
+    {
+      id: "po-7",
+      channel: "recognition",
+      officeId: "all",
+      by: "melissa",
+      at: at(now, -1, 12),
+      text: "Houston Galleria closed 14 sides in October, a record for the office. Thank you all.",
     },
     {
       id: "po-5",

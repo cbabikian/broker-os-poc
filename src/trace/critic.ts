@@ -1,6 +1,7 @@
 /**
  * Findings from the independent AI critic, mapped to the features they concern.
- * C1-C15: Oct 29 critic of the onboarding branch. K1-K16: Oct 31 critic of this second pass.
+ * C1-C15: Oct 29 critic of the onboarding branch. K1-K16: Oct 31 critic of this second pass. N1-N24: Nov 2 critic of
+ * phase 3. Q1-Q19: Nov 6 critic of phase 4a (fresh subagent on the 4a diff and source snapshot, no evidence files).
  * state: fixed (addressed and re-checked), open (still true), accepted (known limit, labelled in the UI).
  */
 export interface CriticFinding {
@@ -31,6 +32,11 @@ export const CRITIC_RUNS = [
     scope: "Third pass, pre-fix snapshot",
     file: "products/broker-os/poc-v3/critic-2026-11-02.md",
   },
+  {
+    date: "2026-11-06",
+    scope: "Phase 4a, pre-fix snapshot (6c8372e)",
+    file: "products/broker-os/poc-v4/critic-2026-11-06-4a.md",
+  },
 ];
 
 const f = (
@@ -41,6 +47,28 @@ const f = (
 ): CriticFinding => ({ id, sev, state, text });
 
 export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
+  "checklist-import": [
+    f("Q1", "blocker", "fixed", "After dismissing one row, Apply paired every later mapping with the wrong row (index vs row number). Rows are now looked up by number; test dismisses before applying."),
+    f("Q12", "major", "fixed", "Rows matching an existing Summit step were created again on a second import. Step matches now carry matchesStepId and are skipped."),
+  ],
+  "checklist-rules": [
+    f("Q6", "major", "fixed", "The waiver's 'approver' was always the waiver. Exemptible items: the reviewer waives and is the approver; mandatory or non-exemptible items: the reviewer proposes, the broker approves (approver recorded on approval)."),
+    f("Q7", "major", "fixed", "waiveRequirement ignored exemptible and whether the rule applied to the deal. Now only applicable rules; non-exemptible ones need the broker."),
+    f("Q11", "major", "fixed", "Trace route pointed at tx-004 (an amendment deal) instead of the land deal tx-4a1; 'lease' listed as a modifier (it is a deal type)."),
+    f("Q15", "minor", "fixed", "'Mandatory (agents can't remove or waive it)' and the 'Office mandatory' chip overstated: agents never could; mandatory stops reviewers. Labels corrected."),
+  ],
+  "reviewer-roles": [
+    f("Q3", "major", "fixed", "A per-office grant matched any office through the office-less can(), lighting up dead Approve/Waive buttons elsewhere and letting a grantee spend paid AI reviews on other offices' documents. Grants are per office; the review page, queue and AI review pass the office."),
+    f("Q8", "major", "fixed", "The owner could 'resolve' a rejection by ticking the task, gaming time-to-resolution. A rejection task now closes only once the document is no longer denied."),
+    f("Q14", "minor", "fixed", "A TC with an approve grant could approve a document they uploaded. Nobody approves their own upload."),
+    f("Q16", "minor", "fixed", "Seed promised an overdue rejection but had none (Overdue stat always 0); history tasks pointed at no document. One overdue task seeded; rows keyed on source + rule."),
+    f("Q17", "minor", "fixed", "A Houston rejection escalated to the reviewer who rejected it (no office manager there). The rejecting reviewer is excluded; the broker is the last resort."),
+    f("Q19", "minor", "fixed", "Opening the Rejections tab wrote the store even when nothing escalated. Now checks first."),
+  ],
+  "cap-tracking": [
+    f("Q4", "major", "fixed", "Seeded ledger entries borrowed live deals (a fell-through deal four times; the deal about to be funded). History entries now carry their own address."),
+    f("Q5", "major", "fixed", "With the module on, the funding card showed the mock 10% split next to a cap note saying the split was cut. The split line now comes from the cap module, labelled as computed from mocked amounts."),
+  ],
   "onb-template": [
     f(
       "N22",
@@ -155,6 +183,7 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
     ),
   ],
   "file-lock": [
+    f("Q9", "major", "fixed", "Status rules counted citations the judge called silent as grounding origins (file-lock was grounded on a silent call). A judged citation now grounds only when it supports; file-lock moved to partial."),
     f(
       "N2",
       "blocker",
@@ -376,6 +405,10 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
     f("K12", "minor", "fixed", "Turnaround showed 0.0d; staff-hours claim overstated."),
   ],
   "version-flip": [
+    f("Q2", "blocker", "fixed", "Data version wasn't bumped, so browsers with phase 3 state hydrated it and saw none of A–D. Version 7."),
+    f("Q10", "major", "accepted", "'Reads proven' is file-level: one logged read of the Gong summary covers every call cited from it. The proof text and the stat now say so; per-transcript reads are logged where the citation is a transcript."),
+    f("Q13", "minor", "fixed", "Eight locators carried customer names the trace page rendered. Locators now name roles; the test checks loc too."),
+    f("Q18", "minor", "fixed", "A recognition post by an office manager in another office (createPost would refuse it) and the wrong office name; the reassigned funding deal kept its old agent on the request and uploads."),
     f(
       "N15",
       "major",

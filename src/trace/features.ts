@@ -1,4 +1,4 @@
-import { FEATURES_P3 } from "./features.p3";
+import { FEATURES_4A } from "./features.4a";
 import type { FeatureTrace, SourceKey } from "./types";
 
 /**
@@ -856,6 +856,11 @@ export const FEATURES: FeatureTrace[] = [
   },
 ];
 
-FEATURES.push(...FEATURES_P3);
+/**
+ * Phase 4a (2026-11-06): the 14 phase 3 features and the four new ones come from the 4a trace (card before
+ * retrieval, logged reads, judged citations). The phase 3 trace is kept in features.p3.ts for the comparison
+ * (products/broker-os/poc-v4/4a-results.md) and is not shown at the root.
+ */
+FEATURES.push(...FEATURES_4A);
 
 export const featureById = (id: string) => FEATURES.find((f) => f.id === id);

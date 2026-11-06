@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BadgeDollarSign, Check, Database, RefreshCw } from "lucide-react";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
@@ -17,10 +18,12 @@ import {
 import { completeStage, nextStage, postCDA, setCdaAgentCopy } from "@/domain/actions";
 import { FundingRequestButton } from "@/features/funding/FundingRequestButton";
 import { TraceTag } from "@/trace/TraceUI";
+import { CapEffect, CapLedgerView } from "@/features/funding/CapLedger";
+import { splitForDeal } from "@/domain/cap";
 import { daysFrom, money, personOf, relDay, STAGE_LABEL } from "@/domain/format";
 import { brokerOSOn, can, canIn, coversOffice } from "@/domain/permissions";
 import { useActor, useData, useSession } from "@/domain/store";
-import type { Person, Transaction } from "@/domain/types";
+import type { AppData, Person, Transaction } from "@/domain/types";
 
 export const Route = createFileRoute("/funding")({
   head: () => ({ meta: [{ title: "Funding | Broker OS" }] }),
@@ -32,7 +35,7 @@ export const Route = createFileRoute("/funding")({
  * splits, caps and fees are computed there and only displayed here (BHHS @5:34 asks for
  * tier/cap automation; that stays Back Office's job). Fee lines follow JLA @29:22, @11:01.
  */
-function cda(tx: Transaction, agent?: Person) {
+function cda(tx: Transaction, agent?: Person, data?: AppData) {
   const gross = tx.type === "lease" ? tx.price * 0.5 : tx.price * (tx.commissionPct / 100);
   const brokerPct = agent?.plan?.startsWith("70")
     ? 0.3
@@ -42,10 +45,14 @@ function cda(tx: Transaction, agent?: Person) {
         ? 0.1
         : 0;
   const n = Number(tx.id.slice(3));
+  // 4a (D, critic Q5): with the cap module on, the split line is the module's figure (cut to the remainder).
+  const split = data ? splitForDeal(data, tx, agent) : null;
   const lines: Array<{ label: string; amount: number; to: string }> = [
     {
-      label: `Brokerage split (${agent?.plan ?? "—"})`,
-      amount: gross * brokerPct,
+      label: split
+        ? `Brokerage split (${agent?.plan ?? "—"}; cap module${split.cut ? ", cut to the remainder" : ""})`
+        : `Brokerage split (${agent?.plan ?? "—"})`,
+      amount: split ? split.taken : gross * brokerPct,
       to: "Summit Realty",
     },
     {
@@ -69,6 +76,7 @@ function FundingPage() {
   const data = useData();
   const actor = useActor();
   const { client } = useSession();
+  const [view, setView] = useState<"pipeline" | "cap">("pipeline");
   if (!brokerOSOn(data, client))
     return (
       <FoundationShell>
@@ -121,6 +129,22 @@ function FundingPage() {
           </>
         }
       />
+      {data.settings.capTracking && (
+        <div className="mb-4">
+          <Segmented
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "pipeline", label: "Pipeline" },
+              { value: "cap", label: "Cap ledger (proposed)" },
+            ]}
+          />
+        </div>
+      )}
+      {view === "cap" && data.settings.capTracking ? (
+        <CapLedgerView />
+      ) : (
+      <>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           label="Waiting on confirmation"
@@ -181,7 +205,7 @@ function FundingPage() {
         )}
         {rows.map(({ t, next }) => {
           const agent = personOf(data, t.agentId);
-          const c = cda(t, agent);
+          const c = cda(t, agent, data);
           const title = t.parties.find((p) => p.role === "Title");
           return (
             <Card
@@ -253,11 +277,12 @@ function FundingPage() {
                       In-house deal: this side has its own CDA; volume counts once in reports.
                     </p>
                   )}
-                  {c.cap && data.settings.backOffice && (
+                  {c.cap && data.settings.backOffice && !data.settings.capTracking && (
                     <p className="mt-1 text-[11px] text-muted-foreground">
                       Cap: {money(c.cap.paid)} of {money(c.cap.of)} paid this year (Back Office)
                     </p>
                   )}
+                  {next === "funding" && <CapEffect tx={t} agent={agent} />}
                 </div>
                 <div className="flex flex-col items-end gap-1">
                   {next === "funding" && !t.funding ? (
@@ -309,6 +334,8 @@ function FundingPage() {
           );
         })}
       </div>
+      </>
+      )}
     </FoundationShell>
   );
 }

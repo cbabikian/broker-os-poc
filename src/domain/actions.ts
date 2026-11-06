@@ -1,5 +1,6 @@
 import {
   allRules,
+  applicableRules,
   canSubmit,
   checklistFor,
   computeRequirements,
@@ -14,6 +15,7 @@ import type {
   OnbItemState,
   Phase,
   Recruit,
+  ReviewRight,
   RuleItem,
   StageId,
   Task,
@@ -27,7 +29,9 @@ import {
   templateFor,
 } from "./onboarding";
 import type { State } from "./store";
-import { can, canIn, gatesApply, strictFor, type Action } from "./permissions";
+import { can, canIn, gatesApply, holdersOf, strictFor, type Action } from "./permissions";
+import { itemsToCreate, mapRows, parseImport, resolveMapping, type ImportSource } from "./importer";
+import { splitForDeal } from "./cap";
 import type {
   Channel,
   ChecklistItem,
@@ -120,9 +124,12 @@ export function uploadDoc(txId: string, ruleId: string | null, title: string) {
         : {}),
     });
     if (ai) s.data.aiReviewsUsed += 1;
-    // Re-uploading a denied item closes the correction task.
+    // Re-uploading a denied item closes the correction task (4a C: and records the resolution time).
     s.data.tasks.forEach((t) => {
-      if (t.txId === txId && t.ruleId === ruleId && t.source === "review") t.done = true;
+      if (t.txId === txId && t.ruleId === ruleId && t.source === "review" && !t.done) {
+        t.done = true;
+        t.resolvedAt = now();
+      }
     });
     tx.history.push({ at: now(), by: s.session.actorId, text: `Uploaded ${name}` });
     // Phase 3 (M1): any amendment asks whether the closing date moved, until someone answers.
@@ -147,6 +154,11 @@ export function decideExemption(txId: string, ruleId: string, grant: boolean) {
     const tx = s.data.transactions.find((t) => t.id === txId);
     const ex = tx?.exemptions.find((e) => e.ruleId === ruleId);
     if (!tx || !ex || !writable(tx) || !allowed(s, "exemption.decide", tx.officeId)) return;
+    // 4a (A): a proposed waiver on a mandatory / non-exemptible item is approved by the mandatory right only.
+    if (ex.waiver && !ex.waiver.approvedBy) {
+      if (!allowed(s, "review.mandatory", tx.officeId)) return;
+      if (grant) ex.waiver.approvedBy = s.session.actorId;
+    }
     ex.state = grant ? "granted" : "denied";
     ex.decidedBy = s.session.actorId;
     tx.history.push({
@@ -154,6 +166,105 @@ export function decideExemption(txId: string, ruleId: string, grant: boolean) {
       by: s.session.actorId,
       text: `Exemption ${grant ? "granted" : "denied"}`,
     });
+  });
+}
+
+/**
+ * 4a (A): a reviewer waives a required item outright, with the reason and the approver recorded
+ * (Gong call 31; VRS: today the closing coordinator stops closings to push an exemption through).
+ * Needs review.waive in the deal's office (per-office grants, feature C). Office-mandatory items can
+ * only be waived by someone with review.mandatory for that office.
+ */
+export function waiveRequirement(txId: string, ruleId: string, reason: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    const a = actorOf(s);
+    if (!tx || !a || !writable(tx) || !reason.trim()) return;
+    // Critic Q7: only a rule that applies to this deal can be waived on it.
+    const rule = applicableRules(tx, s.data).find((r) => r.id === ruleId);
+    if (!rule || rule.level !== "required") return;
+    if (!allowed(s, "review.waive", tx.officeId)) return;
+    // Critic Q6/Q7: an exemptible item is waived outright by the reviewer (they are the approver). A
+    // non-exemptible or office-mandatory item needs the mandatory right: a reviewer without it proposes the
+    // waiver and the broker approves it (decideExemption records the approver).
+    const needsBroker = rule.mandatory || !rule.exemptible;
+    const canApprove = !needsBroker || allowed(s, "review.mandatory", tx.officeId);
+    tx.exemptions = tx.exemptions.filter((e) => e.ruleId !== ruleId);
+    tx.exemptions.push({
+      ruleId,
+      state: canApprove ? "granted" : "requested",
+      reason: reason.trim(),
+      requestedBy: a.id,
+      ...(canApprove ? { decidedBy: a.id } : {}),
+      waiver: { by: a.id, ...(canApprove ? { approvedBy: a.id } : {}), at: now() },
+    });
+    tx.history.push({
+      at: now(),
+      by: a.id,
+      text: canApprove ? `Waived ${rule.title}: ${reason.trim()}` : `Proposed waiving ${rule.title} (needs the broker): ${reason.trim()}`,
+    });
+  });
+}
+
+// ---------- 4a (B): checklist / template import ----------
+/** Parse and map an export (CSV text). Rules managers only; nothing is applied until applyImport. */
+export function startImport(fileName: string, csv: string, officeId: string | "all", sourceHint?: ImportSource): string | undefined {
+  let id: string | undefined;
+  update((s) => {
+    if (!allowed(s, "rules.manage")) return;
+    const { source, rows } = parseImport(csv, sourceHint);
+    if (!rows.length) return;
+    id = uid("imp");
+    (s.data.imports ??= []).push({
+      id,
+      source,
+      fileName,
+      officeId,
+      by: s.session.actorId,
+      at: now(),
+      rows,
+      mappings: mapRows(rows, s.data),
+    });
+  });
+  return id;
+}
+
+/** The admin resolves a needs-review row (kind, phase, level, deal kinds). */
+export function resolveImportRow(importId: string, n: number, fix: Parameters<typeof resolveMapping>[1]) {
+  update((s) => {
+    const imp = s.data.imports?.find((i) => i.id === importId);
+    if (!imp || imp.appliedAt || !allowed(s, "rules.manage")) return;
+    imp.mappings = imp.mappings.map((m) => (m.n === n ? resolveMapping(m, fix) : m));
+  });
+}
+
+/** Drop an unmapped or unwanted row from the import (it never becomes an item). */
+export function dismissImportRow(importId: string, n: number) {
+  update((s) => {
+    const imp = s.data.imports?.find((i) => i.id === importId);
+    if (!imp || imp.appliedAt || !allowed(s, "rules.manage")) return;
+    imp.mappings = imp.mappings.filter((m) => m.n !== n);
+    imp.rows = imp.rows.filter((r) => r.n !== n);
+  });
+}
+
+/** Create the mapped rows as Summit requirements and steps. Rows that match an existing rule add nothing. */
+export function applyImport(importId: string) {
+  update((s) => {
+    const imp = s.data.imports?.find((i) => i.id === importId);
+    if (!imp || imp.appliedAt || !allowed(s, "rules.manage")) return;
+    const { rules, steps } = itemsToCreate(imp);
+    for (const r of rules) s.data.brokerageRules.push({ ...r, id: uid("br") });
+    for (const st of steps) s.data.brokerChecklist.push({ ...st, id: uid("ck") });
+    imp.appliedAt = now();
+    imp.appliedCount = rules.length + steps.length;
+  });
+}
+
+export function discardImport(importId: string) {
+  update((s) => {
+    if (!allowed(s, "rules.manage") || !s.data.imports) return;
+    s.data.imports = s.data.imports.filter((i) => i.id !== importId);
   });
 }
 
@@ -309,6 +420,8 @@ function decideDoc(
   const tx = s.data.transactions.find((t) => t.id === doc.txId);
   if (!tx || !allowed(s, "doc.review", tx.officeId) || tx.agentId === s.session.actorId)
     return false;
+  // Critic Q14: whoever uploaded a document doesn't approve it (a TC with an approve grant prepares files too).
+  if (doc.uploadedBy === s.session.actorId) return false;
   if (doc.review !== "on_file" || !reviewable(tx)) return false;
   // Phase 3 (M4): every rejection carries a reason and a note the next reviewer can read.
   if (!approve && (!reason || !note?.trim())) return false;
@@ -332,6 +445,11 @@ function decideDoc(
   });
   if (!approve) {
     const rule = allRules(s.data).find((r) => r.id === doc.ruleId);
+    // 4a (C): every rejection is an owned task with a due date and an escalation path (Dan's pick from brief
+    // 4; Pendo: 256 TD offices reject, 98 add notes; Gong call 3: staff who own the paperwork want it).
+    const days = s.data.settings.rejectionDueDays ?? 2;
+    const due = addDays(now(), days);
+    const escalateTo = escalationTarget(s, tx.officeId, tx.agentId);
     s.data.tasks.push({
       id: uid("task"),
       title: `Correct ${rule?.title ?? doc.name}`,
@@ -341,13 +459,81 @@ function decideDoc(
       fromId: s.session.actorId,
       txId: tx.id,
       ...(doc.ruleId ? { ruleId: doc.ruleId } : {}),
-      due: now(),
+      docId: doc.id,
+      due,
+      ...(escalateTo ? { escalateTo, escalateAt: addDays(due, 1) } : {}),
       done: false,
       createdAt: now(),
     });
   }
   return true;
 }
+
+const addDays = (iso: string, days: number) => new Date(new Date(iso).getTime() + days * 86_400_000).toISOString();
+
+/** 4a (C): who a rejection escalates to: the office's notice-holders (office manager first), never the agent. */
+function escalationTarget(s: State, officeId: string, agentId: string): string | undefined {
+  // Critic Q17: never the agent and never the reviewer who rejected; the broker is the last resort.
+  const holders = holdersOf(s.data.people, "notices", officeId).filter((p) => p.id !== agentId && p.id !== s.session.actorId);
+  const om = holders.find((p) => p.role === "office_manager" && p.officeId === officeId);
+  const broker = s.data.people.find((p) => p.role === "broker" && !p.inactive);
+  return (om ?? holders.find((p) => p.role === "reviewer") ?? holders.find((p) => p.role === "broker") ?? broker)?.id;
+}
+
+/**
+ * 4a (C): an open rejection task past its escalation time hands the office manager (or notice-holder) a task
+ * of their own. Idempotent; the queue calls it when it renders ("time-to-resolution" view).
+ */
+export function escalateOverdueRejections() {
+  // Critic Q19: no store write when nothing is due.
+  const t0 = now();
+  const due = getState().data.tasks.some(
+    (task) => task.source === "review" && !task.done && task.escalateTo && task.escalateAt && !task.escalatedAt && task.escalateAt <= t0,
+  );
+  if (!due) return;
+  update((s) => {
+    const t = now();
+    for (const task of s.data.tasks) {
+      if (task.source !== "review" || task.done || !task.escalateTo || !task.escalateAt || task.escalatedAt) continue;
+      if (task.escalateAt > t) continue;
+      task.escalatedAt = t;
+      const agent = s.data.people.find((p) => p.id === task.assigneeId);
+      s.data.tasks.push({
+        id: uid("task"),
+        title: `Escalated: ${task.title} (${agent?.name ?? "agent"})`,
+        detail: `Rejected on ${task.createdAt.slice(0, 10)}, due ${task.due?.slice(0, 10)}, still open.`,
+        source: "review",
+        assigneeId: task.escalateTo,
+        fromId: task.fromId,
+        ...(task.txId ? { txId: task.txId } : {}),
+        ...(task.ruleId ? { ruleId: task.ruleId } : {}),
+        ...(task.docId ? { docId: task.docId } : {}),
+        due: t,
+        done: false,
+        createdAt: t,
+      });
+    }
+  });
+}
+
+// ---------- 4a (C): per-office review rights ----------
+/** Grant extra review rights to a person in one office (or everywhere). Managing broker only. */
+export function grantReviewRights(personId: string, officeId: string | "all", rights: ReviewRight[]) {
+  update((s) => {
+    if (!allowed(s, "settings.manage")) return;
+    const person = s.data.people.find((p) => p.id === personId && !p.inactive);
+    if (!person) return;
+    const list = (s.data.settings.reviewRights ??= []).filter((g) => !(g.personId === personId && g.officeId === officeId));
+    if (rights.length) list.push({ personId, officeId, rights, by: s.session.actorId, at: now() });
+    s.data.settings.reviewRights = list;
+  });
+}
+/** 4a (D): cap tracking module switch (D11 proposed; off by default). Demo panel. */
+export const setCapTracking = (on: boolean) => update((s) => void (s.data.settings.capTracking = on));
+export const setRejectionDueDays = (days: number) =>
+  update((s) => {
+    if (allowed(s, "settings.manage") && days >= 0) s.data.settings.rejectionDueDays = days;
+  });
 
 export function reviewDoc(docId: string, approve: boolean, note?: string, reason?: RejectReason) {
   update((s) => {
@@ -399,7 +585,9 @@ export function resolveFinding(docId: string, findingId: string, how: "commented
 export function runAIReview(docId: string) {
   update((s) => {
     const doc = s.data.documents.find((d) => d.id === docId);
-    if (!doc || !s.data.licenses.aiReview || !allowed(s, "doc.review")) return;
+    const txOf = s.data.transactions.find((t) => t.id === doc?.txId);
+    // Critic Q3: the paid review is scoped to the document's office like every other review write.
+    if (!doc || !txOf || !s.data.licenses.aiReview || !allowed(s, "doc.review", txOf.officeId)) return;
     doc.ai = {
       status: "reviewed",
       findings: [
@@ -676,6 +864,47 @@ export function postCDA(txId: string) {
     if (nextStage(tx.stages) !== "funding") return;
     tx.funding.postedTo = s.data.settings.backOffice ? "backoffice" : "quickbooks";
     tx.funding.postedAt = now();
+    // 4a (D): with the cap module on, the CDA recalculates the remaining cap and cuts the last split to it;
+    // the broker and the agent are told when the cap is hit.
+    const agent = s.data.people.find((p) => p.id === tx.agentId);
+    const split = splitForDeal(s.data, tx, agent);
+    if (split && agent) {
+      (s.data.capLedger ??= []).push({
+        id: uid("cap"),
+        agentId: agent.id,
+        txId: tx.id,
+        at: now(),
+        gross: split.gross,
+        plannedShare: split.planned,
+        brokerageShare: split.taken,
+        cutToRemainder: split.cut,
+        remainingAfter: split.remainingAfter,
+        by: s.session.actorId,
+      });
+      tx.history.push({
+        at: now(),
+        by: s.session.actorId,
+        text: split.cut
+          ? `Cap: brokerage split cut to the remaining ${Math.round(split.taken)} (plan share ${Math.round(split.planned)})`
+          : `Cap: brokerage split ${Math.round(split.taken)}; ${Math.round(split.remainingAfter)} left on the cap`,
+      });
+      if (split.hitsCap) {
+        const broker = s.data.people.find((p) => p.role === "broker" && !p.inactive);
+        for (const to of [agent.id, broker?.id].filter((x): x is string => Boolean(x)))
+          s.data.tasks.push({
+            id: uid("task"),
+            title: to === agent.id ? "You've hit your cap: splits move to your post-cap plan" : `${agent.name} hit their cap on ${tx.ref}`,
+            detail: `Cap ${agent.capPlan!.label}: reached with this CDA (${tx.address}). Next deals pay at the post-cap share.`,
+            source: "notice",
+            assigneeId: to,
+            fromId: s.session.actorId,
+            txId: tx.id,
+            due: now(),
+            done: false,
+            createdAt: now(),
+          });
+      }
+    }
     // Phase 3 (M2): without Back Office, Broker OS generates the CDA and contribution letters
     // (QuickBooks doesn't make a disbursement). With Back Office, Back Office issues the CDA.
     if (!s.data.settings.backOffice) {
@@ -713,16 +942,24 @@ export function postCDA(txId: string) {
 }
 
 // ---------- rules admin ----------
-export function addBrokerageRule(rule: Omit<RuleItem, "id" | "source">) {
+export function addBrokerageRule(rule: Omit<RuleItem, "id" | "source"> & { source?: "brokerage" | "office" }) {
   update((s) => {
-    if (allowed(s, "rules.manage"))
-      s.data.brokerageRules.push({ ...rule, id: uid("br"), source: "brokerage" });
+    if (!allowed(s, "rules.manage")) return;
+    const source = rule.officeId ? "office" : (rule.source ?? "brokerage");
+    // 4a (C): office-mandatory needs review.mandatory for that office.
+    if (rule.mandatory && !allowed(s, "review.mandatory", rule.officeId ?? actorOf(s)!.officeId)) return;
+    s.data.brokerageRules.push({ ...rule, id: uid("br"), source });
   });
 }
 export function removeBrokerageRule(id: string) {
   update((s) => {
-    if (allowed(s, "rules.manage"))
-      s.data.brokerageRules = s.data.brokerageRules.filter((r) => r.id !== id);
+    const a = actorOf(s);
+    const r = s.data.brokerageRules.find((x) => x.id === id);
+    if (!a || !r) return;
+    const own = r.source === "agent" && r.addedBy === a.id;
+    if (!own && !allowed(s, "rules.manage")) return;
+    if (r.mandatory && !allowed(s, "review.mandatory", r.officeId ?? a.officeId)) return;
+    s.data.brokerageRules = s.data.brokerageRules.filter((x) => x.id !== id);
   });
 }
 
@@ -730,7 +967,17 @@ export function removeBrokerageRule(id: string) {
 export function toggleTask(id: string) {
   update((s) => {
     const t = s.data.tasks.find((x) => x.id === id);
-    if (t) t.done = !t.done;
+    if (!t) return;
+    // 4a (C, critic Q8): a rejection task is resolved by the corrected document, not by ticking the box.
+    if (t.source === "review" && t.docId && !t.done) {
+      const latest = s.data.documents.filter((d) => d.txId === t.txId && d.ruleId === t.ruleId).at(-1);
+      if (!latest || latest.review === "denied") return;
+    }
+    t.done = !t.done;
+    if (t.source === "review") {
+      if (t.done) t.resolvedAt = now();
+      else delete t.resolvedAt;
+    }
   });
 }
 export function createTask(t: Omit<Task, "id" | "createdAt" | "done" | "fromId">) {
@@ -1403,6 +1650,9 @@ export function linkDeals(aId: string, bId: string) {
     if (!allowed(s, "doc.review", a.officeId) || !allowed(s, "doc.review", b.officeId)) return;
     a.linkedTxId = b.id;
     b.linkedTxId = a.id;
+    // 4a (A): the link is what makes it an in-house deal; the INHO modifier switches its items on.
+    a.conditions.inHouse = true;
+    b.conditions.inHouse = true;
     for (const t of [a, b])
       t.history.push({
         at: now(),
@@ -1420,7 +1670,11 @@ export function unlinkDeals(txId: string) {
     if (b && !allowed(s, "doc.review", b.officeId)) return;
     if (b) b.history.push({ at: now(), by: s.session.actorId, text: "Unlinked in-house deal" });
     delete a.linkedTxId;
-    if (b) delete b.linkedTxId;
+    delete a.conditions.inHouse;
+    if (b) {
+      delete b.linkedTxId;
+      delete b.conditions.inHouse;
+    }
     a.history.push({ at: now(), by: s.session.actorId, text: "Unlinked in-house deal" });
   });
 }
@@ -1445,13 +1699,48 @@ export function toggleChecklistItem(txId: string, itemId: string) {
 export function addChecklistItem(item: Omit<ChecklistItem, "id">) {
   update((s) => {
     if (!allowed(s, "rules.manage") || !item.title.trim()) return;
+    // 4a (C): marking an item mandatory for an office needs review.mandatory there.
+    if (item.mandatory && !allowed(s, "review.mandatory", item.officeId ?? actorOf(s)!.officeId)) return;
     s.data.brokerChecklist.push({ ...item, title: item.title.trim(), id: uid("ck") });
   });
 }
 
+/**
+ * 4a (A): agents add their own steps to a deal (feedback: "can't add items broker has no slot for").
+ * The step lives on that deal only and never touches the office's items.
+ */
+export function addAgentChecklistItem(txId: string, title: string, phase: Phase) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    const a = actorOf(s);
+    if (!tx || !a || !writable(tx) || !worksDeal(s, tx) || !title.trim()) return;
+    s.data.brokerChecklist.push({
+      id: uid("ck"),
+      title: title.trim(),
+      phase,
+      txType: "any",
+      side: "any",
+      required: false,
+      level: "optional",
+      source: "agent",
+      txId,
+      addedBy: a.id,
+    });
+  });
+}
+
+/** Remove a step: rules managers for office/brokerage items (mandatory needs review.mandatory); agents only their own. */
 export function removeChecklistItem(id: string) {
   update((s) => {
-    if (!allowed(s, "rules.manage")) return;
+    const a = actorOf(s);
+    const item = s.data.brokerChecklist.find((c) => c.id === id);
+    if (!a || !item) return;
+    const own = item.source === "agent" && item.addedBy === a.id;
+    if (!own) {
+      if (!allowed(s, "rules.manage")) return;
+      // 4a (A): office-mandatory items can't be removed by anyone without the mandatory right (TD help requests).
+      if (item.mandatory && !allowed(s, "review.mandatory", item.officeId ?? a.officeId)) return;
+    }
     s.data.brokerChecklist = s.data.brokerChecklist.filter((c) => c.id !== id);
   });
 }
@@ -1463,13 +1752,20 @@ export const setCdaAgentCopy = (v: "watermarked" | "full") =>
 
 /** Demo-panel switch, like the other brokerage settings. */
 export const setCommunity = (on: boolean) => update((s) => void (s.data.settings.community = on));
+/** 4a: the agent feed is a second switch under the module (D10 re-analysis: broadcast first). */
+export const setCommunityFeed = (on: boolean) =>
+  update((s) => void (s.data.settings.communityFeed = on));
 
 /** Community post (D10): structured channel, scoped to the poster's office or all offices. */
 export function createPost(channel: Channel, officeId: string | "all", text: string) {
   update((s) => {
     const a = actorOf(s);
     if (!a || !s.data.settings.community || !text.trim()) return;
-    if (!["haves_wants", "open_houses", "office_news"].includes(channel)) return;
+    if (!["haves_wants", "open_houses", "office_news", "recognition"].includes(channel)) return;
+    // 4a: broadcast channels are staff-posted (same right as notices); feed channels need the feed switch.
+    if (["office_news", "recognition"].includes(channel)) {
+      if (!canIn(a, "notices.send", officeId === "all" ? a.officeId : officeId)) return;
+    } else if (!s.data.settings.communityFeed) return;
     if (officeId === "all" && a.role === "agent") return; // agents post to their office
     if (officeId !== "all" && officeId !== a.officeId && !canIn(a, "tx.viewAll", officeId)) return;
     s.data.posts.unshift({

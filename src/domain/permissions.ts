@@ -1,4 +1,4 @@
-import type { AppData, ClientContext, Person, RoleId, Transaction } from "./types";
+import type { AppData, ClientContext, Person, ReviewGrant, ReviewRight, RoleId, Transaction } from "./types";
 
 export type Action =
   | "queue.view"
@@ -23,7 +23,12 @@ export type Action =
   | "onboarding.sensitive"
   | "offboard"
   | "promos.manage"
-  | "hr.notes";
+  | "hr.notes"
+  // 4a (A, C): review rights that brokerages set per office (reviewer-roles). Defaults below; per-office
+  // grants in BrokerageSettings.reviewRights override them through canIn().
+  | "review.waive"
+  | "review.mandatory"
+  | "review.notices";
 
 const MATRIX: Record<Action, RoleId[]> = {
   "queue.view": ["reviewer", "tc", "office_manager", "broker"],
@@ -54,17 +59,60 @@ const MATRIX: Record<Action, RoleId[]> = {
   "promos.manage": ["broker", "office_manager"],
   // Phase 3: HR notes on a profile (Melissa WS @35:57). Not compliance.
   "hr.notes": ["broker", "office_manager"],
+  // 4a (A): waive a required item outright, with reason and approver recorded (Gong call 31: "does the
+  // reviewer have the authority to waive a required item").
+  "review.waive": ["reviewer", "broker"],
+  // 4a (C): make an item mandatory for an office (TD help request: a managing broker couldn't).
+  "review.mandatory": ["broker"],
+  // 4a (C): receive review notices for an office (Gong call 3/29: staff who own the paperwork).
+  "review.notices": ["reviewer", "broker", "office_manager"],
 };
 
-export const can = (actor: Person, action: Action) => MATRIX[action].includes(actor.role);
+/**
+ * 4a (C): per-office review grants, mirrored from BrokerageSettings.reviewRights by the store on every update
+ * (same pattern as onboarding template overrides). A grant adds a right in one office or everywhere; role
+ * defaults still apply. Checked here so every write that calls can()/canIn() honours them.
+ */
+let GRANTS: ReviewGrant[] = [];
+export const setReviewGrants = (g: ReviewGrant[] | undefined) => {
+  GRANTS = g ?? [];
+};
+/** Which grant right unlocks which action. */
+const RIGHT_FOR: Partial<Record<Action, ReviewRight>> = {
+  "doc.review": "approve",
+  "exemption.decide": "approve",
+  "queue.view": "approve",
+  "review.waive": "waive",
+  "review.mandatory": "mandatory",
+  "review.notices": "notices",
+};
+/**
+ * A grant is per office by definition (critic Q3): without an office, only an "all offices" grant counts, so
+ * office-less can() never lights up a button the office-scoped write would refuse.
+ */
+const granted = (actor: Person, action: Action, officeId?: string) => {
+  const right = RIGHT_FOR[action];
+  if (!right) return false;
+  return GRANTS.some(
+    (g) => g.personId === actor.id && g.rights.includes(right) && (g.officeId === "all" || (officeId !== undefined && g.officeId === officeId)),
+  );
+};
+/** Everyone who holds a review right in an office (role default or grant). */
+export function holdersOf(people: Person[], right: ReviewRight, officeId: string): Person[] {
+  const action = (Object.keys(RIGHT_FOR) as Action[]).find((a) => RIGHT_FOR[a] === right && a !== "queue.view" && a !== "exemption.decide")!;
+  return people.filter((p) => !p.inactive && canIn(p, action, officeId));
+}
+
+export const can = (actor: Person, action: Action) =>
+  MATRIX[action].includes(actor.role) || granted(actor, action);
 
 /** Office managers act on their own office only; brokers and compliance cover every office. */
 export const coversOffice = (actor: Person, officeId: string) =>
   actor.role !== "office_manager" || actor.officeId === officeId;
 
-/** can() plus office scope, for records that belong to one office. */
+/** can() plus office scope, for records that belong to one office. Per-office grants (4a C) count here. */
 export const canIn = (actor: Person, action: Action, officeId: string) =>
-  can(actor, action) && coversOffice(actor, officeId);
+  (MATRIX[action].includes(actor.role) && coversOffice(actor, officeId)) || granted(actor, action, officeId);
 
 export const ROLE_LABEL: Record<RoleId, string> = {
   agent: "Agent",

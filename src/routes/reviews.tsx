@@ -23,6 +23,8 @@ import { useActor, useData, useSession } from "@/domain/store";
 import { actionableFor } from "@/domain/queue";
 import type { ReviewLane } from "@/domain/types";
 import { NewDocsQueue, newDocRows, recentCutoff } from "@/features/review/NewDocsQueue";
+import { RejectionsQueue, ReviewRightsPanel } from "@/features/review/Rejections";
+import { rejectionRows } from "@/domain/queue";
 import { cn } from "@/lib/utils";
 import { TraceTag } from "@/trace/TraceUI";
 
@@ -47,7 +49,7 @@ function ReviewsPage() {
       : "pending_review",
   );
   const [mine, setMine] = useState(true);
-  const [view, setView] = useState<"files" | "docs">("files");
+  const [view, setView] = useState<"files" | "docs" | "rejections" | "rights">("files");
   const [office, setOffice] = useState("all");
   const [funding, setFunding] = useState<"all" | "table" | "standard">("all");
   const [kind, setKind] = useState<Kind>("all");
@@ -177,12 +179,22 @@ function ReviewsPage() {
                   ({ d }) => d.uploadedAt >= recentCutoff(data.now),
                 ).length,
               },
+              {
+                value: "rejections",
+                label: "Rejections",
+                count: rejectionRows(data, office).filter((r) => r.state !== "resolved").length,
+              },
+              { value: "rights", label: "Review rights" },
             ]}
           />
         </div>
       )}
       {view === "docs" && strict && can(actor, "doc.review") ? (
         <NewDocsQueue office={office} onOffice={setOffice} />
+      ) : view === "rejections" && strict && can(actor, "doc.review") ? (
+        <RejectionsQueue office={office} />
+      ) : view === "rights" && strict && can(actor, "doc.review") ? (
+        <ReviewRightsPanel />
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-2">
