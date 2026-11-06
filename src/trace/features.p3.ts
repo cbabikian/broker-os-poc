@@ -21,7 +21,7 @@ const RAW_P3: FeatureTrace[] = [
         source: "MELWS",
         loc: "@20:08–22:04",
         shows:
-          "Workspace admins watch a daily new-documents dashboard and pre-approve in real time; submission is the last pass, not the first.",
+          "Review happens along the way, not at submission: Workspace has a daily new-documents dashboard for pre-review.",
       },
       {
         source: "PENDO",
@@ -102,7 +102,7 @@ const RAW_P3: FeatureTrace[] = [
         source: "MELWS",
         loc: "@20:08–22:04",
         shows:
-          "Second reviewer can't see what the first one said; a rejection needs a reason box and back-and-forth with the agent.",
+          "A rejection needs a required reason and a review thread, so the next reviewer sees the history.",
       },
       {
         source: "PENDO",
@@ -223,7 +223,7 @@ const RAW_P3: FeatureTrace[] = [
         source: "PENDO",
         loc: "TD Checklists",
         shows:
-          "29,342 TransactionDesk visitors (7,293 offices) used checklists in 90 days; 17% of zipForms visitors did.",
+          "19% of TransactionDesk visitors and 17% of zipForms visitors used checklists in 90 days.",
       },
     ],
     build: [
@@ -290,7 +290,7 @@ const RAW_P3: FeatureTrace[] = [
         source: "MELWS",
         loc: "@12:10–15:30",
         shows:
-          "Without Back Office there's no way to generate a disbursement; Workspace does the CDA, contribution letters and a watermarked agent copy.",
+          "QuickBooks doesn't produce a CDA, so Workspace's CDA is still sent to title; Workspace also generates contribution letters and a watermarked agent copy.",
       },
       {
         source: "GONG",
@@ -373,7 +373,7 @@ const RAW_P3: FeatureTrace[] = [
       {
         source: "SUPPORT2",
         loc: "Workspace",
-        shows: "People management is 43% of Workspace support cases (186 of 434, Jul–Sep 2026).",
+        shows: "People management is the largest Workspace support concern: 186 cases (43%), Jul–Sep 2026.",
       },
     ],
     build: [
@@ -509,7 +509,7 @@ const RAW_P3: FeatureTrace[] = [
         source: "ONBCX",
         loc: "Workspace cancellations",
         shows:
-          "An intranet-only small broker cancelled: they needed forms and funding approval, not the intranet.",
+          "One small broker cancelled Workspace intranet-only because they also needed agent forms and funding approval; another said Workspace suits larger, growing brokerages.",
       },
     ],
     against: [
