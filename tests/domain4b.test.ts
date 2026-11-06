@@ -130,3 +130,63 @@ describe("4b E: AI pre-review on upload (simulated, metered)", () => {
     expect(aiClearedFirst(rows, false).map((r) => r.d.id)).toEqual(["a", "b", "c"]);
   });
 });
+
+describe("4b F: the amendment reader proposes the closing-date change", () => {
+  const amendDeal = () => data().transactions.find((t) => t.scenario === "Amendment uploaded, closing date not confirmed")!;
+
+  it("the seeded amendment carries a proposal that matches the open closing check", () => {
+    const t = amendDeal();
+    expect(t.aiAmendment?.state).toBe("proposed");
+    expect(t.aiAmendment?.docId).toBe(t.closingCheck?.docId);
+    expect(t.aiAmendment?.closingDate).toBeTruthy();
+    expect(t.aiAmendment?.sourceLine).toContain("Closing Date");
+  });
+
+  it("confirming uses the existing closing-date path: unlocked file updates, locked file raises a change request", () => {
+    const t = amendDeal();
+    as(t.agentId);
+    const proposed = t.aiAmendment!.closingDate!;
+    decide: {
+      if (!t.locked) {
+        A.decideAiAmendment(t.id, true);
+        expect(tx(t.id).closingDate?.slice(0, 10)).toBe(proposed.slice(0, 10));
+        expect(tx(t.id).closingCheck).toBeUndefined();
+        expect(tx(t.id).aiAmendment?.state).toBe("confirmed");
+        break decide;
+      }
+      A.decideAiAmendment(t.id, true);
+      expect(tx(t.id).closingDate).toBe(t.closingDate);
+      expect(tx(t.id).changeRequests.some((c) => c.field === "closingDate" && c.state === "requested" && c.to === proposed)).toBe(true);
+      expect(tx(t.id).aiAmendment?.state).toBe("confirmed");
+    }
+  });
+
+  it("a stranger can't confirm; dismissing leaves the manual question open", () => {
+    const t = amendDeal();
+    as("agent-9" === t.agentId ? "agent-8" : "agent-9");
+    A.decideAiAmendment(t.id, true);
+    expect(tx(t.id).aiAmendment?.state).toBe("proposed");
+    as(t.agentId);
+    A.decideAiAmendment(t.id, false);
+    expect(tx(t.id).aiAmendment?.state).toBe("dismissed");
+    expect(tx(t.id).closingCheck).toBeTruthy();
+    expect(tx(t.id).closingDate).toBe(t.closingDate);
+  });
+
+  it("uploading an amendment under the licence reads it and meters an amendment call; a price change on a locked file becomes a change request", () => {
+    const t = data().transactions.find((x) => x.locked && x.status === "active" && !x.filedAt && x.lane === "pending_review")!;
+    as(t.agentId);
+    const before = calls("amendment");
+    A.uploadDoc(t.id, null, "Amendment to Contract");
+    const after = tx(t.id);
+    expect(calls("amendment")).toBe(before + 1);
+    expect(after.aiAmendment?.state).toBe("proposed");
+    expect(after.closingCheck?.docId).toBe(after.aiAmendment?.docId);
+    A.decideAiAmendment(t.id, true);
+    const done = tx(t.id);
+    expect(done.closingDate).toBe(t.closingDate); // locked: nothing moves without compliance
+    expect(done.changeRequests.some((c) => c.field === "closingDate" && c.state === "requested")).toBe(true);
+    if (after.aiAmendment?.price !== undefined)
+      expect(done.changeRequests.some((c) => c.field === "price" && c.state === "requested")).toBe(true);
+  });
+});
