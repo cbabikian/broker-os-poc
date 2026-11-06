@@ -113,6 +113,14 @@ export const SOURCES: Record<SourceKey, { label: string; file: string }> = {
     label: "Independent critic of the third pass, Nov 2",
     file: "products/broker-os/poc-v3/critic-2026-11-02.md",
   },
+  VRS: {
+    label: "VRS product chat (IL brokerage, 600+ agents, Workspace + QuickBooks)",
+    file: "BrokerOS/1 Synthesis/Transcripts (VRS product chat); findings in intelligence/evidence/reanalysis/2026-11-06-transcripts-feedback.md T2",
+  },
+  RULES: {
+    label: "Workspace TransactionDocumentRules, all profiles (2.36M rules, 2,215 sites, Aug 2026)",
+    file: "intelligence/evidence/reanalysis/2026-11-06-rules-jtbd.md (profile of BrokerOS/1 Synthesis/Usage/Workspace TransactionDocumentRules-AllProfiles-20260811.zip)",
+  },
 };
 
 export const FEATURES: FeatureTrace[] = [

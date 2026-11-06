@@ -20,7 +20,9 @@ import type { ClaimType, EvidenceStatus, FeatureTrace, MaterialKind, SourceKey, 
 export const SOURCE_KIND: Record<SourceKey, MaterialKind> = {
   GONG: "evidence", WINLOSS: "evidence", SUPPORT: "evidence", SUPPORT2: "evidence", USAGE: "evidence",
   USAGESIZE: "evidence", SALES: "evidence", PUC: "evidence", BC: "evidence", OPP: "evidence",
-  FEEDBACK: "evidence", PENDO: "evidence", ONBCX: "evidence",
+  FEEDBACK: "evidence", PENDO: "evidence", ONBCX: "evidence", VRS: "evidence",
+  // Customer-configured production data (rule profiles): measures what brokerages set up, not what they say.
+  RULES: "evidence",
   // Internal people and internal plans: testimony, not measurement.
   MELWS: "stakeholder", DAN: "stakeholder", SE: "stakeholder", RM: "stakeholder", IMPL: "stakeholder", BOS: "stakeholder",
   // Code says what is implemented; it says nothing about need, and nothing about deployment.
@@ -31,7 +33,8 @@ export const SOURCE_KIND: Record<SourceKey, MaterialKind> = {
 
 /** Underlying origin of each source. Sources with the same origin are not independent. */
 export const SOURCE_ORIGIN: Record<SourceKey, string> = {
-  GONG: "gong-calls", PUC: "customer-call-puc", BC: "customer-call-bc",
+  GONG: "gong-calls", PUC: "customer-call-puc", BC: "customer-call-bc", VRS: "customer-call-vrs",
+  RULES: "workspace-rules-export",
   WINLOSS: "salesforce-opportunities", SALES: "salesforce-opportunities", OPP: "salesforce-opportunities",
   SUPPORT: "salesforce-cases", SUPPORT2: "salesforce-cases", ONBCX: "account-mgmt-escalations",
   USAGE: "workspace-usage-report", USAGESIZE: "workspace-usage-report",

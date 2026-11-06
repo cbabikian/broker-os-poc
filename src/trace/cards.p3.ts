@@ -99,7 +99,7 @@ export const CARDS_P3: Record<string, CardEntry> = {
   },
   community: {
     card: { userJob: "Agents and office staff sharing office news and haves/wants", product: "Broker OS community (optional)", segment: "Intranet-heavy sites (200+ users), " + SEG,
-      decision: "Ship community as an optional module, off by default", claimType: "prevalence",
+      decision: "Ship community as an optional module, off by default, scoped to broadcast (notices, banners, recognition) rather than a feed", claimType: "prevalence",
       wouldChangeMind: "Intranet use is broad across sizes, or community drives cancellations" },
     inspired: ["MELWS"],
   },
@@ -110,7 +110,7 @@ export const CARDS_P3: Record<string, CardEntry> = {
  * was opened and used before the phase 3 decision was recorded in 69c4bb0. Key: "<feature>|<source>".
  */
 const PROVEN: Record<string, { order: "before" | "after"; proof: string }> = {
-  "closing-check|GONG": {
+  "closing-check|PUC": {
     order: "before",
     proof: "Cited in POC commit 4f451cd (2026-10-28, amendment handling: 'Customer ask (Eric, Oct 21)'), before the phase 3 commit 69c4bb0 (2026-11-02).",
   },
@@ -120,11 +120,15 @@ const PROVEN: Record<string, { order: "before" | "after"; proof: string }> = {
   },
 };
 
+/** Citations that point at the 2026-11-05 re-analysis were read after the phase 3 decision; the read log proves it. */
+const REANALYSIS_PROOF =
+  "Read log intelligence/evidence/reads/2026-11-05.jsonl (session cowork-fable-reanalysis, 2026-11-05) records the first opening of this source for this question, after the phase 3 commit 69c4bb0 (2026-11-02).";
+
 export function retrievalFor(id: string, sources: { source: SourceKey; loc?: string }[]): RetrievalEntry[] {
   const e = CARDS_P3[id];
   if (!e) return [];
   return sources.map((s): RetrievalEntry => {
-    const p = PROVEN[`${id}|${s.source}`];
+    const p = PROVEN[`${id}|${s.source}`] ?? (s.loc?.includes("evidence/reanalysis/") ? { order: "after" as const, proof: REANALYSIS_PROOF } : undefined);
     return {
       source: s.source,
       ...(s.loc ? { loc: s.loc } : {}),

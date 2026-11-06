@@ -64,7 +64,8 @@ export interface QuestionCard {
 /**
  * What was read, and when relative to the decision.
  * before = an execution record shows the source was opened/used before the decision was recorded;
- * after = the source provably did not exist when the feature was committed (both timestamps in proof);
+ * after = the source provably did not exist when the feature was committed, or a read-log entry shows it was first
+ *   opened after the decision (both timestamps in proof);
  * unknown = anything else. File, index or commit dates show availability, never reading.
  */
 export interface RetrievalEntry {
@@ -110,7 +111,9 @@ export type SourceKey =
   | "ONBCX"
   | "SUPPORT2"
   | "USAGESIZE"
-  | "CRITIC3";
+  | "CRITIC3"
+  | "VRS"
+  | "RULES";
 
 /** POC phase: 1 = first pass (Oct 28), 2 = second pass + phase 2 (Oct 31), 3 = third pass (Nov 2). */
 export type PocPhase = 1 | 2 | 3;

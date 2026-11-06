@@ -15,6 +15,8 @@ const RAW_P3: FeatureTrace[] = [
     capabilities: ["tm.compliance_review"],
     why: "Compliance reviews each document as it lands, so most of the file is approved before the agent submits. Final review then catches what's left.",
     evidence: [
+      { source: "GONG", loc: "intelligence/evidence/reanalysis/2026-11-06-gong.md (16 calls, 3 with nuance)", shows: "Re-analysis 2026-11-05: 16 customer calls describe or ask for review before submission; three want the required list visible to the agent first." },
+      { source: "FEEDBACK", loc: "intelligence/evidence/reanalysis/2026-11-06-transcripts-feedback.md B1 review/approval", shows: "Agents report brokers are not notified of items to review and compliance setup is confusing (55 Transact rows)." },
       {
         source: "MELWS",
         loc: "@20:08–22:04",
@@ -93,6 +95,9 @@ const RAW_P3: FeatureTrace[] = [
     capabilities: ["tm.compliance_review"],
     why: "When one reviewer rejects on Monday and another reviews the new copy on Wednesday, the second sees why and what the agent said. The domain refuses a rejection without a reason and a note.",
     evidence: [
+      { source: "GONG", loc: "intelligence/evidence/reanalysis/2026-11-06-gong.md (6 calls)", shows: "Six calls want reasons and history on rejections." },
+      { source: "SUPPORT2", loc: "intelligence/evidence/reanalysis/2026-11-06-quant.md §1 (TD help requests + sampled cases)", shows: "Brokers unable to review submissions; a non-super-user could approve: the thread needs role control." },
+      { source: "ONBCX", loc: "intelligence/evidence/reanalysis/2026-11-06-quant.md §3", shows: "Compliance/review setup is a top-3 onboarding escalation theme (181 of 444, keyword).", claimType: "prevalence" },
       {
         source: "MELWS",
         loc: "@20:08–22:04",
@@ -132,6 +137,8 @@ const RAW_P3: FeatureTrace[] = [
     capabilities: ["tm.compliance_review"],
     why: "The closing date on review dashboards goes stale when an amendment moves it, and early approvals for table funding get missed. Now any amendment flags the file until someone answers; locked files route the new date to compliance.",
     evidence: [
+      { source: "GONG", loc: "intelligence/evidence/reanalysis/2026-11-06-gong.md call 42 (Royal LePage controllers)", shows: "Independent Gong corroboration: amendments move the closing date and funding staff find out late." },
+      { source: "FEEDBACK", loc: "intelligence/evidence/reanalysis/2026-11-06-transcripts-feedback.md B1 closing date/amendment", shows: "One explicit ask to update closing dates when changes happen; the rest is amendment ergonomics (71 rows).", claimType: "prevalence" },
       {
         source: "MELWS",
         loc: "@3:30–5:12",
@@ -139,8 +146,8 @@ const RAW_P3: FeatureTrace[] = [
           "Recurring complaint for years; Workspace only pushes to zipForms, nothing comes back.",
       },
       {
-        source: "GONG",
-        loc: "Eric, Oct 21 (phase 1 source)",
+        source: "PUC",
+        loc: "Product update call, Oct 21 (phase 1 source; mislabelled GONG until the 2026-11-05 re-analysis)",
         shows: "Original ask: prompt for the new closing date on amendment upload.",
       },
     ],
@@ -172,6 +179,10 @@ const RAW_P3: FeatureTrace[] = [
     capabilities: ["tm.compliance_review"],
     why: "Post-closing documents still have to arrive after approval, so filing waits for them, then nothing changes.",
     evidence: [
+      { source: "GONG", loc: "intelligence/evidence/reanalysis/2026-11-06-gong.md (6 calls)", shows: "Six calls want the file locked after filing, several with a broker waiver." },
+      { source: "VRS", loc: "intelligence/evidence/reanalysis/2026-11-06-transcripts-feedback.md T2.4", shows: "Wants a forced property-details pop-up before the file proceeds: gating, not just a lock." },
+      { source: "SUPPORT2", loc: "intelligence/evidence/reanalysis/2026-11-06-quant.md §1 (TD help requests)", shows: "Office-template mandatory items should not be removable by agents." },
+      { source: "RULES", loc: "intelligence/evidence/reanalysis/2026-11-06-rules-jtbd.md §A", shows: "7.6% of 2.36M Workspace rules are exemptible: the lock must support broker waivers.", claimType: "prevalence" },
       {
         source: "MELWS",
         loc: "@23:08",
@@ -199,6 +210,9 @@ const RAW_P3: FeatureTrace[] = [
     capabilities: ["tm.checklists"],
     why: "Brokers want agents to do things their way (marketing in three places, telling the TC within 24 hours). These aren't documents. Required ones due by the current phase count toward submission.",
     evidence: [
+      { source: "GONG", loc: "intelligence/evidence/reanalysis/2026-11-06-gong.md (12 calls; nuance in call 45)", shows: "Twelve calls want phase-based step checklists; call 45 wants them conditional on transaction type." },
+      { source: "VRS", loc: "intelligence/evidence/reanalysis/2026-11-06-transcripts-feedback.md T2.3", shows: "Transaction types too rigid: land and manufactured homes need exemptions from the standard checklist." },
+      { source: "RULES", loc: "intelligence/evidence/reanalysis/2026-11-06-rules-jtbd.md §A", shows: "21% of Workspace rules are conditional (financing, builder/REO, land, condo, lease): type-conditional checklists are already how brokerages configure review.", claimType: "prevalence" },
       {
         source: "MELWS",
         loc: "@24:09–29:17",
@@ -238,6 +252,8 @@ const RAW_P3: FeatureTrace[] = [
     capabilities: ["bo.disbursement_funding"],
     why: "Two Summit agents on both sides keep separate files, funding requests and CDAs, and can't see each other's split. Compliance links them during review.",
     evidence: [
+      { source: "GONG", loc: "intelligence/evidence/reanalysis/2026-11-06-gong.md call 38 (large Canadian brokerage)", shows: "One brokerage asks for linked in-house files with separate funding." },
+      { source: "RULES", loc: "intelligence/evidence/reanalysis/2026-11-06-rules-jtbd.md §A", shows: "INHO (in-house) modifier is configured in 1,391 of 2,215 sites (16.7k rules): in-house deals already get their own rule set.", claimType: "prevalence" },
       {
         source: "MELWS",
         loc: "@30:23–32:05",
@@ -254,6 +270,7 @@ const RAW_P3: FeatureTrace[] = [
       },
     ],
     sinceV1: "New in phase 3.",
+    validate: "Rule verdict rests on Melissa plus one Gong brokerage (call 38) and a configuration signal (INHO in 1,391 sites); confirm the linked-file + separate-CDA shape with a second brokerage before building.",
   },
   {
     id: "cda-generation",
@@ -266,6 +283,9 @@ const RAW_P3: FeatureTrace[] = [
     capabilities: ["bo.disbursement_funding", "bo.quickbooks_sync"],
     why: "QuickBooks doesn't make a disbursement, so QuickBooks shops still need the CDA from somewhere. The agent's funding request lists contributions; each becomes a letter to title. The agent's CDA copy is watermarked unless the broker allows a full copy.",
     evidence: [
+      { source: "GONG", loc: "intelligence/evidence/reanalysis/2026-11-06-gong.md (14 calls; contra in call 50)", shows: "Fourteen calls want CDA/contribution letters from the deal; one wants CDA kept in accounting." },
+      { source: "PUC", loc: "intelligence/evidence/reanalysis/2026-11-06-transcripts-feedback.md T3.2", shows: "Table funding vs standard funding should be a per-deal toggle." },
+      { source: "SUPPORT2", loc: "intelligence/evidence/reanalysis/2026-11-06-quant.md §1 (sampled Workspace cases)", shows: "Granting approval + funding rights to staff is a support request: the role model matters." },
       {
         source: "MELWS",
         loc: "@12:10–15:30",
@@ -282,6 +302,13 @@ const RAW_P3: FeatureTrace[] = [
         loc: "integration bucket",
         shows:
           "Integration gaps and double entry are the top named reason in onboarding cancellations (74 of 444).",
+      },
+    ],
+    against: [
+      {
+        source: "GONG",
+        loc: "intelligence/evidence/reanalysis/2026-11-06-gong.md call 50",
+        shows: "One brokerage wants the CDA to stay in accounting, not on the deal.",
       },
     ],
     build: [
@@ -310,6 +337,9 @@ const RAW_P3: FeatureTrace[] = [
     capabilities: ["ops.agent_offboarding"],
     why: "Stale listings often go with the agent, under-contract deals close here, and a high-value listing may stay. Released deals leave the pipeline and revenue reports.",
     evidence: [
+      { source: "VRS", loc: "intelligence/evidence/reanalysis/2026-11-06-transcripts-feedback.md T2.10", shows: "Offboarding reassigns the agent's files to the broker and retains them five years." },
+      { source: "SUPPORT2", loc: "intelligence/evidence/reanalysis/2026-11-06-quant.md §1 (613 keyword hits, samples confirmed)", shows: "Transaction transfer when an agent moves or leaves is a routine support job done by ticket today, not in product." },
+      { source: "GONG", loc: "intelligence/evidence/reanalysis/2026-11-06-gong.md (2 calls)", shows: "Two calls describe reassigning deals on departure." },
       {
         source: "MELWS",
         loc: "@38:43–40:22",
@@ -337,6 +367,9 @@ const RAW_P3: FeatureTrace[] = [
     capabilities: ["ops.roster_hr", "data.brokerage_analytics"],
     why: "Large brokerages use these to call agents who've gone quiet, chase licences (an expired licence blocks submission), and catch listings on the MLS that never got a file.",
     evidence: [
+      { source: "GONG", loc: "intelligence/evidence/reanalysis/2026-11-06-gong.md (15 calls)", shows: "Fifteen calls want per-office / quiet-agent / licence views." },
+      { source: "VRS", loc: "intelligence/evidence/reanalysis/2026-11-06-transcripts-feedback.md T2.2, T2.5", shows: "Referral deals double-count production; the listing-vs-MLS reconciliation is run by the receptionist, not the broker." },
+      { source: "PENDO", loc: "intelligence/evidence/reanalysis/2026-11-06-quant.md §4", shows: "TD Broker Tools › Reporting has ~527 visitors: today's broker reporting is barely used.", claimType: "prevalence" },
       {
         source: "MELWS",
         loc: "@40:48–49:53",
@@ -384,6 +417,8 @@ const RAW_P3: FeatureTrace[] = [
     capabilities: ["ops.training_lms"],
     why: "Onboarding courses and brokerage events land on the profile with hours and who verified them, so the gates and the reports read one record.",
     evidence: [
+      { source: "BC", loc: "intelligence/evidence/reanalysis/2026-11-06-transcripts-feedback.md T4.1, T4.2", shows: "Course gating (e.g. mobile-home course before such a listing) is tracked in Google Sheets; personnel files live in a TD template." },
+      { source: "GONG", loc: "intelligence/evidence/reanalysis/2026-11-06-gong.md (3 adjacent calls)", shows: "Three calls touch licence/training tracking without asking for a record." },
       {
         source: "MELWS",
         loc: "@56:09–57:41",
@@ -411,6 +446,7 @@ const RAW_P3: FeatureTrace[] = [
     capabilities: ["ops.roster_hr"],
     why: "Brokers keep notes on agents, some shared with the agent, some not. Only the broker and office managers see or write them (enforced in actions).",
     evidence: [
+      { source: "BC", loc: "intelligence/evidence/reanalysis/2026-11-06-transcripts-feedback.md T4.2", shows: "Personnel files kept as a TD 'personnel' template, resources in Google Drive: adjacent, not a request for notes.", claimType: "prevalence" },
       {
         source: "MELWS",
         loc: "@35:57–38:38",
@@ -437,6 +473,7 @@ const RAW_P3: FeatureTrace[] = [
     capabilities: ["ops.recruiting", "ops.agent_onboarding"],
     why: "A short questionnaire on the sign-link (years licensed, deals, where from, what they expect) so staff only start paperwork for agents they want.",
     evidence: [
+      { source: "GONG", loc: "intelligence/evidence/reanalysis/2026-11-06-gong.md (3 adjacent calls)", shows: "Three calls mention pre-onboarding questions; none asks for a form.", claimType: "prevalence" },
       {
         source: "MELWS",
         loc: "@35:01–38:38",
@@ -464,6 +501,10 @@ const RAW_P3: FeatureTrace[] = [
     capabilities: ["ops.intranet_notices"],
     why: "Off by default. When a brokerage turns it on, agents post haves and wants, open houses and office news, scoped to their office, and Home shows three posts with View all.",
     evidence: [
+      { source: "USAGE", loc: "intelligence/evidence/reanalysis/2026-11-06-quant.md §5 (intranet drop-off cohort)", shows: "Across 600 retained sites, posts fell 64% and events 73% from 2020 to 2026 while notices held (−14%): broadcast survived, the feed did not.", claimType: "prevalence" },
+      { source: "VRS", loc: "intelligence/evidence/reanalysis/2026-11-06-transcripts-feedback.md T2.8, T2.7", shows: "Promote and Learn tabs are the least valuable; notices/banners are used to push trusted vendors.", claimType: "workflow" },
+      { source: "BC", loc: "intelligence/evidence/reanalysis/2026-11-06-transcripts-feedback.md T4.3, T4.8", shows: "No agent-to-agent comms in product (Facebook groups instead); wants a recognition/awards board.", claimType: "workflow" },
+      { source: "GONG", loc: "intelligence/evidence/reanalysis/2026-11-06-gong.md (5 calls)", shows: "Five calls mention office communication needs.", claimType: "workflow" },
       {
         source: "USAGESIZE",
         shows:
@@ -496,7 +537,7 @@ const RAW_P3: FeatureTrace[] = [
         evidence: "Workspace Connect (workspace-main WorkspaceWeb/connect).",
       },
     ],
-    sinceV1: "Phase 1–2: no social. Phase 3: optional module per D10.",
+    sinceV1: "Phase 1–2: no social. Phase 3: optional module per D10. Re-analysis 2026-11-05: scope toward broadcast (notices, banners, recognition) rather than a feed; see USAGE and VRS/BC citations.",
     validate: "Seat argument: compare licensed vs producing agents at intranet-heavy sites.",
   },
 ];
