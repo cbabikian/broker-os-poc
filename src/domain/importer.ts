@@ -53,6 +53,8 @@ export interface ImportMapping {
   side?: Side | "any";
   /** An existing state default or Summit rule this row is the same as (no new item needed). */
   matchesRuleId?: string;
+  /** An existing Summit step this row is the same as (no new item needed). */
+  matchesStepId?: string;
   /** 0–1: how sure the mapping is. */
   confidence: number;
   /** What the admin still has to decide, or why it is unmapped. */
@@ -318,6 +320,7 @@ export function mapRows(rows: ImportRow[], data: AppData): ImportMapping[] {
         level: level ?? (stepHit.required ? "required" : "recommended"),
         txType: txType ?? stepHit.txType,
         side: side ?? stepHit.side,
+        matchesStepId: stepHit.id,
         confidence: 0.9,
         reason: "Same as an existing Summit step",
       };
@@ -394,7 +397,7 @@ export function readinessByOffice(data: AppData): Readiness[] {
     const total = ms.length;
     const score = total ? Math.round(((mapped + needsReview / 2) / total) * 100) : 0;
     const unmappedRequired = imports.some((i) =>
-      i.mappings.some((m) => m.status === "unmapped" && /^(mandatory|required|yes|y|true)/i.test(i.rows[m.n - 1]?.rawLevel ?? "")),
+      i.mappings.some((m) => m.status === "unmapped" && /^(mandatory|required|yes|y|true)/i.test(i.rows.find((r) => r.n === m.n)?.rawLevel ?? "")),
     );
     return {
       officeId: o.id,
@@ -415,8 +418,9 @@ export function itemsToCreate(imp: ChecklistImport): { rules: Array<Omit<RuleIte
   const steps: Array<Omit<ChecklistItem, "id">> = [];
   for (const m of imp.mappings) {
     if (m.status !== "mapped" || !m.kind || !m.phase || !m.level) continue;
-    if (m.matchesRuleId && m.confidence >= 0.85) continue; // already in Broker OS
-    const row = imp.rows[m.n - 1]!;
+    if ((m.matchesRuleId && m.confidence >= 0.85) || m.matchesStepId) continue; // already in Broker OS
+    const row = imp.rows.find((r) => r.n === m.n);
+    if (!row) continue;
     const office = imp.officeId === "all" ? {} : { officeId: imp.officeId };
     if (m.kind === "document") {
       const combos: Array<[TxType, Side]> =

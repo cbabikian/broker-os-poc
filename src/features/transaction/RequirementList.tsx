@@ -119,7 +119,7 @@ function RequirementRow({
           </Chip>
         )}
         {r.rule.level === "optional" && <Chip tone="muted">Optional</Chip>}
-        {r.rule.mandatory && <Chip tone="warn">Office mandatory</Chip>}
+        {r.rule.mandatory && <Chip tone="warn">Mandatory</Chip>}
         {r.rule.source === "office" && !r.rule.mandatory && (
           <span className="text-[11px] font-medium text-brand">Office addition</span>
         )}
@@ -155,7 +155,7 @@ function RequirementRow({
         </p>
       )}
       {r.exemption?.waiver && (
-        <WaiverLine waiver={r.exemption.waiver} reason={r.exemption.reason} />
+        <WaiverLine waiver={r.exemption.waiver} reason={r.exemption.reason} state={r.exemption.state} />
       )}
       {exempting && (
         <div className="ml-6 mt-2 flex flex-wrap gap-1.5">
@@ -182,15 +182,24 @@ function RequirementRow({
 export function WaiverLine({
   waiver,
   reason,
+  state,
 }: {
-  waiver: { by: string; approvedBy: string; at: string };
+  waiver: { by: string; approvedBy?: string; at: string };
   reason: string;
+  state: "requested" | "granted" | "denied";
 }) {
   const data = useData();
+  const by = personOf(data, waiver.by)?.name;
   return (
     <p className="ml-6 mt-1 text-xs text-muted-foreground">
-      Waived by {personOf(data, waiver.by)?.name}
-      {waiver.approvedBy !== waiver.by ? `, approved by ${personOf(data, waiver.approvedBy)?.name}` : " (approver)"}: “{reason}”
+      {state === "requested"
+        ? `Waiver proposed by ${by}, waiting on the managing broker`
+        : state === "denied"
+          ? `Waiver proposed by ${by} was declined`
+          : waiver.approvedBy && waiver.approvedBy !== waiver.by
+            ? `Waived by ${by}, approved by ${personOf(data, waiver.approvedBy)?.name}`
+            : `Waived and approved by ${by}`}
+      : “{reason}”
     </p>
   );
 }

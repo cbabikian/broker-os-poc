@@ -38,7 +38,7 @@ import {
 import { LockedTerms } from "@/features/transaction/DealPanels";
 import { TraceTag } from "@/trace/TraceUI";
 import { personOf, relDay, shortDate, STAGE_LABEL, txKind } from "@/domain/format";
-import { brokerOSOn, strictFor, can, holdersOf } from "@/domain/permissions";
+import { brokerOSOn, strictFor, can, canIn, holdersOf } from "@/domain/permissions";
 import { computeRequirements, PHASE_LABEL, type Requirement } from "@/domain/requirements";
 import { useActor, useData, useSession } from "@/domain/store";
 import type { DocFile } from "@/domain/types";
@@ -83,10 +83,11 @@ function ReviewFile() {
   const orphan = orphans.find((d) => `doc:${d.id}` === selected);
   const current = orphan ? undefined : (reqs.find((r) => r.rule.id === selected) ?? firstToReview);
   const doc = orphan ?? current?.docs.at(-1);
-  const canReview = can(actor, "doc.review") && tx.lane === "pending_review";
+  // 4a (C, critic Q3): review rights are checked for this file's office, so a per-office grant lights up here only.
+  const canReview = canIn(actor, "doc.review", tx.officeId) && tx.lane === "pending_review";
   // Phase 3 (M4): documents can be reviewed as they arrive, before the file is submitted.
   const preReview =
-    can(actor, "doc.review") &&
+    canIn(actor, "doc.review", tx.officeId) &&
     tx.lane !== "pending_review" &&
     tx.status === "active" &&
     !tx.filedAt;
@@ -238,13 +239,14 @@ function ReviewFile() {
             !orphan &&
             current.rule.level === "required" &&
             ["required_now", "required_later", "denied", "exemption_requested"].includes(current.status) &&
-            can(actor, "review.waive") &&
+            canIn(actor, "review.waive", tx.officeId) &&
             tx.agentId !== actor.id &&
             !tx.filedAt && (
               <WaiveBar
                 title={current.rule.title}
+                exemptible={current.rule.exemptible}
                 mandatory={Boolean(current.rule.mandatory)}
-                canMandatory={can(actor, "review.mandatory")}
+                canMandatory={canIn(actor, "review.mandatory", tx.officeId)}
                 onWaive={(reason) => waiveRequirement(tx.id, current.rule.id, reason)}
               />
             )}
@@ -550,25 +552,30 @@ function AIPanel({ doc }: { doc: DocFile }) {
 /** 4a (A): reviewer waiver with a required reason (Gong call 31: "does the reviewer have the authority to waive"). */
 function WaiveBar({
   title,
+  exemptible,
   mandatory,
   canMandatory,
   onWaive,
 }: {
   title: string;
+  exemptible: boolean;
   mandatory: boolean;
   canMandatory: boolean;
   onWaive: (reason: string) => void;
 }) {
   const [reason, setReason] = useState("");
-  const blocked = mandatory && !canMandatory;
+  // Exemptible items: the reviewer waives and is the approver. Mandatory or non-exemptible items: the reviewer
+  // proposes and the managing broker approves (critic Q6/Q7).
+  const needsBroker = mandatory || !exemptible;
+  const propose = needsBroker && !canMandatory;
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-border bg-warn-soft/40 px-4 py-2">
       <span className="text-xs text-muted-foreground">
-        {blocked
-          ? `${title} is office-mandatory: only the managing broker can waive it.`
-          : `Waive ${title} for this deal? The reason and your name go on the file.`}
+        {propose
+          ? `${title} is ${mandatory ? "office-mandatory" : "not exemptible"}: you can propose a waiver; the managing broker approves it.`
+          : `Waive ${title} for this deal? The reason and your name go on the file as the approver.`}
       </span>
-      {!blocked && (
+      {(
         <>
           <input
             value={reason}
@@ -586,7 +593,7 @@ function WaiveBar({
               setReason("");
             }}
           >
-            Waive
+            {propose ? "Propose waiver" : "Waive"}
           </Btn>
         </>
       )}

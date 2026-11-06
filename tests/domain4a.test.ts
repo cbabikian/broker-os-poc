@@ -97,18 +97,38 @@ describe("4a A: checklist rules, conditional by deal, with recorded waivers", ()
     expect(opt.blocking).toBe(false);
   });
 
-  it("a reviewer waives a required item with a reason; the waiver records who and when", () => {
+  it("a reviewer waives an exemptible required item with a reason and is recorded as the approver", () => {
     const t = data().transactions.find((x) => x.lane === "pending_review" && x.type === "sale" && x.agentId !== "priya" && !x.filedAt)!;
-    const req = computeRequirements(t, data(), true).find((r) => r.status === "required_now" || r.status === "required_later");
-    const ruleId = req?.rule.id ?? applicableRules(t, data()).find((r) => r.level === "required")!.id;
+    const rule = applicableRules(t, data()).find((r) => r.level === "required" && r.exemptible)!;
     as("priya");
-    A.waiveRequirement(t.id, ruleId, "");
-    expect(tx(t.id).exemptions.find((e) => e.ruleId === ruleId)).toBeUndefined();
-    A.waiveRequirement(t.id, ruleId, "Provided by the title company");
-    const ex = tx(t.id).exemptions.find((e) => e.ruleId === ruleId)!;
+    A.waiveRequirement(t.id, rule.id, "");
+    expect(tx(t.id).exemptions.find((e) => e.ruleId === rule.id)).toBeUndefined();
+    A.waiveRequirement(t.id, rule.id, "Provided by the title company");
+    const ex = tx(t.id).exemptions.find((e) => e.ruleId === rule.id)!;
     expect(ex.state).toBe("granted");
     expect(ex.waiver).toMatchObject({ by: "priya", approvedBy: "priya" });
-    expect(computeRequirements(tx(t.id), data(), true).find((r) => r.rule.id === ruleId)!.status).toBe("exempt");
+    expect(computeRequirements(tx(t.id), data(), true).find((r) => r.rule.id === rule.id)!.status).toBe("exempt");
+    // a rule that doesn't apply to this deal can't be waived on it (critic Q7)
+    const foreign = applicableRules(t, data()).some((r) => r.id === "tx-004") ? "tx-057" : "tx-004";
+    A.waiveRequirement(t.id, foreign, "n/a");
+    expect(tx(t.id).exemptions.some((e) => e.ruleId === foreign)).toBe(false);
+  });
+
+  it("a non-exemptible item is proposed by the reviewer and approved by the broker (approver recorded)", () => {
+    const t = data().transactions.find((x) => x.lane === "pending_review" && x.type === "sale" && x.agentId !== "priya" && !x.filedAt)!;
+    const rule = applicableRules(t, data()).find((r) => r.level === "required" && !r.exemptible)!;
+    as("priya");
+    A.waiveRequirement(t.id, rule.id, "Signed copy held by the other brokerage");
+    let ex = tx(t.id).exemptions.find((e) => e.ruleId === rule.id)!;
+    expect(ex.state).toBe("requested");
+    expect(ex.waiver?.approvedBy).toBeUndefined();
+    A.decideExemption(t.id, rule.id, true); // a reviewer can't approve a proposed waiver on a non-exemptible item
+    expect(tx(t.id).exemptions.find((e) => e.ruleId === rule.id)!.state).toBe("requested");
+    as("melissa");
+    A.decideExemption(t.id, rule.id, true);
+    ex = tx(t.id).exemptions.find((e) => e.ruleId === rule.id)!;
+    expect(ex.state).toBe("granted");
+    expect(ex.waiver).toMatchObject({ by: "priya", approvedBy: "melissa" });
   });
 
   it("agents can't waive, and only the broker waives or removes office-mandatory items", () => {
@@ -116,9 +136,9 @@ describe("4a A: checklist rules, conditional by deal, with recorded waivers", ()
     as(hou.agentId);
     A.waiveRequirement(hou.id, "br-hou-flood", "Not needed");
     expect(tx(hou.id).exemptions.some((e) => e.ruleId === "br-hou-flood")).toBe(false);
-    as("priya"); // reviewer: may waive, but not an office-mandatory item
+    as("priya"); // reviewer: may propose, not approve, on an office-mandatory item
     A.waiveRequirement(hou.id, "br-hou-flood", "Not needed");
-    expect(tx(hou.id).exemptions.some((e) => e.ruleId === "br-hou-flood")).toBe(false);
+    expect(tx(hou.id).exemptions.find((e) => e.ruleId === "br-hou-flood")?.state).toBe("requested");
     A.removeBrokerageRule("br-hou-flood");
     expect(data().brokerageRules.some((r) => r.id === "br-hou-flood")).toBe(true);
     as("melissa");
@@ -317,5 +337,75 @@ describe("4a D: commission cap tracking (optional module, proposed D11)", () => 
     const notices = data().tasks.filter((x) => x.txId === "tx-007" && x.source === "notice");
     expect(notices.map((x) => x.assigneeId).sort()).toEqual(["jordan", "melissa"]);
     expect(tx("tx-007").history.some((h) => h.text.startsWith("Cap: brokerage split cut"))).toBe(true);
+  });
+});
+
+describe("4a critic fixes (Q1–Q19)", () => {
+  it("Q1/Q12: dismissing a row before Apply keeps titles and kinds right; a second import adds no duplicate steps", () => {
+    as("melissa");
+    const id = A.startImport(IMPORT_SAMPLES.td.fileName, IMPORT_SAMPLES.td.csv, "hou")!;
+    const imp = () => data().imports!.find((i) => i.id === id)!;
+    const first = imp().mappings[0]!;
+    A.dismissImportRow(id, first.n);
+    const stepsBefore = data().brokerChecklist.length;
+    A.applyImport(id);
+    const added = data().brokerChecklist.slice(stepsBefore);
+    expect(added.map((i) => i.title)).toContain("Order the home warranty");
+    expect(added.map((i) => i.title)).not.toContain("Commission Disbursement Authorization");
+    expect(data().brokerageRules.some((r) => r.title === "Shred paper file after 7 years")).toBe(false);
+    const id2 = A.startImport(IMPORT_SAMPLES.td.fileName, IMPORT_SAMPLES.td.csv, "hou")!;
+    const n = data().brokerChecklist.length;
+    A.applyImport(id2);
+    expect(data().brokerChecklist.length).toBe(n);
+  });
+
+  it("Q2: the 4a seed carries its own data version", () => {
+    expect(data().version).toBe(7);
+  });
+
+  it("Q3: a per-office grant never lights up outside its office, including the paid AI review", () => {
+    const dana = () => data().people.find((p) => p.id === "dana")!;
+    expect(canIn(dana(), "doc.review", "hou")).toBe(false);
+    as("melissa");
+    A.setLicense("aiReview", true);
+    as("dana");
+    const houDoc = data().documents.find((d) => {
+      const t = data().transactions.find((x) => x.id === d.txId);
+      return d.review === "on_file" && t?.officeId === "hou" && !d.ai;
+    })!;
+    const used = data().aiReviewsUsed;
+    A.runAIReview(houDoc.id);
+    expect(data().aiReviewsUsed).toBe(used);
+  });
+
+  it("Q8: ticking a rejection task doesn't resolve it while the document is still denied", () => {
+    const task = data().tasks.find((t) => t.source === "review" && t.docId && t.ruleId && !t.done && data().documents.some((d) => d.id === t.docId && d.review === "denied"))!;
+    as(task.assigneeId);
+    A.toggleTask(task.id);
+    expect(data().tasks.find((t) => t.id === task.id)!.done).toBe(false);
+  });
+
+  it("Q14: nobody approves a document they uploaded", () => {
+    as("dana");
+    const t = data().transactions.find((x) => x.officeId === "aus" && x.status === "active" && !x.filedAt && x.lane !== "pending_review" && x.agentId !== "dana")!;
+    const rule = applicableRules(t, data()).find((r) => r.level === "required")!;
+    A.uploadDoc(t.id, rule.id, rule.title);
+    const doc = data().documents.filter((d) => d.txId === t.id && d.ruleId === rule.id).at(-1)!;
+    expect(doc.uploadedBy).toBe("dana");
+    A.reviewDoc(doc.id, true);
+    expect(data().documents.find((d) => d.id === doc.id)!.review).toBe("on_file");
+  });
+
+  it("Q16/Q17: the seed has an overdue rejection, and escalation never targets the rejecting reviewer", () => {
+    expect(rejectionRows(data()).some((r) => r.state === "overdue")).toBe(true);
+    as("priya");
+    const doc = data().documents.find((d) => {
+      const t = data().transactions.find((x) => x.id === d.txId);
+      return d.review === "on_file" && d.ruleId && t?.lane === "pending_review" && t.officeId === "hou" && d.uploadedBy !== "priya";
+    })!;
+    A.reviewDoc(doc.id, false, "Wrong revision", "wrong_form");
+    const task = data().tasks.find((t) => t.docId === doc.id)!;
+    expect(task.escalateTo).not.toBe("priya");
+    expect(task.escalateTo).toBeTruthy();
   });
 });

@@ -254,11 +254,11 @@ const META: Meta[] = [
     traceRun: "4a",
     newIn4a: true,
     title: "A · Checklist rules: conditional by deal, with recorded waivers",
-    route: "/checklists → Rules (as Melissa) · /transactions/tx-004?tab=checklist (land deal)",
+    route: "/checklists → Requirements & steps (as Melissa) · /transactions/tx-4a1 (land deal: Lot 14, County Road 2210)",
     area: "Broker OS",
     decisions: ["D3"],
     capabilities: ["tm.conditional_rules", "tm.checklists"],
-    why: "Items are Required, Suggested or Optional and switch on by deal type, side and property modifiers (land, manufactured home, lease, in-house, financing), so a land deal doesn't demand a lead-paint addendum. A reviewer can waive a required item with the reason and approver recorded; office-mandatory items can't be removed by agents, who can add their own.",
+    why: "Items are Required, Suggested or Optional and switch on by deal type (sale or lease), side and property modifiers (land, manufactured home, in-house, financing), so a land deal doesn't demand a Seller's Disclosure Notice. A reviewer can waive a required item with the reason and approver recorded; office-mandatory items can't be removed by agents, who can add their own.",
     build: [
       { need: "Conditional requirement model", cls: "reuse", evidence: "Workspace TransactionDocumentRules already carry requirement level, modifiers and exemptibility (rules-jtbd profile); rules.tx.ts is generated from the TX profiles and extended here, not replaced." },
       { need: "Waiver with reason and approver", cls: "extend", evidence: "Phase 1 exemption requests exist (actions.ts requestExemption / decideExemption); a reviewer-initiated waiver with approver is new." },

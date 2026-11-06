@@ -440,10 +440,10 @@ export function enrichPhase3(d: AppData): AppData {
     {
       id: "po-7",
       channel: "recognition",
-      officeId: "hou",
-      by: "grace",
+      officeId: "all",
+      by: "melissa",
       at: at(now, -1, 12),
-      text: "Houston Heights closed 14 sides in October, a record for the office. Thank you all.",
+      text: "Houston Galleria closed 14 sides in October, a record for the office. Thank you all.",
     },
     {
       id: "po-5",

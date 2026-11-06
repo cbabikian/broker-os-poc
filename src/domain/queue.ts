@@ -1,11 +1,11 @@
 import { nextStage } from "./actions";
-import { can } from "./permissions";
+import { can, canIn } from "./permissions";
 import type { AppData, Notice, Person, Promo, Task, Transaction } from "./types";
 
 /** What this person can act on next: reviewers approve/confirm, office managers fund/file. */
 export function actionableFor(tx: Transaction, actor: Person) {
   if (tx.lane === "pending_review")
-    return tx.reviewStep === "broker" ? can(actor, "review.final") : can(actor, "doc.review");
+    return tx.reviewStep === "broker" ? can(actor, "review.final") : canIn(actor, "doc.review", tx.officeId);
   if (tx.lane === "approved") {
     const next = nextStage(tx.stages);
     return next ? can(actor, `stage.${next}`) : false;
@@ -63,7 +63,7 @@ const hoursBetween = (a: string, b: string) => Math.max(0, Math.round((new Date(
 export function rejectionRows(data: AppData, officeId?: string): RejectionRow[] {
   const txOffice = new Map(data.transactions.map((t) => [t.id, t.officeId]));
   return data.tasks
-    .filter((t) => t.source === "review" && t.docId && !t.title.startsWith("Escalated:"))
+    .filter((t) => t.source === "review" && (t.docId || t.ruleId) && !t.title.startsWith("Escalated:"))
     .filter((t) => !officeId || officeId === "all" || txOffice.get(t.txId ?? "") === officeId)
     .map((task): RejectionRow => {
       const state: RejectionState = task.done

@@ -290,7 +290,7 @@ export function BrokerChecklistTab({
                     {item.when && (
                       <Chip tone="info">{CONDITION_BECAUSE[item.when] ?? item.when}</Chip>
                     )}
-                    {item.mandatory && <Chip tone="warn">Office mandatory</Chip>}
+                    {item.mandatory && <Chip tone="warn">Mandatory</Chip>}
                     {item.source === "agent" && (
                       <Chip tone="brand">{item.addedBy === actor.id ? "My step" : "Agent's step"}</Chip>
                     )}

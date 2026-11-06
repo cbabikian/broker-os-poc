@@ -62,6 +62,8 @@ export interface CapEntry {
   cutToRemainder: boolean;
   remainingAfter: number;
   by: string;
+  /** Address shown when the deal itself is not in the demo (seeded history). */
+  label?: string;
 }
 
 export interface HrNote {
@@ -249,8 +251,8 @@ export interface Exemption {
   reason: string;
   requestedBy: string;
   decidedBy?: string;
-  /** 4a (A): a reviewer waived the item outright; who waived, who approved, when. */
-  waiver?: { by: string; approvedBy: string; at: string };
+  /** 4a (A): a reviewer waived (or proposed waiving) the item; who waived, who approved (set on approval), when. */
+  waiver?: { by: string; approvedBy?: string; at: string };
 }
 
 export type ReviewLane =

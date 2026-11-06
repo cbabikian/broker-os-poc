@@ -73,8 +73,13 @@ const RANK: Record<EvidenceStatus, number> = { contradicted: 0, "design choice":
 export function assessRelevance(f: FeatureTrace): RelevanceResult | null {
   if (!f.card) return null;
   const want = f.card.claimType;
+  // Critic Q9 (4a): a judged citation grounds the claim only if the blind judge says it bears on the decision
+  // ("supports", relevance >= 2). Silent citations show the job exists; they are kept but don't count.
   const able = f.evidence.filter(
-    (c) => (c.claimType ?? want) === want && CAN_GROUND[kindOf(c.source, c.kind)].includes(want),
+    (c) =>
+      (c.claimType ?? want) === want &&
+      CAN_GROUND[kindOf(c.source, c.kind)].includes(want) &&
+      (!c.judge || (c.judge.direction === "supports" && c.judge.relevance >= 2)),
   );
   const origins = [...new Set(able.map((c) => SOURCE_ORIGIN[c.source]))];
   const notes: string[] = [];

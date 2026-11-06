@@ -106,7 +106,7 @@ export const PHASES_SUMMARY: PhaseSummary[] = [
     critic: { runs: "Nov 6 (4a build)", prefixes: ["Q"] },
     lessons: [
       "Card before retrieval: every feature's question card was committed before any evidence was opened, so relevance is judged against a fixed question, not fitted to the evidence found.",
-      "Read order is proved by the log, not by commit dates: 95 of 98 citations were read before the logged decision, 3 after (re-opened to cite), none unknown (phase 3: 2 of 27 proven).",
+      "Read order comes from the append-only log, not from commit dates: for 95 of 98 citations the cited source file was opened before the feature's decision was logged, 3 after (re-opened to cite), none unknown (phase 3: 2 of 27). What the log proves is file-level: a call number or timestamp is a position inside the file that was read.",
       "Excerpts carry who and where: every paraphrase was judged against a verbatim excerpt kept outside git; the judge sent five paraphrases back for asserting 'Workspace has this' when the excerpt only listed the item.",
       "A card's segment is a filter the judge applies literally: 'US brokerages' scored every Canadian call off-segment until the card said 'US and Canadian' (card revision recorded in cards.ts).",
       "Three features stay design choices (bulk-approve, hr-notes, prequal): stakeholder testimony or usage alone is not a customer workflow source.",

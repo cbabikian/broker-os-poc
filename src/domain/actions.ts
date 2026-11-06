@@ -1,5 +1,6 @@
 import {
   allRules,
+  applicableRules,
   canSubmit,
   checklistFor,
   computeRequirements,
@@ -153,6 +154,11 @@ export function decideExemption(txId: string, ruleId: string, grant: boolean) {
     const tx = s.data.transactions.find((t) => t.id === txId);
     const ex = tx?.exemptions.find((e) => e.ruleId === ruleId);
     if (!tx || !ex || !writable(tx) || !allowed(s, "exemption.decide", tx.officeId)) return;
+    // 4a (A): a proposed waiver on a mandatory / non-exemptible item is approved by the mandatory right only.
+    if (ex.waiver && !ex.waiver.approvedBy) {
+      if (!allowed(s, "review.mandatory", tx.officeId)) return;
+      if (grant) ex.waiver.approvedBy = s.session.actorId;
+    }
     ex.state = grant ? "granted" : "denied";
     ex.decidedBy = s.session.actorId;
     tx.history.push({
@@ -174,20 +180,29 @@ export function waiveRequirement(txId: string, ruleId: string, reason: string) {
     const tx = s.data.transactions.find((t) => t.id === txId);
     const a = actorOf(s);
     if (!tx || !a || !writable(tx) || !reason.trim()) return;
-    const rule = allRules(s.data).find((r) => r.id === ruleId);
+    // Critic Q7: only a rule that applies to this deal can be waived on it.
+    const rule = applicableRules(tx, s.data).find((r) => r.id === ruleId);
     if (!rule || rule.level !== "required") return;
     if (!allowed(s, "review.waive", tx.officeId)) return;
-    if (rule.mandatory && !allowed(s, "review.mandatory", tx.officeId)) return;
+    // Critic Q6/Q7: an exemptible item is waived outright by the reviewer (they are the approver). A
+    // non-exemptible or office-mandatory item needs the mandatory right: a reviewer without it proposes the
+    // waiver and the broker approves it (decideExemption records the approver).
+    const needsBroker = rule.mandatory || !rule.exemptible;
+    const canApprove = !needsBroker || allowed(s, "review.mandatory", tx.officeId);
     tx.exemptions = tx.exemptions.filter((e) => e.ruleId !== ruleId);
     tx.exemptions.push({
       ruleId,
-      state: "granted",
+      state: canApprove ? "granted" : "requested",
       reason: reason.trim(),
       requestedBy: a.id,
-      decidedBy: a.id,
-      waiver: { by: a.id, approvedBy: a.id, at: now() },
+      ...(canApprove ? { decidedBy: a.id } : {}),
+      waiver: { by: a.id, ...(canApprove ? { approvedBy: a.id } : {}), at: now() },
     });
-    tx.history.push({ at: now(), by: a.id, text: `Waived ${rule.title}: ${reason.trim()}` });
+    tx.history.push({
+      at: now(),
+      by: a.id,
+      text: canApprove ? `Waived ${rule.title}: ${reason.trim()}` : `Proposed waiving ${rule.title} (needs the broker): ${reason.trim()}`,
+    });
   });
 }
 
@@ -405,6 +420,8 @@ function decideDoc(
   const tx = s.data.transactions.find((t) => t.id === doc.txId);
   if (!tx || !allowed(s, "doc.review", tx.officeId) || tx.agentId === s.session.actorId)
     return false;
+  // Critic Q14: whoever uploaded a document doesn't approve it (a TC with an approve grant prepares files too).
+  if (doc.uploadedBy === s.session.actorId) return false;
   if (doc.review !== "on_file" || !reviewable(tx)) return false;
   // Phase 3 (M4): every rejection carries a reason and a note the next reviewer can read.
   if (!approve && (!reason || !note?.trim())) return false;
@@ -456,9 +473,11 @@ const addDays = (iso: string, days: number) => new Date(new Date(iso).getTime() 
 
 /** 4a (C): who a rejection escalates to: the office's notice-holders (office manager first), never the agent. */
 function escalationTarget(s: State, officeId: string, agentId: string): string | undefined {
-  const holders = holdersOf(s.data.people, "notices", officeId).filter((p) => p.id !== agentId);
+  // Critic Q17: never the agent and never the reviewer who rejected; the broker is the last resort.
+  const holders = holdersOf(s.data.people, "notices", officeId).filter((p) => p.id !== agentId && p.id !== s.session.actorId);
   const om = holders.find((p) => p.role === "office_manager" && p.officeId === officeId);
-  return (om ?? holders.find((p) => p.role === "reviewer") ?? holders[0])?.id;
+  const broker = s.data.people.find((p) => p.role === "broker" && !p.inactive);
+  return (om ?? holders.find((p) => p.role === "reviewer") ?? holders.find((p) => p.role === "broker") ?? broker)?.id;
 }
 
 /**
@@ -466,6 +485,12 @@ function escalationTarget(s: State, officeId: string, agentId: string): string |
  * of their own. Idempotent; the queue calls it when it renders ("time-to-resolution" view).
  */
 export function escalateOverdueRejections() {
+  // Critic Q19: no store write when nothing is due.
+  const t0 = now();
+  const due = getState().data.tasks.some(
+    (task) => task.source === "review" && !task.done && task.escalateTo && task.escalateAt && !task.escalatedAt && task.escalateAt <= t0,
+  );
+  if (!due) return;
   update((s) => {
     const t = now();
     for (const task of s.data.tasks) {
@@ -560,7 +585,9 @@ export function resolveFinding(docId: string, findingId: string, how: "commented
 export function runAIReview(docId: string) {
   update((s) => {
     const doc = s.data.documents.find((d) => d.id === docId);
-    if (!doc || !s.data.licenses.aiReview || !allowed(s, "doc.review")) return;
+    const txOf = s.data.transactions.find((t) => t.id === doc?.txId);
+    // Critic Q3: the paid review is scoped to the document's office like every other review write.
+    if (!doc || !txOf || !s.data.licenses.aiReview || !allowed(s, "doc.review", txOf.officeId)) return;
     doc.ai = {
       status: "reviewed",
       findings: [
@@ -941,8 +968,12 @@ export function toggleTask(id: string) {
   update((s) => {
     const t = s.data.tasks.find((x) => x.id === id);
     if (!t) return;
+    // 4a (C, critic Q8): a rejection task is resolved by the corrected document, not by ticking the box.
+    if (t.source === "review" && t.docId && !t.done) {
+      const latest = s.data.documents.filter((d) => d.txId === t.txId && d.ruleId === t.ruleId).at(-1);
+      if (!latest || latest.review === "denied") return;
+    }
     t.done = !t.done;
-    // 4a (C): rejection tasks keep their resolution time (time-to-resolution in the reviewer queue).
     if (t.source === "review") {
       if (t.done) t.resolvedAt = now();
       else delete t.resolvedAt;

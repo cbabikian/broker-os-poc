@@ -164,7 +164,7 @@ function RuleRow({ r }: { r: RuleItem }) {
         </Chip>
       ))}
       {r.exemptible && <Chip tone="warn">Exemptible</Chip>}
-      {r.mandatory && <Chip tone="warn">Office mandatory</Chip>}
+      {r.mandatory && <Chip tone="warn">Mandatory</Chip>}
       {r.officeId && <Chip>{officeOf(data, r.officeId)?.name}</Chip>}
       <Chip tone={r.level === "required" ? "urgent" : "muted"}>{LEVEL_LABEL[r.level]}</Chip>
       {r.source === "state" ? (
@@ -279,7 +279,7 @@ function AddRule({ type, side, onDone }: { type: TxType; side: Side; onDone: () 
         {canMandatory && (
           <label className="flex items-center gap-1.5 text-xs">
             <input type="checkbox" checked={mandatory} onChange={(e) => setMandatory(e.target.checked)} />
-            Mandatory (agents can't remove or waive it)
+            Mandatory: only the managing broker can remove or waive it
           </label>
         )}
         <Btn type="submit">Add</Btn>
@@ -343,7 +343,7 @@ function BrokerChecklistEditor({ c }: { c: { type: TxType; side: Side; label: st
                 {CONDITION_UNLESS[k]?.toLowerCase() ?? `not when ${k}`}
               </Chip>
             ))}
-            {i.mandatory && <Chip tone="warn">Office mandatory</Chip>}
+            {i.mandatory && <Chip tone="warn">Mandatory</Chip>}
             {i.officeId && <Chip>{officeOf(data, i.officeId)?.name}</Chip>}
             <Chip tone={checklistLevel(i) === "required" ? "info" : "muted"}>
               {LEVEL_LABEL[checklistLevel(i)]}

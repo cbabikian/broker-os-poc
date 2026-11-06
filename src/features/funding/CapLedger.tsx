@@ -58,7 +58,8 @@ export function CapLedgerView() {
         <p className="border-b border-border px-4 py-2 text-xs text-muted-foreground">
           Each CDA recalculates the remaining cap and cuts the last split to the remainder; the broker and the
           agent are told when the cap is hit. A join-year cap is prorated by the months left in the year.
-          Figures are the rule and its explanation; the money itself stays in Back Office or QuickBooks.
+          Figures are the rule and its explanation, computed here from mocked CDA amounts; the money itself
+          stays in Back Office or QuickBooks (simulated).
         </p>
         {roster.length === 0 ? (
           <div className="p-4">
@@ -95,7 +96,7 @@ export function CapLedgerView() {
                                 {tx.address}
                               </Link>
                             ) : (
-                              e.txId
+                              <span>{e.label ?? e.txId}</span>
                             )}{" "}
                             · gross {money(e.gross)}
                           </span>

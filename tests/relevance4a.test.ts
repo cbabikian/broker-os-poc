@@ -51,6 +51,7 @@ describe("phase 4a trace (build brief rules 1–7)", () => {
         const quoted = c.shows.match(/"([^"]{40,})"/);
         if (quoted) expect(quoted[1]!.split(/\s+/).length, c.shows).toBeLessThanOrEqual(15);
         expect(c.shows, c.shows).not.toMatch(names);
+        expect(c.loc ?? "", c.loc ?? "").not.toMatch(names);
       }
   });
 
@@ -69,6 +70,18 @@ describe("phase 4a trace (build brief rules 1–7)", () => {
       expect(f.statusChange?.reason, id).toMatch(/design choice/);
     }
     expect(FEATURES_4A.find((f) => f.id === "cap-tracking")?.proposed).toMatch(/D11/);
+  });
+
+  it("Q9: a citation the judge calls silent cannot be a grounding origin", () => {
+    const base = FEATURES_4A.find((f) => f.id === "file-lock")!;
+    const silent = { source: "GONG" as const, loc: "x", shows: "x", judge: { id: 0, relevance: 2 as const, direction: "silent" as const, faithful: "Y" as const, sufficient: "Y" as const, run: "t" } };
+    const sup = { ...silent, judge: { ...silent.judge, direction: "supports" as const } };
+    const mel = { source: "MELWS" as const, shows: "y" };
+    const withSilent = { ...base, evidence: [silent, mel], against: [], status: "partial" as const };
+    const withSupport = { ...base, evidence: [sup, mel], against: [], status: "partial" as const };
+    expect(assessRelevance(withSilent)?.status).toBe("partial");
+    expect(assessRelevance(withSupport)?.status).toBe("grounded");
+    expect(base.status).toBe("partial");
   });
 
   it("no capability statement claims deployment on code alone (rule B)", () => {

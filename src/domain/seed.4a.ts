@@ -18,6 +18,8 @@ const at = (now: string, offset: number, hour = 12) => {
 
 export function enrichPhase4a(d: AppData): AppData {
   const now = d.now;
+  // Critic Q2: a new data version so browsers that hydrated phase 3 state fall back to this seed.
+  d.version = 7;
 
   // ---- A · a land listing: Seller's Disclosure, T-47 and the Residential Contract drop off; the Unimproved
   // Property Contract comes on (VRS: today agents call to request an exemption on every land deal).
@@ -133,12 +135,14 @@ export function enrichPhase4a(d: AppData): AppData {
         }
       }
     }
+  // [days ago, hours to resolve or null (still open), title]; the -3 one is overdue, the -5 one escalates.
   const hist: Array<[number, number | null, string]> = [
     [-14, 9, "Correct Seller's Disclosure Notice (Signed by all parties)"],
     [-12, 30, "Correct Third Party Financing Addendum"],
     [-9, 52, "Correct Residential Contract"],
     [-7, 6, "Correct Information about Brokerage Services"],
     [-5, null, "Correct Site Survey"],
+    [-3, null, "Correct Third Party Financing Addendum"],
   ];
   const agents = d.people.filter((p) => p.role === "agent" && !p.inactive && p.officeId === "aus");
   hist.forEach(([daysAgo, hours, title], i) => {
@@ -159,7 +163,7 @@ export function enrichPhase4a(d: AppData): AppData {
       docId: `seed-rej-${i}`,
       due: at(now, daysAgo + 2, 10),
       escalateTo: "marcus",
-      escalateAt: at(now, daysAgo + 3, 10),
+      escalateAt: at(now, daysAgo + 4, 10),
       done: hours !== null,
       createdAt: created,
       ...(hours !== null ? { resolvedAt: new Date(new Date(created).getTime() + hours * 36e5).toISOString() } : {}),
@@ -181,17 +185,27 @@ export function enrichPhase4a(d: AppData): AppData {
     p.plan = `${100 - pct}/${pct} cap`;
     p.capPlan = { cap, brokeragePct: pct, postCapPct: 0, joinedAt, label: `${100 - pct}/${pct} to a $${cap.toLocaleString("en-US")} cap` };
   }
-  // The "Approved, waiting on funding" deal is Jordan's, so posting its CDA shows the cut-to-remainder.
+  // The "Approved, waiting on funding" deal is Jordan's, so posting its CDA shows the cut-to-remainder
+  // (critic Q18: the request, the uploads and the history move with it).
   const waiting = d.transactions.find((t) => t.scenario === "Approved, waiting on funding");
-  if (waiting && waiting.officeId === "aus") waiting.agentId = "jordan";
+  if (waiting && waiting.officeId === "aus" && waiting.agentId !== "jordan") {
+    const prev = waiting.agentId;
+    waiting.agentId = "jordan";
+    if (waiting.funding?.by === prev) waiting.funding.by = "jordan";
+    for (const doc of d.documents) if (doc.txId === waiting.id && doc.uploadedBy === prev) doc.uploadedBy = "jordan";
+    for (const h of waiting.history) if (h.by === prev) h.by = "jordan";
+    for (const t of d.tasks) if (t.txId === waiting.id && t.assigneeId === prev) t.assigneeId = "jordan";
+  }
   if (!d.capLedger) {
     d.capLedger = [];
-    const closed = (agentId: string) => d.transactions.filter((t) => t.agentId === agentId && t.status === "closed");
-    const entry = (agentId: string, i: number, at: string, gross: number, planned: number, taken: number, remainingAfter: number) =>
+    // Critic Q4: this year's closings are history, not deals in the demo pipeline, so each entry carries its
+    // own address rather than borrowing a live deal.
+    const entry = (agentId: string, i: number, at: string, label: string, gross: number, planned: number, taken: number, remainingAfter: number) =>
       d.capLedger!.push({
         id: `cap-${agentId}-${i}`,
         agentId,
-        txId: closed(agentId)[i]?.id ?? d.transactions.find((t) => t.agentId === agentId && t.lane !== "approved")?.id ?? "tx-001",
+        txId: `closed-2026-${agentId}-${i}`,
+        label,
         at,
         gross,
         plannedShare: planned,
@@ -201,18 +215,18 @@ export function enrichPhase4a(d: AppData): AppData {
         by: "marcus",
       });
     // Jordan: four closings this year, $8,650 of $10,000 paid.
-    entry("jordan", 0, at(now, -200, 10), 21000, 2100, 2100, 7900);
-    entry("jordan", 1, at(now, -140, 10), 24500, 2450, 2450, 5450);
-    entry("jordan", 2, at(now, -75, 10), 19000, 1900, 1900, 3550);
-    entry("jordan", 3, at(now, -21, 10), 22000, 2200, 2200, 1350);
+    entry("jordan", 0, at(now, -200, 10), "4412 Avenue G", 21000, 2100, 2100, 7900);
+    entry("jordan", 1, at(now, -140, 10), "1907 Bluebonnet Ln", 24500, 2450, 2450, 5450);
+    entry("jordan", 2, at(now, -75, 10), "815 W Johanna St", 19000, 1900, 1900, 3550);
+    entry("jordan", 3, at(now, -21, 10), "6210 Shoal Creek Blvd", 22000, 2200, 2200, 1350);
     // agent-2 hit the cap in September: the last split was cut to the remainder.
-    entry("agent-2", 0, at(now, -230, 10), 30000, 3000, 3000, 7000);
-    entry("agent-2", 1, at(now, -160, 10), 32000, 3200, 3200, 3800);
-    entry("agent-2", 2, at(now, -90, 10), 28000, 2800, 2800, 1000);
-    entry("agent-2", 3, at(now, -48, 10), 26000, 2600, 1000, 0);
+    entry("agent-2", 0, at(now, -230, 10), "2502 Enfield Rd", 30000, 3000, 3000, 7000);
+    entry("agent-2", 1, at(now, -160, 10), "1104 Kinney Ave", 32000, 3200, 3200, 3800);
+    entry("agent-2", 2, at(now, -90, 10), "3300 Bowman Ave", 28000, 2800, 2800, 1000);
+    entry("agent-2", 3, at(now, -48, 10), "710 Woodrow Ave", 26000, 2600, 1000, 0);
     // agent-6: mid-way.
-    entry("agent-6", 0, at(now, -120, 10), 18000, 1800, 1800, 8200);
-    entry("agent-6", 1, at(now, -40, 10), 20000, 2000, 2000, 6200);
+    entry("agent-6", 0, at(now, -120, 10), "9015 Mountain Ridge Dr", 18000, 1800, 1800, 8200);
+    entry("agent-6", 1, at(now, -40, 10), "12104 Cedar Bend Cv", 20000, 2000, 2000, 6200);
   }
 
   return d;

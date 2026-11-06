@@ -99,7 +99,7 @@ function TracePage() {
             <Stat
               label="Judged citations (4a)"
               value={judged.length}
-              hint={`${judged.filter((c) => c.judge!.relevance >= 2).length} on-card · ${judged.filter((c) => c.judge!.direction === "supports").length} supporting · ${judged.filter((c) => c.judge!.faithful === "Y").length} faithful · ${proven}/${reads.length} reads proven`}
+              hint={`${judged.filter((c) => c.judge!.relevance >= 2).length} on-card · ${judged.filter((c) => c.judge!.direction === "supports").length} supporting · ${judged.filter((c) => c.judge!.faithful === "Y").length} faithful · ${proven}/${reads.length} source files logged before the decision`}
             />
           </div>
 

@@ -86,11 +86,15 @@ const RIGHT_FOR: Partial<Record<Action, ReviewRight>> = {
   "review.mandatory": "mandatory",
   "review.notices": "notices",
 };
+/**
+ * A grant is per office by definition (critic Q3): without an office, only an "all offices" grant counts, so
+ * office-less can() never lights up a button the office-scoped write would refuse.
+ */
 const granted = (actor: Person, action: Action, officeId?: string) => {
   const right = RIGHT_FOR[action];
   if (!right) return false;
   return GRANTS.some(
-    (g) => g.personId === actor.id && g.rights.includes(right) && (officeId === undefined || g.officeId === "all" || g.officeId === officeId),
+    (g) => g.personId === actor.id && g.rights.includes(right) && (g.officeId === "all" || (officeId !== undefined && g.officeId === officeId)),
   );
 };
 /** Everyone who holds a review right in an office (role default or grant). */
