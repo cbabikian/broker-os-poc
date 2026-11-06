@@ -72,7 +72,7 @@ const RAW_P3: FeatureTrace[] = [
       {
         source: "PENDO",
         loc: "zipForms Rapid Review widgets",
-        shows: "Rapid Review admin widgets used by 482–672 visitors: reviewers want throughput.",
+        shows: "Rapid Review admin widgets: 482–672 visitors in 90 days.",
       },
     ],
     build: [
@@ -225,12 +225,6 @@ const RAW_P3: FeatureTrace[] = [
         shows:
           "29,342 TransactionDesk visitors (7,293 offices) used checklists in 90 days; 17% of zipForms visitors did.",
       },
-      {
-        source: "FEEDBACK",
-        loc: "Transact comments",
-        shows:
-          "280 comments say checklists, templates or clauses didn't carry over from TransactionDesk.",
-      },
     ],
     build: [
       {
@@ -252,13 +246,19 @@ const RAW_P3: FeatureTrace[] = [
     capabilities: ["bo.disbursement_funding"],
     why: "Two Summit agents on both sides keep separate files, funding requests and CDAs, and can't see each other's split. Compliance links them during review.",
     evidence: [
+      {
+        source: "DAN",
+        loc: "Cowork review of the re-analysis, 2026-11-06",
+        shows:
+          "In-house deals have been a top TD / zipForms / Back Office pain for years: two transaction files in the TMS never sync cleanly back to accounting.",
+      },
       { source: "GONG", loc: "intelligence/evidence/reanalysis/2026-11-06-gong.md call 38 (large Canadian brokerage)", shows: "One brokerage asks for linked in-house files with separate funding." },
       { source: "RULES", loc: "intelligence/evidence/reanalysis/2026-11-06-rules-jtbd.md §A", shows: "INHO (in-house) modifier is configured in 1,391 of 2,215 sites (16.7k rules): in-house deals already get their own rule set.", claimType: "prevalence" },
       {
         source: "MELWS",
         loc: "@30:23–32:05",
         shows:
-          "Workspace's 'dual funding request': one of the first questions asked; changes documents and funding.",
+          "Workspace's 'dual funding request': two agents' files linked by the admin, separate funding requests and disbursements, revenue not double counted.",
       },
     ],
     build: [
@@ -270,7 +270,7 @@ const RAW_P3: FeatureTrace[] = [
       },
     ],
     sinceV1: "New in phase 3.",
-    validate: "Rule verdict rests on Melissa plus one Gong brokerage (call 38) and a configuration signal (INHO in 1,391 sites); confirm the linked-file + separate-CDA shape with a second brokerage before building.",
+    validate: "Not whether the need is real (Dan, Melissa, Gong call 38, INHO rules in 1,391 sites) but how two linked files post once to Back Office / QuickBooks.",
   },
   {
     id: "cda-generation",
@@ -296,12 +296,6 @@ const RAW_P3: FeatureTrace[] = [
         source: "GONG",
         loc: "21 calls",
         shows: "QuickBooks cuts both ways: small brokers won't give it up.",
-      },
-      {
-        source: "ONBCX",
-        loc: "integration bucket",
-        shows:
-          "Integration gaps and double entry are the top named reason in onboarding cancellations (74 of 444).",
       },
     ],
     against: [
@@ -380,11 +374,6 @@ const RAW_P3: FeatureTrace[] = [
         source: "SUPPORT2",
         loc: "Workspace",
         shows: "People management is 43% of Workspace support cases (186 of 434, Jul–Sep 2026).",
-      },
-      {
-        source: "PENDO",
-        loc: "TD Broker Tools – Agents",
-        shows: "About 2,500 TransactionDesk offices opened the agents list in 90 days.",
       },
     ],
     build: [
@@ -477,7 +466,7 @@ const RAW_P3: FeatureTrace[] = [
       {
         source: "MELWS",
         loc: "@35:01–38:38",
-        shows: "Brokers want a site-interview step before documents and personal information.",
+        shows: "Melissa lists a pre-qualification questionnaire before onboarding paperwork (Workspace has a mini HR section, no workflow).",
       },
     ],
     build: [
@@ -514,7 +503,7 @@ const RAW_P3: FeatureTrace[] = [
         source: "MELWS",
         loc: "@50:08–1:01:18",
         shows:
-          "Snippet not feed; structured channels, office hierarchy; reason to log in keeps all agents licensed (seat argument).",
+          "Social shouldn't take over Home; it matters from about 50–60 agents and multiple offices; make it an optional module.",
       },
       {
         source: "ONBCX",
