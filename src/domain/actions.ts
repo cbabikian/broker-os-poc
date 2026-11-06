@@ -1463,13 +1463,20 @@ export const setCdaAgentCopy = (v: "watermarked" | "full") =>
 
 /** Demo-panel switch, like the other brokerage settings. */
 export const setCommunity = (on: boolean) => update((s) => void (s.data.settings.community = on));
+/** 4a: the agent feed is a second switch under the module (D10 re-analysis: broadcast first). */
+export const setCommunityFeed = (on: boolean) =>
+  update((s) => void (s.data.settings.communityFeed = on));
 
 /** Community post (D10): structured channel, scoped to the poster's office or all offices. */
 export function createPost(channel: Channel, officeId: string | "all", text: string) {
   update((s) => {
     const a = actorOf(s);
     if (!a || !s.data.settings.community || !text.trim()) return;
-    if (!["haves_wants", "open_houses", "office_news"].includes(channel)) return;
+    if (!["haves_wants", "open_houses", "office_news", "recognition"].includes(channel)) return;
+    // 4a: broadcast channels are staff-posted (same right as notices); feed channels need the feed switch.
+    if (["office_news", "recognition"].includes(channel)) {
+      if (!canIn(a, "notices.send", officeId === "all" ? a.officeId : officeId)) return;
+    } else if (!s.data.settings.communityFeed) return;
     if (officeId === "all" && a.role === "agent") return; // agents post to their office
     if (officeId !== "all" && officeId !== a.officeId && !canIn(a, "tx.viewAll", officeId)) return;
     s.data.posts.unshift({

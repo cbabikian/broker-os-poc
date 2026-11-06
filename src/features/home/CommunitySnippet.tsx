@@ -3,27 +3,42 @@ import { MessagesSquare } from "lucide-react";
 import { Card, Chip } from "@/components/kit";
 import { personOf, relDay } from "@/domain/format";
 import { useActor, useData } from "@/domain/store";
-import type { Channel, Post } from "@/domain/types";
+import { BROADCAST_CHANNELS, type Channel, type Post } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
 
 export const CHANNEL_LABEL: Record<Channel, string> = {
   haves_wants: "Haves & wants",
   open_houses: "Open houses",
   office_news: "Office news",
+  recognition: "Recognition",
 };
 
-export const postsFor = (posts: Post[], officeId: string) =>
-  posts.filter((p) => p.officeId === "all" || p.officeId === officeId);
+/** Posts visible to someone in this office; feed channels only when the feed switch is on (4a, D10). */
+export const postsFor = (posts: Post[], officeId: string, feedOn = true) =>
+  posts.filter(
+    (p) =>
+      (p.officeId === "all" || p.officeId === officeId) &&
+      (feedOn || BROADCAST_CHANNELS.includes(p.channel)),
+  );
+
+/** Broadcast (recognition, office news) first, then the feed, newest first within each. */
+export const broadcastFirst = (posts: Post[]) =>
+  [...posts].sort((a, b) => {
+    const ab = BROADCAST_CHANNELS.includes(a.channel) ? 0 : 1;
+    const bb = BROADCAST_CHANNELS.includes(b.channel) ? 0 : 1;
+    return ab - bb || b.at.localeCompare(a.at);
+  });
 
 /**
- * D10 (Melissa WS @50:08–1:01:18; usage: sites over 200 users create 70% of posts): an optional
- * module. On Home it's a snippet, not a feed, so the agent's work stays first.
+ * D10 (Melissa WS @50:08–1:01:18; usage cohort: posts −64%, notices −14%): an optional module, broadcast
+ * first. On Home it's a snippet, not a feed, so the agent's work stays first; feed posts only show when the
+ * brokerage turned the feed on (4a).
  */
 export function CommunitySnippet() {
   const data = useData();
   const actor = useActor();
   if (!data.settings.community) return null;
-  const posts = postsFor(data.posts, actor.officeId).slice(0, 3);
+  const posts = broadcastFirst(postsFor(data.posts, actor.officeId, data.settings.communityFeed)).slice(0, 3);
   return (
     <Card
       title="Community"

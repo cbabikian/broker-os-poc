@@ -10,7 +10,7 @@ import { FEATURES } from "@/trace/features";
 import { CLASS_LABEL, CLASS_TONE, FeatureDetail, STATUS_LABEL, STATUS_TONE } from "@/trace/TraceUI";
 import type { BuildClass, EvidenceStatus } from "@/trace/types";
 import { LearningView } from "@/trace/LearningView";
-import { phaseOf } from "@/trace/phases";
+import { phaseOf, tracedIn4a } from "@/trace/phases";
 
 const SIGNAL_TONE: Record<string, "ok" | "urgent" | "warn" | "muted"> = {
   "win driver": "ok",
@@ -32,7 +32,7 @@ function TracePage() {
   const [view, setView] = useState<"features" | "learning">(
     search.tab === "learning" ? "learning" : "features",
   );
-  const [phase, setPhase] = useState<"all" | "1" | "2" | "3">("all");
+  const [phase, setPhase] = useState<"all" | "1" | "2" | "3" | "4a" | "new4a">("all");
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<string | null>(null);
   const rows = useMemo(
@@ -40,7 +40,8 @@ function TracePage() {
       FEATURES.filter(
         (f) =>
           (filter === "all" || f.status === filter) &&
-          (phase === "all" || String(phaseOf(f)) === phase),
+          (phase === "all" ||
+            (phase === "4a" ? tracedIn4a(f) : phase === "new4a" ? Boolean(f.newIn4a) : String(phaseOf(f)) === phase)),
       ),
     [filter, phase],
   );
@@ -50,11 +51,14 @@ function TracePage() {
   const used = new Set(FEATURES.flatMap((f) => f.capabilities));
   const caps = CAPABILITIES.filter((c) => used.has(c.id)).sort((a, b) => a.strength - b.strength);
   const critic = Object.values(CRITIC_BY_FEATURE).flat();
+  const judged = FEATURES.flatMap((f) => [...f.evidence, ...(f.against ?? [])]).filter((c) => c.judge);
+  const reads = FEATURES.filter(tracedIn4a).flatMap((f) => f.retrieval ?? []);
+  const proven = reads.filter((r) => r.order !== "unknown").length;
 
   return (
     <FoundationShell>
       <PageHeader
-        eyebrow="POC third pass · Nov 2"
+        eyebrow="POC phase 4a · Nov 6"
         icon={FileSearch}
         title="Evidence trace"
         subtitle="Every feature in this prototype, the evidence and decisions behind it, what it would take to build, and what the AI critic said. Turn on Evidence in the top bar to see these tags on the screens themselves."
@@ -93,9 +97,9 @@ function TracePage() {
               }
             />
             <Stat
-              label="Weakest capability evidence"
-              value={caps[0] ? `${caps[0].strength}` : "—"}
-              hint={caps[0]?.id}
+              label="Judged citations (4a)"
+              value={judged.length}
+              hint={`${judged.filter((c) => c.judge!.relevance >= 2).length} on-card · ${judged.filter((c) => c.judge!.direction === "supports").length} supporting · ${judged.filter((c) => c.judge!.faithful === "Y").length} faithful · ${proven}/${reads.length} reads proven`}
             />
           </div>
 
@@ -119,6 +123,8 @@ function TracePage() {
                 { value: "1", label: "Phase 1" },
                 { value: "2", label: "Phase 2" },
                 { value: "3", label: "Phase 3" },
+                { value: "4a", label: "Traced in 4a", count: FEATURES.filter(tracedIn4a).length },
+                { value: "new4a", label: "New in 4a", count: FEATURES.filter((f) => f.newIn4a).length },
               ]}
             />
           </div>
@@ -142,7 +148,10 @@ function TracePage() {
                           {f.area} · {f.route}
                         </span>
                       </span>
-                      <Chip tone={phaseOf(f) === 3 ? "brand" : "muted"}>P{phaseOf(f)}</Chip>
+                      <Chip tone={phaseOf(f) >= 3 ? "brand" : "muted"}>P{phaseOf(f)}</Chip>
+                      {f.newIn4a && <Chip tone="brand">New in 4a</Chip>}
+                      {f.designChoice && <Chip tone="info">Design choice</Chip>}
+                      {f.proposed && <Chip tone="warn">Proposed</Chip>}
                       <Chip tone={STATUS_TONE[f.status]}>{STATUS_LABEL[f.status]}</Chip>
                       {f.decisions.map((d) => (
                         <Chip key={d} tone="info">

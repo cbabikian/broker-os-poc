@@ -823,7 +823,7 @@ export function buildSeed(): AppData {
     }
 
   return enrichPhase3({
-    version: 5,
+    version: 6,
     now: DEMO_NOW,
     offices: OFFICES,
     people: PEOPLE,
@@ -841,6 +841,7 @@ export function buildSeed(): AppData {
       lonewolfPromos: true,
       cdaAgentCopy: "watermarked",
       community: false,
+      communityFeed: false,
     },
     brokerChecklist: [],
     mlsListings: [],

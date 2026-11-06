@@ -10,6 +10,9 @@ import type { FeatureTrace, PocPhase } from "./types";
 export const phaseOf = (f: FeatureTrace): PocPhase =>
   f.phase ?? (/^new\b/i.test(f.sinceV1.trim()) ? 2 : 1);
 
+/** Features traced under the 4a process (the 14 rebuilt ones plus A–D). */
+export const tracedIn4a = (f: FeatureTrace) => f.traceRun === "4a";
+
 export interface PhaseSummary {
   phase: PocPhase;
   date: string;
@@ -88,6 +91,25 @@ export const PHASES_SUMMARY: PhaseSummary[] = [
       "Words that describe the process (onboarding, training) are noise in onboarding cancellations.",
       "Evidence decides, Melissa's sessions guide: her walkthrough told us where to look and how Workspace works, but a feature is only grounded once customer evidence (calls, support, usage, win/loss) backs it. Four features were labelled grounded too early and moved back to partial until it does.",
       "Every rule shown on screen needs code and a test: two on-screen claims had neither (critic N4, N5).",
+    ],
+  },
+  {
+    phase: 4,
+    date: "Nov 6",
+    name: "Phase 4a: rebuilt under the evidence-relevance rules, plus A–D",
+    evidenceIn: [
+      "Same sources as phase 3, re-read through the append-only read log (session fable-4a): the 2026-11-05/06 re-analysis, Melissa WS, Pendo, feedback, onboarding, support, and the primary transcripts (VRS, BC, Product Update Call, three Gong calls)",
+      "Dan's citation labels (30 rows) and the calibrated two-pass judge",
+      "Dan's notes on the four comparison briefs (2026-11-06)",
+    ],
+    decisions: ["D5 parity must include admin-asset migration (B)", "D11 cap tracking proposed (D)", "D10 broadcast-first (community rescoped)"],
+    critic: { runs: "Nov 6 (4a build)", prefixes: ["Q"] },
+    lessons: [
+      "Card before retrieval: every feature's question card was committed before any evidence was opened, so relevance is judged against a fixed question, not fitted to the evidence found.",
+      "Read order is proved by the log, not by commit dates: 95 of 98 citations were read before the logged decision, 3 after (re-opened to cite), none unknown (phase 3: 2 of 27 proven).",
+      "Excerpts carry who and where: every paraphrase was judged against a verbatim excerpt kept outside git; the judge sent five paraphrases back for asserting 'Workspace has this' when the excerpt only listed the item.",
+      "A card's segment is a filter the judge applies literally: 'US brokerages' scored every Canadian call off-segment until the card said 'US and Canadian' (card revision recorded in cards.ts).",
+      "Three features stay design choices (bulk-approve, hr-notes, prequal): stakeholder testimony or usage alone is not a customer workflow source.",
     ],
   },
 ];
@@ -179,7 +201,7 @@ export const EVOLUTION: EvolutionScenario[] = [
 ];
 
 export const featuresByPhase = () => {
-  const out: Record<PocPhase, FeatureTrace[]> = { 1: [], 2: [], 3: [] };
+  const out: Record<PocPhase, FeatureTrace[]> = { 1: [], 2: [], 3: [], 4: [] };
   for (const f of FEATURES) out[phaseOf(f)].push(f);
   return out;
 };

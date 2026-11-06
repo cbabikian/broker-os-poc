@@ -90,9 +90,20 @@ export function assessRelevance(f: FeatureTrace): RelevanceResult | null {
     status = "partial";
     notes.push(`Only one origin (${origins[0]}) grounds this ${want} claim; needs an independent corroborating source.`);
   } else status = "grounded";
-  if (status === "grounded" && f.against?.length) {
+  // Contradiction: before the judge ran, any "against" citation held a grounded status at partial. With the
+  // two-pass judge (4a), a citation counts as contradicting only when pass 1 says "contradicts", wherever it
+  // sits; "against" entries the judge calls silent or supporting are nuance and no longer downgrade.
+  const judged = [...f.evidence, ...(f.against ?? [])].some((c) => c.judge);
+  const contra = judged
+    ? [...f.evidence, ...(f.against ?? [])].filter((c) => c.judge?.direction === "contradicts")
+    : (f.against ?? []);
+  if (status === "grounded" && contra.length) {
     status = "partial";
-    notes.push(`Contradicting material cited (${f.against.map((c) => c.source).join(", ")}); needs the judge's contradiction pass.`);
+    notes.push(
+      judged
+        ? `The citation judge marks ${contra.length} citation(s) as contradicting the decision (${contra.map((c) => `${c.source}${c.loc ? " " + c.loc : ""}`).join("; ")}).`
+        : `Contradicting material cited (${contra.map((c) => c.source).join(", ")}); needs the judge's contradiction pass.`,
+    );
   }
   const refs = f.evidence.filter((c) => kindOf(c.source, c.kind) === "reference").map((c) => c.source);
   if (refs.length) notes.push(`Reference material cited as evidence: ${refs.join(", ")}.`);
@@ -105,6 +116,16 @@ export function assessRelevance(f: FeatureTrace): RelevanceResult | null {
 /** Apply the rules: return the feature with its status set by the rules and the change recorded. */
 export function applyRelevance(f: FeatureTrace): FeatureTrace {
   const r = assessRelevance(f);
+  // 4a brief: a feature declared a design choice (no customer workflow source) stays one, even if a stakeholder
+  // could ground the claim under rule B. The declaration and its reason are shown in the trace.
+  if (f.designChoice && f.status !== "design choice") {
+    const change: StatusChange = {
+      from: f.status,
+      to: "design choice",
+      reason: `Declared a design choice in the 4a brief: ${f.designChoice}${r ? ` (rules alone would say ${r.status}: ${r.notes.join(" ") || r.origins.join(", ")})` : ""}`,
+    };
+    return { ...f, status: "design choice", statusChange: change };
+  }
   if (!r || r.status === f.status) return f;
   const dir = RANK[r.status] < RANK[f.status] ? "Downgraded" : RANK[r.status] > RANK[f.status] ? "Upgraded" : "Relabelled";
   const change: StatusChange = {

@@ -110,8 +110,22 @@ export function FeatureDetail({ f }: { f: FeatureTrace }) {
             {d}
           </Chip>
         ))}
+        {f.newIn4a && <Chip tone="brand">New in 4a</Chip>}
+        {f.traceRun === "4a" && !f.newIn4a && <Chip>Rebuilt in 4a</Chip>}
+        {f.designChoice && <Chip tone="info">Design choice</Chip>}
+        {f.proposed && <Chip tone="warn">Proposed</Chip>}
       </div>
       <p className="text-muted-foreground">{f.why}</p>
+      {f.designChoice && (
+        <p className="rounded-xl border border-info/40 bg-info-soft px-3 py-2 text-xs">
+          <span className="font-medium">Design choice.</span> Built small, labelled as a design choice: {f.designChoice}.
+        </p>
+      )}
+      {f.proposed && (
+        <p className="rounded-xl border border-warn/40 bg-warn-soft px-3 py-2 text-xs">
+          <span className="font-medium">Proposed.</span> {f.proposed}
+        </p>
+      )}
 
       {f.statusChange && (
         <p className="rounded-xl border border-border px-3 py-2 text-xs">
@@ -225,6 +239,11 @@ export function FeatureDetail({ f }: { f: FeatureTrace }) {
         </Section>
       )}
 
+      {f.sinceP3 && (
+        <Section title="Since phase 3 (4a rebuild)">
+          <p className="text-muted-foreground">{f.sinceP3}</p>
+        </Section>
+      )}
       <Section title="Since the first pass">
         <p className="text-muted-foreground">{f.sinceV1}</p>
       </Section>
@@ -263,6 +282,14 @@ function CitationList({ items }: { items: FeatureTrace["evidence"] }) {
             {` · ${kindOf(c.source, c.kind)}`}
             {c.claimType ? ` · ${c.claimType}` : ""}
           </p>
+          {c.judge && (
+            <p className="mt-1 flex flex-wrap gap-1" title={`Citation judge run ${c.judge.run}, row ${c.judge.id}: blind relevance 0–3 and direction (pass 1), paraphrase faithful and material sufficient (pass 2)`}>
+              <Chip tone={c.judge.relevance >= 2 ? "ok" : "warn"}>relevance {c.judge.relevance}</Chip>
+              <Chip tone={c.judge.direction === "supports" ? "ok" : c.judge.direction === "contradicts" ? "urgent" : "muted"}>{c.judge.direction}</Chip>
+              <Chip tone={c.judge.faithful === "Y" ? "ok" : "urgent"}>faithful {c.judge.faithful}</Chip>
+              <Chip tone={c.judge.sufficient === "Y" ? "ok" : "urgent"}>sufficient {c.judge.sufficient}</Chip>
+            </p>
+          )}
         </li>
       ))}
     </ul>

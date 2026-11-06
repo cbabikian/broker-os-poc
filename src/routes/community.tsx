@@ -15,8 +15,9 @@ import {
 import { createPost } from "@/domain/actions";
 import { officeOf, personOf, relDay } from "@/domain/format";
 import { useActor, useData } from "@/domain/store";
-import type { Channel } from "@/domain/types";
-import { CHANNEL_LABEL, postsFor } from "@/features/home/CommunitySnippet";
+import { BROADCAST_CHANNELS, FEED_CHANNELS, type Channel } from "@/domain/types";
+import { can } from "@/domain/permissions";
+import { broadcastFirst, CHANNEL_LABEL, postsFor } from "@/features/home/CommunitySnippet";
 import { TraceTag } from "@/trace/TraceUI";
 
 export const Route = createFileRoute("/community")({
@@ -28,7 +29,7 @@ function CommunityPage() {
   const data = useData();
   const actor = useActor();
   const [channel, setChannel] = useState<Channel | "all">("all");
-  const [post, setPost] = useState<Channel>("haves_wants");
+  const [post, setPost] = useState<Channel>("office_news");
   const [text, setText] = useState("");
   if (!data.settings.community)
     return (
@@ -42,7 +43,13 @@ function CommunityPage() {
         </Card>
       </FoundationShell>
     );
-  const posts = postsFor(data.posts, actor.officeId).filter(
+  const feedOn = data.settings.communityFeed;
+  const canBroadcast = can(actor, "notices.send");
+  const channels = (Object.keys(CHANNEL_LABEL) as Channel[]).filter(
+    (c) => feedOn || BROADCAST_CHANNELS.includes(c),
+  );
+  const postable = channels.filter((c) => (BROADCAST_CHANNELS.includes(c) ? canBroadcast : true));
+  const posts = broadcastFirst(postsFor(data.posts, actor.officeId, feedOn)).filter(
     (p) => channel === "all" || p.channel === channel,
   );
   return (
@@ -51,7 +58,7 @@ function CommunityPage() {
         eyebrow="Broker OS"
         icon={MessagesSquare}
         title="Community"
-        subtitle={`Real-estate channels for ${officeOf(data, actor.officeId)?.name} and all of Summit. Structured on purpose: a have, a want, an open house or office news.`}
+        subtitle={`Broadcast first for ${officeOf(data, actor.officeId)?.name} and all of Summit: office news and recognition from staff${feedOn ? ", plus the agent feed (haves & wants, open houses)" : ". The agent feed is off for this brokerage (Demo panel → Community feed)"}.`}
         actions={
           <>
             <TraceTag id="community" />
@@ -59,6 +66,7 @@ function CommunityPage() {
           </>
         }
       />
+      {postable.length > 0 && (
       <Card className="mb-4">
         <form
           className="flex flex-wrap items-center gap-2"
@@ -74,7 +82,7 @@ function CommunityPage() {
             onChange={(e) => setPost(e.target.value as Channel)}
             className="h-9 rounded-full border border-border bg-surface px-3 text-sm"
           >
-            {(Object.keys(CHANNEL_LABEL) as Channel[]).map((c) => (
+            {postable.map((c) => (
               <option key={c} value={c}>
                 {CHANNEL_LABEL[c]}
               </option>
@@ -84,21 +92,22 @@ function CommunityPage() {
             aria-label="Post"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Have extra lockboxes? Need a co-host? Say it here."
+            placeholder={FEED_CHANNELS.includes(post) ? "Have extra lockboxes? Need a co-host? Say it here." : "Office news or a shout-out for the team."}
             className="h-9 min-w-64 flex-1 rounded-full border border-border bg-surface px-3 text-sm"
           />
-          <Btn type="submit" disabled={!text.trim()}>
+          <Btn type="submit" disabled={!text.trim() || !postable.includes(post)}>
             Post to {officeOf(data, actor.officeId)?.name}
           </Btn>
         </form>
       </Card>
+      )}
       <div className="mb-3">
         <Segmented
           value={channel}
           onChange={setChannel}
           options={[
             { value: "all", label: "All" },
-            ...(Object.keys(CHANNEL_LABEL) as Channel[]).map((c) => ({
+            ...channels.map((c) => ({
               value: c,
               label: CHANNEL_LABEL[c],
             })),

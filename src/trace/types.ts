@@ -41,6 +41,19 @@ export interface Citation {
   kind?: MaterialKind;
   /** The claim this citation is used for. */
   claimType?: ClaimType;
+  /** Two-pass citation judge verdicts (fresh model, no files), when the citation was judged before commit (4a rule 7). */
+  judge?: JudgeVerdict;
+}
+
+/** Verdicts of learning/relevance/judge_citations.py: pass 1 is blind (card + excerpt), pass 2 sees the paraphrase. */
+export interface JudgeVerdict {
+  /** Row id in learning/relevance/runs/<run>/excerpts.json (git-ignored; holds the verbatim excerpt). */
+  id: number;
+  relevance: 0 | 1 | 2 | 3;
+  direction: "supports" | "contradicts" | "silent";
+  faithful: "Y" | "N";
+  sufficient: "Y" | "N";
+  run: string;
 }
 
 /** Evidence-relevance rules (learning/proposals/2026-11-03-evidence-relevance.md). */
@@ -115,8 +128,8 @@ export type SourceKey =
   | "VRS"
   | "RULES";
 
-/** POC phase: 1 = first pass (Oct 28), 2 = second pass + phase 2 (Oct 31), 3 = third pass (Nov 2). */
-export type PocPhase = 1 | 2 | 3;
+/** POC phase: 1 = first pass (Oct 28), 2 = second pass + phase 2 (Oct 31), 3 = third pass (Nov 2), 4 = phase 4a (Nov 6). */
+export type PocPhase = 1 | 2 | 3 | 4;
 
 export interface Dependency {
   need: string;
@@ -149,4 +162,17 @@ export interface FeatureTrace {
   retrieval?: RetrievalEntry[];
   /** Set when the relevance rules changed the declared status (src/trace/relevance.ts). */
   statusChange?: StatusChange;
+  /** Which trace process produced this entry: "4a" = card before retrieval, logged reads, judged citations. */
+  traceRun?: "p3" | "4a";
+  /** Part 2 of the 4a brief (A–D): tagged so the phase 3 comparison stays clean. */
+  newIn4a?: boolean;
+  /**
+   * Declared a design choice up front (4a brief): no customer workflow source exists, so the status is set to
+   * "design choice" whatever stakeholder testimony says. The text is the reason shown in the trace.
+   */
+  designChoice?: string;
+  /** Capability flagged "proposed" (a decision not yet taken, e.g. D11). */
+  proposed?: string;
+  /** What changed versus the phase 3 entry for the same feature (4a rebuild). */
+  sinceP3?: string;
 }

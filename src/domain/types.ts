@@ -73,8 +73,13 @@ export interface BrokerageSettings {
   lonewolfPromos: boolean;
   /** Agent copy of a generated CDA: watermarked (default, title gets the real one) or full. */
   cdaAgentCopy: "watermarked" | "full";
-  /** Optional Community module (D10): structured channels, Home snippet. Off by default. */
+  /** Optional Community module (D10): broadcast first (office news, recognition, banner). Off by default. */
   community: boolean;
+  /**
+   * 4a (D10 re-analysis): the agent feed (haves & wants, open houses) is a second switch, off by default.
+   * Across 600 retained Workspace sites posts fell 64% and events 73% while notices held (−14%).
+   */
+  communityFeed: boolean;
 }
 
 // ---------- Transact: transactions, documents, rules ----------
@@ -380,7 +385,10 @@ export interface MlsListing {
   listedAt: string;
 }
 
-export type Channel = "haves_wants" | "open_houses" | "office_news";
+/** Broadcast channels (office_news, recognition) are staff-posted; feed channels need the feed switch. */
+export type Channel = "haves_wants" | "open_houses" | "office_news" | "recognition";
+export const BROADCAST_CHANNELS: Channel[] = ["office_news", "recognition"];
+export const FEED_CHANNELS: Channel[] = ["haves_wants", "open_houses"];
 export interface Post {
   id: string;
   channel: Channel;

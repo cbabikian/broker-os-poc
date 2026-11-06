@@ -6,6 +6,7 @@ import {
   setActor,
   setBackOffice,
   setCommunity,
+  setCommunityFeed,
   setClient,
   setLicense,
   setReviewTiers,
@@ -99,9 +100,14 @@ export function DemoPanel() {
             <Row label="Uses Lone Wolf Back Office" hint="Off = QuickBooks sync">
               <Switch checked={data.settings.backOffice} onCheckedChange={setBackOffice} />
             </Row>
-            <Row label="Community module" hint="Optional channels + Home snippet (D10)">
+            <Row label="Community module" hint="Broadcast first: office news, recognition, banner (D10)">
               <Switch checked={data.settings.community} onCheckedChange={setCommunity} />
             </Row>
+            {data.settings.community && (
+              <Row label="Community feed" hint="Haves & wants, open houses (optional; posts fell 64% in the cohort)">
+                <Switch checked={data.settings.communityFeed} onCheckedChange={setCommunityFeed} />
+              </Row>
+            )}
           </div>
 
           <p className="mt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
