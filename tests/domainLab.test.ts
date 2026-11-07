@@ -74,9 +74,11 @@ describe("H1 review by closing (hypothesis)", () => {
     }
   });
 
-  it("each office sets its review point; Houston reviews at funding", () => {
+  it("each office sets its review point; Houston reviews at funding, so review is due on the closing date there (critic X1)", () => {
     expect(dueRow(tx("tx-lab3"), data()).point).toBe("funding");
+    expect(reviewDueDate(tx("tx-lab3"), data())).toBe(tx("tx-lab3").closingDate!.slice(0, 10));
     expect(dueRow(tx("tx-lab1"), data()).point).toBe("submission");
+    expect(reviewDueDate(tx("tx-lab1"), data())! < tx("tx-lab1").closingDate!.slice(0, 10)).toBe(true);
     as("marcus"); // Austin office manager: own office only
     A.setReviewPoint("aus", "funding");
     A.setReviewPoint("sat", "funding");
@@ -91,9 +93,10 @@ describe("H1 review by closing (hypothesis)", () => {
     expect(task.escalateTo).toBe("priya");
     expect(task.due?.slice(0, 10)).toBe(reviewDueDate(tx("tx-lab1"), data()));
     expect(dueRow(tx("tx-lab1"), data()).nudged).toBe(true);
-    // Agent ticks it without submitting: no second nudge.
+    // Agent can't tick it away while the file is unsubmitted (critic X4), and there is never a second nudge.
     as("jordan");
     A.toggleTask(task.id);
+    expect(data().tasks.find((t) => t.id === task.id)!.done).toBe(false);
     as("priya");
     expect(A.nudgeAgent("tx-lab1")).toBe(false);
     expect(data().tasks.filter((t) => t.nudge && t.txId === "tx-lab1")).toHaveLength(1);
@@ -260,9 +263,71 @@ describe("H4 standing waivers (hypothesis)", () => {
     expect(hit).toBeDefined();
     expect(hit.deals).toBe(3);
     expect(hit.requesters).toBe(2);
-    // The seeded condo deals are also "financed": that pair is suggested too, which the UI shows with its count.
+    // The seeded condo deals are also "financed", but financing is true of most Austin sales, so it explains nothing (critic X5).
+    expect(before.find((s) => s.ruleId === "br-lab-survey" && s.when === "financed")).toBeUndefined();
     as("priya");
     A.addStandingWaiver({ ruleId: "br-lab-survey", when: "hoa", officeId: "aus", reason: "HOA holds the survey", expiresAt: "2027-06-30" });
     expect(suggestStandingWaivers(data()).find((s) => s.ruleId === "br-lab-survey" && s.when === "hoa" && s.officeId === "aus")).toBeUndefined();
+  });
+});
+
+describe("build critic fixes (X1–X17)", () => {
+  it("X3: a resubmission keeps its reviewer while the assignment is valid", () => {
+    const mine = data().transactions.find((t) => t.reviewerId === "priya" && t.lane === "pending_review" && t.officeId === "aus")!;
+    const doc = data().documents.find((d) => d.txId === mine.id && d.review === "on_file" && d.uploadedBy !== "priya")!;
+    as("priya");
+    A.reviewDoc(doc.id, false, "Signature missing on page 2", "missing_signature");
+    A.returnToAgent(mine.id);
+    expect(tx(mine.id).lane).toBe("needs_correction");
+    as(mine.agentId);
+    A.uploadDoc(mine.id, doc.ruleId!, "corrected.pdf");
+    A.submitForReview(mine.id);
+    expect(tx(mine.id).lane).toBe("pending_review");
+    expect(tx(mine.id).reviewerId).toBe("priya");
+  });
+
+  it("X10: the office manager reassigns in their own office; the broker is not a target while staff exist", () => {
+    const mine = data().transactions.find((t) => t.reviewerId === "priya" && t.lane === "pending_review" && t.officeId === "aus")!;
+    const targets = A.reassignTargets(data(), mine).map((p) => p.id);
+    expect(targets).not.toContain("melissa");
+    expect(targets).toContain("dana");
+    as("marcus"); // Austin office manager
+    expect(A.reassignReview(mine.id, "dana")).toBe(true);
+    as("grace"); // San Antonio office manager: not this office
+    expect(A.reassignReview(mine.id, "priya")).toBe(false);
+    expect(tx(mine.id).reviewerId).toBe("dana");
+  });
+
+  it("X6: only an exemptible item can carry a standing waiver", () => {
+    as("melissa");
+    expect(A.addStandingWaiver({ ruleId: "br-001", when: "coopBroker", officeId: "all", reason: "x", expiresAt: "2027-06-30" })).toBeUndefined();
+    expect(A.addStandingWaiver({ ruleId: "br-lab-survey", when: "hoa", officeId: "all", reason: "HOA holds the survey", expiresAt: "2027-06-30" })).toBeDefined();
+  });
+
+  it("X7: nothing is derived on a submitted file; X9: an override works on the snapshot and can be lifted", () => {
+    as(tx("tx-lab3").agentId);
+    A.advancePhase("tx-lab3");
+    for (const r of computeRequirements(tx("tx-lab3"), data(), true)) if (r.blocking) A.uploadDoc("tx-lab3", r.rule.id, `${r.rule.id}.pdf`);
+    for (const c of checklistFor(tx("tx-lab3"), data())) if (c.due && checklistLevel(c.item) === "required" && !c.done) A.toggleChecklistItem("tx-lab3", c.item.id);
+    A.submitForReview("tx-lab3");
+    expect(tx("tx-lab3").lane).toBe("pending_review");
+    // A waiver added after submission does not reach the submitted file.
+    as("melissa");
+    const id = A.addStandingWaiver({ ruleId: "br-lab-survey", when: "land", officeId: "hou", reason: "No survey on raw land", expiresAt: "2027-06-30" })!;
+    expect(id).toBeDefined();
+    expect(computeRequirements(tx("tx-lab3"), data(), true).find((r) => r.rule.id === "br-lab-survey")?.status).not.toBe("exempt");
+    // The snapshotted flood waiver can be overridden even after the waiver is retired, and lifted again.
+    A.retireStandingWaiver("sw-hou-land");
+    A.overrideStandingWaiver("tx-lab3", "br-hou-flood", "Lender wants a quote");
+    expect(tx("tx-lab3").exemptions.find((e) => e.ruleId === "br-hou-flood")).toMatchObject({ state: "denied", requestedBy: "melissa", standingId: "sw-hou-land" });
+    A.liftStandingOverride("tx-lab3", "br-hou-flood");
+    expect(tx("tx-lab3").exemptions.find((e) => e.ruleId === "br-hou-flood")).toMatchObject({ state: "granted", standingId: "sw-hou-land" });
+  });
+
+  it("X13: nobody who uploaded into a file is picked to review it", () => {
+    const t = tx("tx-lab1");
+    as("dana"); // TC with an approve grant in Austin uploads into the file
+    A.uploadDoc(t.id, null, "TC note.pdf");
+    expect(pickReviewer(data(), tx(t.id))?.id).not.toBe("dana");
   });
 });

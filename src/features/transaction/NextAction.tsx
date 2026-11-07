@@ -7,7 +7,7 @@ import { useState } from "react";
 import { ArrowRight, Check, Upload } from "lucide-react";
 import { Btn, Card, Chip, DealLink } from "@/components/kit";
 import { toggleChecklistItem, uploadDoc } from "@/domain/actions";
-import { nextAction, nextActions, type NextAction as Next } from "@/domain/lab";
+import { nextAction, type NextAction as Next } from "@/domain/lab";
 import { brokerOSOn, strictFor } from "@/domain/permissions";
 import { useActor, useData, useSession } from "@/domain/store";
 import type { Transaction } from "@/domain/types";
@@ -100,10 +100,15 @@ export function NextOnYourDeals() {
   const data = useData();
   const actor = useActor();
   const { client } = useSession();
-  const strict = brokerOSOn(data, client);
   const [more, setMore] = useState(false);
-  if (!strict || actor.role !== "agent") return null;
-  const items = nextActions(data, actor.id, strict, more ? 20 : 3);
+  if (!brokerOSOn(data, client) || actor.role !== "agent") return null;
+  // Critic X16: the same strict rule per deal as the deal page (strictFor), so Home and the card agree.
+  const items = data.transactions
+    .filter((t) => t.agentId === actor.id && t.status === "active" && !t.filedAt)
+    .sort((a, b) => (a.closingDate ?? "9").localeCompare(b.closingDate ?? "9"))
+    .map((tx) => ({ tx, next: nextAction(tx, data, strictFor(data, client, tx)) }))
+    .filter((x): x is { tx: Transaction; next: Next } => Boolean(x.next))
+    .slice(0, more ? 20 : 3);
   if (!items.length) return null;
   return (
     <Card

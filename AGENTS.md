@@ -130,10 +130,32 @@ Summit Realty Group, three Texas offices. Not production code.
 - Data version 7. Critic Q1–Q19 in `trace/critic.ts`; report in the intelligence layer
   (`products/broker-os/poc-v4/critic-2026-11-06-4a.md`); results in `4a-results.md` there.
 
+## Lab run 4a-exploratory (Nov 7, branch `lab/4a-exploratory` from cdace2b)
+- **Intelligence Lab experiment:** same brief and rules as 4a with one dial changed (Innovation freedom: Exploratory).
+  Four **hypothesis** features: built for a problem the evidence shows, that nobody asked for; each tagged
+  `hypothesis` in the trace with problem / mechanism / non-leading validation question / segment (`src/trace/cards.lab.ts`,
+  `features.lab.ts`; `relevance.ts` keeps the status at hypothesis and records what the rules alone would say).
+  Process as 4a: cards committed first, reads logged (session `lab-4a-exploratory`), excerpts in the intelligence
+  layer's `learning/relevance/runs/lab-4a-exploratory/`, judge run of the same name, `scripts/gen-trace-4a.py --run
+  lab-4a-exploratory --session lab-4a-exploratory` writes the two generated files.
+- **Domain:** `domain/lab.ts` (pure) + actions. H1 `reviewDueDate` / `dueRows` / `nudgeAgent` (one nudge task per deal,
+  not tickable while unsubmitted; `settings.reviewPoint[office]` = "submission" (due lead days before closing) or
+  "funding" (due on the closing date); `review.nudge` right). H2 `Transaction.reviewerId` set at submission to the
+  least-loaded `canIn(doc.review)` holder (never the agent or an uploader; broker last), kept on resubmission,
+  re-validated by `assignedReviewer`; `reassignReview` (assignee, or `review.assign`: broker / own-office manager);
+  the assignment filters "Actionable for me". H3 `nextAction` (correct → wait → document → step → closing date →
+  submit) on the agent's deal page and Home; the requirement list is collapsed for the agent (per-viewer choice).
+  H4 `settings.standingWaivers` (exemptible items only; office-mandatory needs `review.mandatory`; "all offices"
+  needs the right everywhere) derived by `computeRequirements` on unsubmitted files, snapshotted into
+  `tx.exemptions` at submission, per-deal `overrideStandingWaiver` / `liftStandingOverride`, suggestions for
+  conditions rare in the office. Seed `seed.lab.ts`, data version 8.
+- Critic P1–P16 (plan) and X1–X17 (build) in `trace/critic.ts`; report and results in the intelligence layer
+  (`products/broker-os/poc-v4/critic-2026-11-07-lab-4a-exploratory.md`, `learning/lab/runs/4a-exploratory/results.md`).
+
 ## Tests
-`npm test` runs `tests/domain.test.ts`, `tests/domain4a.test.ts`, `tests/relevance.test.ts` and
-`tests/relevance4a.test.ts` (vitest) against `src/domain` and `src/trace`. Every critic finding that
-was fixed in the domain gets a regression test there.
+`npm test` runs `tests/domain.test.ts`, `tests/domain4a.test.ts`, `tests/domainLab.test.ts`, `tests/relevance.test.ts`,
+`tests/relevance4a.test.ts` and `tests/relevanceLab.test.ts` (vitest) against `src/domain` and `src/trace`. Every
+critic finding that was fixed in the domain gets a regression test there.
 
 ## Conventions
 - Pages render client-side only (`defaultSsr: false` in `src/start.ts`) because demo state

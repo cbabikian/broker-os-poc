@@ -24,7 +24,8 @@ const condLabel = (k: ConditionKey) => CONDITION_BECAUSE[k] ?? k;
 export function StandingWaiversPanel() {
   const data = useData();
   const actor = useActor();
-  const rules = allRules(data).filter((r) => r.level === "required" && !r.txId);
+  // Critic X6: only exemptible items can carry a standing waiver; non-exemptible ones stay per deal.
+  const rules = allRules(data).filter((r) => r.level === "required" && r.exemptible && !r.txId);
   const ruleOf = (id: string) => rules.find((r) => r.id === id);
   const all = data.settings.standingWaivers ?? [];
   const active = activeWaivers(data);
@@ -35,11 +36,11 @@ export function StandingWaiversPanel() {
   const [reason, setReason] = useState("");
   const [expires, setExpires] = useState(new Date(new Date(data.now).getTime() + 180 * 86_400_000).toISOString().slice(0, 10));
   const rule = ruleOf(ruleId);
-  const right = rule && (rule.mandatory || !rule.exemptible) ? "review.mandatory" : "review.waive";
+  const right = rule?.mandatory ? "review.mandatory" : "review.waive";
   const mayAdd = rule ? (officeId === "all" ? can(actor, right) : canIn(actor, right, officeId)) : false;
   const mayRetire = (w: (typeof all)[number]) => {
     const r = ruleOf(w.ruleId);
-    const rt = r && (r.mandatory || !r.exemptible) ? "review.mandatory" : "review.waive";
+    const rt = r?.mandatory ? "review.mandatory" : "review.waive";
     return w.officeId === "all" ? can(actor, rt) : canIn(actor, rt, w.officeId);
   };
   const submit = () => {
@@ -63,7 +64,8 @@ export function StandingWaiversPanel() {
           A standing waiver exempts one required item on every deal that matches a condition, in one office or all,
           until it expires. It is applied when the file is read and snapshotted when the file is submitted, so a
           filed file keeps its record. A reviewer with the make-mandatory right can still insist on the item on one
-          deal. It covers the repeat case only: the first request for a new situation still goes to a person.
+          deal. A file already submitted keeps whatever was snapshotted; nothing new is derived on it. It covers the
+          repeat case only: the first request for a new situation still goes to a person.
         </div>
         {all.length === 0 ? (
           <div className="p-4">
@@ -105,7 +107,7 @@ export function StandingWaiversPanel() {
           <ul className="divide-y divide-border">
             {suggestions.map((s) => {
               const r = ruleOf(s.ruleId);
-              const rt = r && (r.mandatory || !r.exemptible) ? "review.mandatory" : "review.waive";
+              const rt = r?.mandatory ? "review.mandatory" : "review.waive";
               return (
                 <li key={`${s.ruleId}|${s.when}|${s.officeId}`} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
                   <span className="min-w-0 flex-1">
@@ -131,7 +133,7 @@ export function StandingWaiversPanel() {
 
       <Card title="Add a standing waiver">
         <div className="flex flex-wrap items-end gap-2">
-          <Select label="Item" value={ruleId} onChange={setRuleId} options={rules.map((r) => ({ value: r.id, label: `${r.title}${r.mandatory ? " (mandatory)" : r.exemptible ? "" : " (not exemptible)"}` }))} />
+          <Select label="Item" value={ruleId} onChange={setRuleId} options={rules.map((r) => ({ value: r.id, label: `${r.title}${r.mandatory ? " (office mandatory)" : ""}` }))} />
           <Select label="When" value={when} onChange={setWhen} options={CONDITIONS.map((k) => ({ value: k, label: condLabel(k) }))} />
           <Select label="Office" value={officeId} onChange={setOfficeId} options={[{ value: "all", label: "All offices" }, ...data.offices.map((o) => ({ value: o.id, label: o.name }))]} />
           <input
@@ -152,7 +154,7 @@ export function StandingWaiversPanel() {
           </Btn>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          Exemptible items need the waive right; mandatory or non-exemptible items need the make-mandatory right. "All offices" needs it everywhere.
+          Only exemptible items are listed. They need the waive right; an office-mandatory item needs the make-mandatory right. "All offices" needs the right everywhere.
         </p>
       </Card>
     </div>

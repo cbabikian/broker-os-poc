@@ -70,7 +70,21 @@ function TransactionRecord() {
   const [wizard, setWizard] = useState(false);
   const [amend, setAmend] = useState(false);
   // Lab H3: for the deal's agent the full requirement list is one click away, not the first thing on the page.
-  const [showList, setShowList] = useState(false);
+  const [showList, setShowListState] = useState(() => {
+    try {
+      return localStorage.getItem("brokeros-poc-lab-showlist") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const setShowList = (v: boolean) => {
+    setShowListState(v);
+    try {
+      localStorage.setItem("brokeros-poc-lab-showlist", v ? "1" : "0");
+    } catch {
+      /* per-viewer convenience only */
+    }
+  };
 
   if (!tx)
     return (

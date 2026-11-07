@@ -10,6 +10,7 @@
  */
 import { canIn } from "./permissions";
 import {
+  activeWaivers,
   checklistFor,
   checklistLevel,
   CONDITION_BECAUSE,
@@ -18,16 +19,7 @@ import {
   submissionWindowOpen,
   type Requirement,
 } from "./requirements";
-import type {
-  AppData,
-  ConditionKey,
-  Exemption,
-  Person,
-  ReviewPoint,
-  RuleItem,
-  StandingWaiver,
-  Transaction,
-} from "./types";
+import type { AppData, ConditionKey, Person, ReviewPoint, RuleItem, Transaction } from "./types";
 
 const DAY = 86_400_000;
 const daysBetween = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / DAY);
@@ -54,10 +46,16 @@ export const DEFAULT_REVIEW_LEAD_DAYS = 3;
 export const reviewPointOf = (data: AppData, officeId: string): ReviewPoint => data.settings.reviewPoint?.[officeId] ?? "submission";
 export const reviewLeadDays = (data: AppData) => data.settings.reviewLeadDays ?? DEFAULT_REVIEW_LEAD_DAYS;
 
-/** The date review must be done by for this deal: closing date minus the lead days. */
+/**
+ * The date review must be done by. Office point "submission": the lead days before closing (the file is reviewed
+ * once submitted, and the submission has to leave time). Office point "funding": the closing date itself (review
+ * happens on executed documents when the file pays out, Gong call 35), so a file is late only once it has closed
+ * unreviewed. Critic X1: the point changes the date and the late rule, not just a label.
+ */
 export function reviewDueDate(tx: Transaction, data: AppData): string | undefined {
   if (!tx.closingDate) return undefined;
-  return addDays(tx.closingDate, -reviewLeadDays(data)).slice(0, 10);
+  const point = reviewPointOf(data, tx.officeId);
+  return (point === "funding" ? tx.closingDate : addDays(tx.closingDate, -reviewLeadDays(data))).slice(0, 10);
 }
 
 const reviewDone = (tx: Transaction) =>
@@ -68,7 +66,8 @@ export function dueRow(tx: Transaction, data: AppData): DueRow {
   const point = reviewPointOf(data, tx.officeId);
   const due = reviewDueDate(tx, data);
   const daysLeft = due ? daysBetween(data.now.slice(0, 10), due) : undefined;
-  const nudged = data.tasks.some((t) => t.nudge && t.txId === tx.id && !t.done);
+  // Critic X4: a nudge counts whatever its done state (one per deal), so the button never reappears.
+  const nudged = data.tasks.some((t) => t.nudge && t.txId === tx.id);
   let state: DueState;
   if (reviewDone(tx)) state = "done";
   else if (!tx.closingDate) state = "no_closing_date";
@@ -146,9 +145,10 @@ export const unassignedPending = (data: AppData, officeId?: string | "all") =>
   pendingFiles(data).filter((t) => (!officeId || officeId === "all" || t.officeId === officeId) && !assignedReviewer(t, data));
 
 /**
- * Who gets the next submission in an office: the reviewer with the fewest open files, ties by name. Nobody
- * outside the office (critic P8: candidates are canIn() holders only, never a role default alone). Never the
- * deal's own agent, and never whoever uploaded into it (they can't approve their own work anyway).
+ * Who gets the next submission in an office: the reviewer with the fewest open files (counted across offices),
+ * ties by name. Candidates are the people canIn(doc.review) says may review in that office: role defaults
+ * (compliance reviewers cover every office) plus per-office approve grants (critic P8). Never the deal's own
+ * agent, and never anyone who uploaded into the file (they can't approve their own work; critic X13).
  */
 export function pickReviewer(data: AppData, tx: Transaction): Person | undefined {
   const open = new Map<string, number>();
@@ -156,7 +156,8 @@ export function pickReviewer(data: AppData, tx: Transaction): Person | undefined
     const r = assignedReviewer(t, data);
     if (r) open.set(r.id, (open.get(r.id) ?? 0) + 1);
   }
-  const candidates = reviewersFor(data, tx.officeId).filter((p) => p.id !== tx.agentId);
+  const uploaders = new Set(data.documents.filter((d) => d.txId === tx.id).map((d) => d.uploadedBy));
+  const candidates = reviewersFor(data, tx.officeId).filter((p) => p.id !== tx.agentId && !uploaders.has(p.id));
   // The broker is the last resort: with two-tier review they do the final step, and with one tier the point of
   // the assignment is to keep files off the broker's desk (decided explicitly per critic P8).
   const staff = candidates.filter((p) => p.role !== "broker");
@@ -229,26 +230,7 @@ export function nextActions(data: AppData, agentId: string, strict: boolean, lim
 }
 
 // ---------------------------------------------------------------- H4 · standing waivers
-export const activeWaivers = (data: AppData) =>
-  (data.settings.standingWaivers ?? []).filter((w) => !w.retiredAt && w.expiresAt >= data.now.slice(0, 10));
-
-/** The standing waiver that applies to this rule on this deal, if any (office, condition, not expired). */
-export function standingWaiverFor(tx: Transaction, rule: RuleItem, data: AppData, cond: Partial<Record<ConditionKey, boolean>>): StandingWaiver | undefined {
-  return activeWaivers(data).find(
-    (w) => w.ruleId === rule.id && (w.officeId === "all" || w.officeId === tx.officeId) && Boolean(cond[w.when]),
-  );
-}
-
-/** The derived exemption a standing waiver puts on a deal (nothing is written to the deal until submission). */
-export const derivedExemption = (w: StandingWaiver): Exemption => ({
-  ruleId: w.ruleId,
-  state: "granted",
-  reason: `Standing waiver: ${w.reason}`,
-  requestedBy: w.by,
-  decidedBy: w.by,
-  waiver: { by: w.by, approvedBy: w.by, at: w.at },
-  standingId: w.id,
-});
+export { activeWaivers, derivedExemption, standingWaiverFor } from "./requirements";
 
 export interface WaiverSuggestion {
   ruleId: string;
@@ -266,12 +248,19 @@ export interface WaiverSuggestion {
  */
 export function suggestStandingWaivers(data: AppData): WaiverSuggestion[] {
   const acc = new Map<string, { deals: Set<string>; requesters: Set<string> }>();
+  // Critic X5: a condition explains the exemptions only if it is not simply true of most deals in that office
+  // (financing is near-universal; an HOA or land is not). Share of the office's deals of the same type and side.
+  const rare = (officeId: string, k: string, type: string, side: string) => {
+    const peers = data.transactions.filter((t) => t.officeId === officeId && t.type === type && t.side === side);
+    const withIt = peers.filter((t) => (t.linkedTxId ? { ...t.conditions, inHouse: true } : t.conditions)[k as ConditionKey]).length;
+    return peers.length > 0 && withIt / peers.length <= 0.5;
+  };
   for (const tx of data.transactions) {
     for (const e of tx.exemptions) {
-      if (e.state !== "granted" || e.standingId) continue;
+      if (e.state !== "granted" || e.standingId || !e.requestedBy) continue;
       const cond = tx.linkedTxId ? { ...tx.conditions, inHouse: true } : tx.conditions;
       for (const [k, on] of Object.entries(cond)) {
-        if (!on) continue;
+        if (!on || !rare(tx.officeId, k, tx.type, tx.side)) continue;
         const key = `${e.ruleId}|${k}|${tx.officeId}`;
         const a = acc.get(key) ?? { deals: new Set(), requesters: new Set() };
         a.deals.add(tx.id);

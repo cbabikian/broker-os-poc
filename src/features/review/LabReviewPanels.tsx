@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { BellRing, Scale } from "lucide-react";
 import { BrokerOSTag, Btn, Card, Chip, DealLink, EmptyState, LaneChip, PersonChip, Select, Stat } from "@/components/kit";
-import { nudgeAgent, reassignReview, setReviewLeadDays, setReviewPoint } from "@/domain/actions";
+import { nudgeAgent, reassignReview, reassignTargets, setReviewLeadDays, setReviewPoint } from "@/domain/actions";
 import { officeOf, personOf, relDay, shortDate } from "@/domain/format";
 import {
   assignedReviewer,
@@ -16,7 +16,6 @@ import {
   dueSummary,
   reviewLeadDays,
   reviewerLoad,
-  reviewersFor,
   unassignedPending,
   type DueRow,
 } from "@/domain/lab";
@@ -50,7 +49,7 @@ export function DueByClosingPanel({ office }: { office: string }) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Past the review-due date" value={s.late} tone={s.late ? "urgent" : "default"} />
         <Stat label="Due within 7 days" value={s.dueSoon} tone={s.dueSoon ? "warn" : "default"} />
-        <Stat label="Unsubmitted, closing ≤ 7 days" value={s.unsubmittedSoon} tone={s.unsubmittedSoon ? "warn" : "default"} hint="agents who never hit review" />
+        <Stat label="Unsubmitted, review due ≤ 7 days" value={s.unsubmittedSoon} tone={s.unsubmittedSoon ? "warn" : "default"} hint="agents who never hit review" />
         <Stat label="No closing date on file" value={s.noClosingDate} tone={s.noClosingDate ? "warn" : "default"} hint="can't be scheduled" />
       </div>
       <Card
@@ -74,7 +73,8 @@ export function DueByClosingPanel({ office }: { office: string }) {
         <div className="border-b border-border px-4 py-2 text-xs text-muted-foreground">
           Hypothesis: nobody asked for this. The evidence shows files that reach closing unsubmitted and brokerages
           that review at payment time; the bet is that a due date derived from closing, with a nudge, gets files in
-          earlier. Review point per office:{" "}
+          earlier. Review point per office ("at submission": due {reviewLeadDays(data)} days before closing; "at
+          funding": due on the closing date, review happens on executed documents):{" "}
           {data.offices.map((o) => (
             <span key={o.id} className="mr-2 inline-flex items-center gap-1">
               {o.code}
@@ -120,7 +120,7 @@ export function DueByClosingPanel({ office }: { office: string }) {
                   {r.nudged ? (
                     <Chip tone="muted">Nudged</Chip>
                   ) : canNudge ? (
-                    <Btn size="sm" variant="outline" onClick={() => nudgeAgent(r.tx.id)} title="One task for the agent, escalates to you at the due date">
+                    <Btn size="sm" variant="outline" onClick={() => nudgeAgent(r.tx.id)} title="One task for the agent; it can't be ticked away, and escalates to you the day after the due date">
                       <BellRing className="size-3" /> Nudge agent
                     </Btn>
                   ) : null}
@@ -146,12 +146,13 @@ export function ReviewLoadPanel({ office }: { office: string }) {
     .filter((t) => !who || assignedReviewer(t, data)?.id === who)
     .sort((a, b) => (a.submittedAt ?? "").localeCompare(b.submittedAt ?? ""));
   const heaviest = load[0];
-  const lightest = [...load].filter((r) => r.person.role !== "broker").sort((a, b) => a.open - b.open)[0];
+  // Critic X14: the "who gets the next file" hint is per office; with every office shown it can't be stated.
+  const lightest = office === "all" ? undefined : [...load].filter((r) => r.person.role !== "broker").sort((a, b) => a.open - b.open || a.person.name.localeCompare(b.person.name))[0];
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Heaviest desk" value={heaviest ? heaviest.open : "—"} hint={heaviest?.person.name} tone={heaviest && heaviest.open >= 4 ? "warn" : "default"} />
-        <Stat label="Lightest desk" value={lightest ? lightest.open : "—"} hint={lightest ? `${lightest.person.name} gets the next file` : undefined} />
+        <Stat label="Lightest desk" value={lightest ? lightest.open : "—"} hint={lightest ? `${lightest.person.name} gets this office's next file` : "pick one office to see who gets the next file"} />
         <Stat label="Oldest wait" value={`${Math.max(0, ...load.map((r) => r.oldestWaitingDays))}d`} hint="since submission" />
         <Stat label="Unassigned" value={unassigned.length} tone={unassigned.length ? "urgent" : "default"} hint="nobody may review there, or a grant went away" />
       </div>
@@ -167,8 +168,10 @@ export function ReviewLoadPanel({ office }: { office: string }) {
       >
         <div className="border-b border-border px-4 py-2 text-xs text-muted-foreground">
           Hypothesis: nobody asked for this. A few people review a lot; the bet is that assigning each submission to
-          the reviewer with the fewest open files, and showing the load, shortens the wait. Assignments are re-checked
-          against the per-office rights every time, so a revoked grant makes a file unassigned.
+          the reviewer with the fewest open files, and showing the load, shortens the wait. The assignment filters
+          "Actionable for me" on the Files view; it does not stop another reviewer opening the file, and review
+          notices are not routed by it (not built). Assignments are re-checked against the per-office rights every
+          time, so a revoked grant makes a file unassigned.
         </div>
         <ul className="divide-y divide-border">
           {load.map((r) => (
@@ -194,8 +197,8 @@ export function ReviewLoadPanel({ office }: { office: string }) {
             {pending.map((t) => {
               const r = assignedReviewer(t, data);
               const self = r?.id === actor.id;
-              const mayReassign = self || canIn(actor, "review.mandatory", t.officeId) || can(actor, "review.final");
-              const targets = reviewersFor(data, t.officeId).filter((p) => p.id !== t.agentId && p.id !== r?.id);
+              const mayReassign = self || canIn(actor, "review.assign", t.officeId);
+              const targets = reassignTargets(data, t).filter((p) => p.id !== r?.id);
               return (
                 <li key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
                   <span className="min-w-0 flex-1">
@@ -222,7 +225,7 @@ export function ReviewLoadPanel({ office }: { office: string }) {
         )}
       </Card>
       <p className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Scale className="size-3" /> Assignment is least-open-files, ties by name; the broker only when nobody else may review in the office.
+        <Scale className="size-3" /> Assignment is least-open-files, ties by name; the broker only when nobody else may review in the office. A resubmission keeps its reviewer.
       </p>
     </div>
   );

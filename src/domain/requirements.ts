@@ -190,7 +190,9 @@ export function computeRequirements(
       // H4: a deal-level exemption (request, grant, denial, or a per-deal override of a standing waiver) always
       // wins; otherwise an active standing waiver on a required item is applied without writing to the deal.
       let exemption = tx.exemptions.find((e) => e.ruleId === rule.id);
-      if (!exemption && strict && rule.level === "required") {
+      // Critic X7: nothing is derived on a submitted file (its snapshot is the record) unless it is back with
+      // the agent for corrections.
+      if (!exemption && strict && rule.level === "required" && (!tx.submittedAt || tx.lane === "needs_correction")) {
         const w = standingWaiverFor(tx, rule, data, cond);
         if (w) exemption = derivedExemption(w);
       }

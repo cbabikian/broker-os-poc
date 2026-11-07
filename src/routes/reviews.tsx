@@ -25,7 +25,7 @@ import type { ReviewLane } from "@/domain/types";
 import { NewDocsQueue, newDocRows, recentCutoff } from "@/features/review/NewDocsQueue";
 import { RejectionsQueue, ReviewRightsPanel } from "@/features/review/Rejections";
 import { DueByClosingPanel, ReviewLoadPanel } from "@/features/review/LabReviewPanels";
-import { dueSummary, dueRows, unassignedPending } from "@/domain/lab";
+import { assignedReviewer, dueSummary, dueRows, unassignedPending } from "@/domain/lab";
 import { rejectionRows } from "@/domain/queue";
 import { cn } from "@/lib/utils";
 import { TraceTag } from "@/trace/TraceUI";
@@ -93,7 +93,9 @@ function ReviewsPage() {
             !mine ||
             lane === "needs_correction" ||
             lane === "submission_required" ||
-            actionableFor(t, actor),
+            // Lab H2 (critic X2): a file assigned to someone else is theirs, not "mine", unless I do final review.
+            (actionableFor(t, actor) &&
+              (t.lane !== "pending_review" || !assignedReviewer(t, data) || assignedReviewer(t, data)!.id === actor.id || can(actor, "review.final"))),
         )
         .sort((a, b) => (a.closingDate ?? "9").localeCompare(b.closingDate ?? "9")),
     // eslint-disable-next-line react-hooks/exhaustive-deps

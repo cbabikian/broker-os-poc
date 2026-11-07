@@ -31,7 +31,9 @@ export type Action =
   | "review.notices"
   // Lab 4a-exploratory H1 (hypothesis): nudge an agent whose file is due for review by closing. Unlocked by the
   // approve grant per office (critic P5: queue.view is a read right).
-  | "review.nudge";
+  | "review.nudge"
+  // Lab H2 (critic X10): move a pending file to another reviewer in the office (own file: the assignee, in actions.ts).
+  | "review.assign";
 
 const MATRIX: Record<Action, RoleId[]> = {
   "queue.view": ["reviewer", "tc", "office_manager", "broker"],
@@ -70,6 +72,7 @@ const MATRIX: Record<Action, RoleId[]> = {
   // 4a (C): receive review notices for an office (Gong call 3/29: staff who own the paperwork).
   "review.notices": ["reviewer", "broker", "office_manager"],
   "review.nudge": ["reviewer", "broker", "office_manager"],
+  "review.assign": ["broker", "office_manager"],
 };
 
 /**

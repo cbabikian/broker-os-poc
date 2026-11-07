@@ -33,8 +33,10 @@ export const CARDS_LAB: Record<string, HypothesisEntry> = {
       userJob: "Compliance reviewer deciding which files to review first when review has to be finished before the file pays out",
       product: "Broker OS review",
       segment: SEG,
+      // Revised after the build critic (X1/X17): the card first listed three review points; two were built and the
+      // point now moves the due date ("at submission": lead days before closing; "at funding": the closing date).
       decision:
-        "Give each office a review point (as documents arrive / at submission / before funding) and order the queue by the date review must be done by: files whose closing date is near but that are unsubmitted or unreviewed surface first, with a nudge to the agent",
+        "Give each office a review point (at submission / at funding) and order the queue by the date review must be done by: files whose closing date is near but that are unsubmitted or unreviewed surface first, with a nudge to the agent",
       claimType: "workflow",
       wouldChangeMind:
         "Reviewers work the queue in arrival order without missing closings, or brokerages that review at payment time have no files waiting on the agent",
@@ -44,7 +46,7 @@ export const CARDS_LAB: Record<string, HypothesisEntry> = {
       problem:
         "Review timing differs by brokerage (some review at payment, not at submission), agents complete documents but never submit them so staff can't see them, and closing staff are interrupted by compliance items that surface late",
       mechanism:
-        "A per-office review point setting plus a 'review due' date derived from the closing date; the queue sorts by it and flags unsubmitted files near closing; the agent gets a nudge task instead of a phone call",
+        "A per-office review point (at submission: due the lead days before closing; at funding: due on the closing date) and a 'review due' date derived from it; the queue sorts by it and flags unsubmitted files and files with no closing date; the agent gets one nudge task that can't be ticked away",
       validationQuestion: "When a file is close to its closing date and the review isn't done, how do you find out and what happens next?",
       segment: "Compliance and closing staff at brokerages that fund from the brokerage (Back Office or QuickBooks), 50+ agents",
     },
@@ -64,8 +66,10 @@ export const CARDS_LAB: Record<string, HypothesisEntry> = {
     hypothesis: {
       problem:
         "Review is concentrated on a few people who each handle a large volume, staff ask for one inbox for all review notices, and brokers are not told what is waiting for them",
+      // Revised after the build critic (X2): notices are not routed by the assignment (not built); the assignment
+      // filters "Actionable for me" and is shown, it does not stop another reviewer opening the file.
       mechanism:
-        "Submission creates an assignment (per-office approve grants from 4a C) chosen by least load; a load panel on the queue shows open files, oldest waiting and reassign; notices go to the assignee instead of everyone",
+        "Submission creates an assignment (per-office approve grants from 4a C) chosen by least load, kept on resubmission; a load panel on the queue shows open files, oldest waiting and reassign; the assignment filters the reviewer's own queue",
       validationQuestion: "When an agent submits a file, how does it reach the person who reviews it, and how long does it usually wait before someone opens it?",
       segment: "Brokerages with two or more reviewers or two or more offices, on TransactionDesk or zipForms today",
     },
@@ -107,7 +111,7 @@ export const CARDS_LAB: Record<string, HypothesisEntry> = {
       problem:
         "Agents call to request exemptions and the closing coordinator stops closings to put them through; waivable items exist in every Workspace site; reviewers say there will never be a perfect checklist and some items don't apply to some deals",
       mechanism:
-        "`standingWaivers` on the brokerage settings; `applicableRules` marks a matching required item as waived-by-rule with the rule id and expiry recorded; a repeat-exemption counter proposes a standing waiver to the broker",
+        "`standingWaivers` on the brokerage settings; `computeRequirements` reports a matching exemptible required item as waived-by-rule (rule id, reason, expiry) on unsubmitted files and the waiver is snapshotted at submission; a repeat-exemption counter proposes a standing waiver to the broker for conditions that are rare in that office",
       // Revised after the pre-build critic (P14): the first wording presupposed the repeat pattern.
       validationQuestion: "Tell me about the last time an agent asked to skip a checklist item: what happened, and how often does that come up?",
       segment: "Operations and closing staff at brokerages of 200+ agents with a closing coordinator, on Workspace or TransactionDesk",
