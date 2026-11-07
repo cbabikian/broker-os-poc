@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import { SponsoredSlot } from "@/features/home/SponsoredSlot";
 import { CommunitySnippet } from "@/features/home/CommunitySnippet";
 import { CapProgressCard } from "@/features/funding/CapLedger";
+import { NextOnYourDeals } from "@/features/transaction/NextAction";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Home | Foundation" }] }),
@@ -138,6 +139,8 @@ function AgentHome() {
   return (
     <div className="space-y-4">
       <SharedNotes />
+      {/* Lab 4a-exploratory H3 (hypothesis): one next thing per deal, ahead of the lists. */}
+      <NextOnYourDeals />
       <Card
         title={
           <span className="flex items-center gap-2">
