@@ -28,7 +28,10 @@ export type Action =
   // grants in BrokerageSettings.reviewRights override them through canIn().
   | "review.waive"
   | "review.mandatory"
-  | "review.notices";
+  | "review.notices"
+  // Lab 4a-exploratory H1 (hypothesis): nudge an agent whose file is due for review by closing. Unlocked by the
+  // approve grant per office (critic P5: queue.view is a read right).
+  | "review.nudge";
 
 const MATRIX: Record<Action, RoleId[]> = {
   "queue.view": ["reviewer", "tc", "office_manager", "broker"],
@@ -66,6 +69,7 @@ const MATRIX: Record<Action, RoleId[]> = {
   "review.mandatory": ["broker"],
   // 4a (C): receive review notices for an office (Gong call 3/29: staff who own the paperwork).
   "review.notices": ["reviewer", "broker", "office_manager"],
+  "review.nudge": ["reviewer", "broker", "office_manager"],
 };
 
 /**
@@ -85,6 +89,7 @@ const RIGHT_FOR: Partial<Record<Action, ReviewRight>> = {
   "review.waive": "waive",
   "review.mandatory": "mandatory",
   "review.notices": "notices",
+  "review.nudge": "approve",
 };
 /**
  * A grant is per office by definition (critic Q3): without an office, only an "all offices" grant counts, so
@@ -99,7 +104,7 @@ const granted = (actor: Person, action: Action, officeId?: string) => {
 };
 /** Everyone who holds a review right in an office (role default or grant). */
 export function holdersOf(people: Person[], right: ReviewRight, officeId: string): Person[] {
-  const action = (Object.keys(RIGHT_FOR) as Action[]).find((a) => RIGHT_FOR[a] === right && a !== "queue.view" && a !== "exemption.decide")!;
+  const action = (Object.keys(RIGHT_FOR) as Action[]).find((a) => RIGHT_FOR[a] === right && a !== "queue.view" && a !== "exemption.decide" && a !== "review.nudge")!;
   return people.filter((p) => !p.inactive && canIn(p, action, officeId));
 }
 

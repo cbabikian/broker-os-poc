@@ -32,6 +32,9 @@ import type { State } from "./store";
 import { can, canIn, gatesApply, holdersOf, strictFor, type Action } from "./permissions";
 import { itemsToCreate, mapRows, parseImport, resolveMapping, type ImportSource } from "./importer";
 import { splitForDeal } from "./cap";
+import { assignedReviewer, dueRow, pickReviewer, reviewersFor } from "./lab";
+import { standingWaiverFor, derivedExemption, dealConditions } from "./requirements";
+import type { ConditionKey, ReviewPoint } from "./types";
 import type {
   Channel,
   ChecklistItem,
@@ -394,6 +397,145 @@ export function submitForReview(txId: string) {
     tx.submittedAt = now();
     if (s.data.settings.reviewTiers === 2) tx.reviewStep = "preliminary";
     tx.history.push({ at: now(), by: s.session.actorId, text: "Submitted for review" });
+    // Lab H4 (critic P2): standing waivers that apply at submission are snapshotted onto the deal, so a filed
+    // file keeps its exemptions when the waiver is later retired or expires.
+    const cond = dealConditions(tx);
+    for (const rule of applicableRules(tx, s.data)) {
+      if (rule.level !== "required" || tx.exemptions.some((e) => e.ruleId === rule.id)) continue;
+      const w = standingWaiverFor(tx, rule, s.data, cond);
+      if (w) tx.exemptions.push(derivedExemption(w));
+    }
+    // Lab H2 (hypothesis): the submission goes to the reviewer with the fewest open files in this office.
+    const reviewer = pickReviewer(s.data, tx);
+    if (reviewer) {
+      tx.reviewerId = reviewer.id;
+      tx.history.push({ at: now(), by: s.session.actorId, text: `Assigned to ${reviewer.name} for review (least open files)` });
+    } else delete tx.reviewerId;
+    // Lab H1: an open nudge to submit is done once the file is in.
+    for (const t of s.data.tasks) if (t.nudge && t.txId === tx.id && !t.done) { t.done = true; t.resolvedAt = now(); }
+  });
+}
+
+// ---------- Lab 4a-exploratory: hypothesis features (never asked for; see src/trace/cards.lab.ts) ----------
+/** H1: when an office expects review to be complete. Broker (settings.manage) or that office's manager. */
+export function setReviewPoint(officeId: string, point: ReviewPoint) {
+  update((s) => {
+    const a = actorOf(s);
+    if (!a || !(allowed(s, "settings.manage") || (a.role === "office_manager" && a.officeId === officeId))) return;
+    (s.data.settings.reviewPoint ??= {})[officeId] = point;
+  });
+}
+/** H1: days before closing by which review must be done (brokerage-wide). */
+export const setReviewLeadDays = (days: number) =>
+  update((s) => {
+    if (allowed(s, "settings.manage") && days >= 0 && days <= 30) s.data.settings.reviewLeadDays = days;
+  });
+
+/**
+ * H1: nudge the agent whose file is due for review by closing and isn't in. One nudge task per deal, whatever its
+ * done state (critic P7); it escalates to the nudging reviewer at the review-due date. Needs review.nudge in the
+ * deal's office (critic P5).
+ */
+export function nudgeAgent(txId: string): boolean {
+  let ok = false;
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    const a = actorOf(s);
+    if (!tx || !a || !writable(tx) || tx.status !== "active" || !allowed(s, "review.nudge", tx.officeId)) return;
+    const row = dueRow(tx, s.data);
+    if (row.state !== "unsubmitted" && row.state !== "no_closing_date") return;
+    if (s.data.tasks.some((t) => t.nudge && t.txId === tx.id)) return;
+    const due = row.due ? `${row.due}T12:00:00.000Z` : addDays(now(), 2);
+    s.data.tasks.push({
+      id: uid("task"),
+      title: `Submit ${tx.address} for review`,
+      detail: tx.closingDate
+        ? `Closing ${tx.closingDate.slice(0, 10)}; review must be done by ${row.due}.`
+        : "No closing date on the file yet: set it so review can be scheduled.",
+      source: "review",
+      assigneeId: tx.agentId,
+      fromId: a.id,
+      txId: tx.id,
+      due,
+      escalateTo: a.id,
+      escalateAt: addDays(due, 1),
+      done: false,
+      createdAt: now(),
+      nudge: true,
+    });
+    tx.history.push({ at: now(), by: a.id, text: "Nudged to submit for review" });
+    ok = true;
+  });
+  return ok;
+}
+
+/**
+ * H2: move a pending file to another reviewer in the same office. The current assignee may hand off their own
+ * file; anyone else's needs review.mandatory for the office or the broker's final-review right (critic P9).
+ */
+export function reassignReview(txId: string, personId: string): boolean {
+  let ok = false;
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    const a = actorOf(s);
+    if (!tx || !a || tx.lane !== "pending_review" || !writable(tx)) return;
+    const target = reviewersFor(s.data, tx.officeId).find((p) => p.id === personId && p.id !== tx.agentId);
+    if (!target) return;
+    const current = assignedReviewer(tx, s.data);
+    const self = current?.id === a.id;
+    if (!self && !allowed(s, "review.mandatory", tx.officeId) && !allowed(s, "review.final")) return;
+    tx.reviewerId = target.id;
+    tx.history.push({ at: now(), by: a.id, text: `Review reassigned to ${target.name}` });
+    ok = true;
+  });
+  return ok;
+}
+
+/**
+ * H4: a standing waiver. An exemptible item needs review.waive, a mandatory or non-exemptible one needs
+ * review.mandatory; an "all offices" waiver needs the right everywhere (critic P10). Expiry is required.
+ */
+export function addStandingWaiver(input: { ruleId: string; when: ConditionKey; officeId: string | "all"; reason: string; expiresAt: string }): string | undefined {
+  let id: string | undefined;
+  update((s) => {
+    const a = actorOf(s);
+    const rule = allRules(s.data).find((r) => r.id === input.ruleId);
+    if (!a || !rule || rule.level !== "required" || !input.reason.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(input.expiresAt)) return;
+    if (input.expiresAt < now().slice(0, 10)) return;
+    if (rule.officeId && input.officeId !== rule.officeId) return;
+    const right: Action = rule.mandatory || !rule.exemptible ? "review.mandatory" : "review.waive";
+    const okRight = input.officeId === "all" ? allowed(s, right) : allowed(s, right, input.officeId);
+    if (!okRight) return;
+    const list = (s.data.settings.standingWaivers ??= []);
+    if (list.some((w) => !w.retiredAt && w.ruleId === input.ruleId && w.when === input.when && w.officeId === input.officeId)) return;
+    id = uid("sw");
+    list.push({ id, ruleId: input.ruleId, when: input.when, officeId: input.officeId, reason: input.reason.trim(), by: a.id, at: now(), expiresAt: input.expiresAt });
+  });
+  return id;
+}
+/** H4: retire a standing waiver (same right that could create it). Deals already submitted keep their snapshot. */
+export function retireStandingWaiver(id: string) {
+  update((s) => {
+    const w = s.data.settings.standingWaivers?.find((x) => x.id === id && !x.retiredAt);
+    const rule = w && allRules(s.data).find((r) => r.id === w.ruleId);
+    if (!w || !rule) return;
+    const right: Action = rule.mandatory || !rule.exemptible ? "review.mandatory" : "review.waive";
+    if (!(w.officeId === "all" ? allowed(s, right) : allowed(s, right, w.officeId))) return;
+    w.retiredAt = now();
+  });
+}
+/** H4 (critic P2): on one deal, a reviewer with review.mandatory can insist on the item despite the standing waiver. */
+export function overrideStandingWaiver(txId: string, ruleId: string, reason: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    const a = actorOf(s);
+    if (!tx || !a || !writable(tx) || !reason.trim() || !allowed(s, "review.mandatory", tx.officeId)) return;
+    const rule = applicableRules(tx, s.data).find((r) => r.id === ruleId);
+    const w = rule && standingWaiverFor(tx, rule, s.data);
+    if (!w) return;
+    tx.exemptions = tx.exemptions.filter((e) => e.ruleId !== ruleId);
+    tx.exemptions.push({ ruleId, state: "denied", reason: reason.trim(), requestedBy: w.by, decidedBy: a.id, standingId: w.id });
+    tx.history.push({ at: now(), by: a.id, text: `Standing waiver overridden on ${rule.title}: ${reason.trim()}` });
   });
 }
 
