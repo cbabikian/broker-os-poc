@@ -29,10 +29,16 @@ import {
   templateFor,
 } from "./onboarding";
 import type { State } from "./store";
-import { can, canIn, gatesApply, holdersOf, strictFor, type Action } from "./permissions";
+import { brokerOSOn, can, canIn, gatesApply, holdersOf, strictFor, type Action } from "./permissions";
 import { itemsToCreate, mapRows, parseImport, resolveMapping, type ImportSource } from "./importer";
 import { splitForDeal } from "./cap";
-import { simulateAmendment, simulateCdaDraft, simulatePhaseAnswers, simulatePreReview } from "./ai";
+import {
+  extractFor,
+  simulateAmendment,
+  simulateCdaDraft,
+  simulatePhaseAnswers,
+  simulatePreReview,
+} from "./ai";
 import type { AiKind, ConditionKey } from "./types";
 import type {
   Channel,
@@ -97,8 +103,9 @@ export function uploadDoc(txId: string, ruleId: string | null, title: string) {
       .replace(/\(.*?\)/g, "")
       .replace(/[^A-Za-z0-9]+/g, "_")
       .replace(/^_|_$/g, "")}.pdf`;
-    // Critic K8: AI review only runs when a reviewer asks for it (it's metered per file).
-    const ai = false;
+    // Critic K8 (phase 2) said AI must not run on every upload; 4b reopens that by design (brief E): the
+    // pre-review runs as the document lands, under the licence and the "AI on upload" setting, and is metered.
+    const extract = extractFor(name, title);
     s.data.documents.push({
       id: uid("doc"),
       txId,
@@ -108,24 +115,8 @@ export function uploadDoc(txId: string, ruleId: string | null, title: string) {
       uploadedAt: now(),
       pages: 4,
       review: "on_file",
-      ...(ai
-        ? {
-            ai: {
-              status: "reviewed" as const,
-              findings: [
-                {
-                  id: uid("ai"),
-                  page: 2,
-                  title: "Missing initials",
-                  detail: "Initials are missing at the bottom of page 2.",
-                  box: { x: 10, y: 82, w: 38, h: 6 },
-                },
-              ],
-            },
-          }
-        : {}),
+      ...(extract ? { extract } : {}),
     });
-    if (ai) s.data.aiReviewsUsed += 1;
     // Re-uploading a denied item closes the correction task (4a C: and records the resolution time).
     s.data.tasks.forEach((t) => {
       if (t.txId === txId && t.ruleId === ruleId && t.source === "review" && !t.done) {
@@ -142,19 +133,23 @@ export function uploadDoc(txId: string, ruleId: string | null, title: string) {
     // amendment is read for the new closing date / price. Both are metered; neither changes a decision.
     const doc = s.data.documents.at(-1)!;
     if (aiOn(s)) {
-      doc.aiPre = simulatePreReview(s.data, doc, now());
-      meter(s, "prereview", tx.id, doc.id);
+      // One metered call per document: an amendment is read (date / price), everything else is pre-reviewed.
       if (isAmendment) {
         tx.aiAmendment = simulateAmendment(tx, doc, now());
         meter(s, "amendment", tx.id, doc.id);
+      } else {
+        doc.aiPre = simulatePreReview(s.data, doc, now());
+        meter(s, "prereview", tx.id, doc.id);
       }
     }
   });
 }
 
 // ---------- 4b: AI inside the flows (simulated, metered; see domain/ai.ts) ----------
-/** The AI runs only under the aiReview licence (D6: a separately charged function). */
-const aiOn = (s: State) => s.data.licenses.aiReview && (s.data.settings.aiOnUpload ?? true);
+/** The AI runs only for a Broker OS brokerage under the aiReview licence (D6: a separately charged function). */
+const aiOn = (s: State) =>
+  brokerOSOn(s.data, s.session.client) && s.data.licenses.aiReview && (s.data.settings.aiOnUpload ?? true);
+const aiLicensed = (s: State) => brokerOSOn(s.data, s.session.client) && s.data.licenses.aiReview;
 /** One metered call. The meter is the product (D6 at risk: reps pitch AI review as included; no metering). */
 function meter(s: State, kind: AiKind, txId: string, docId?: string) {
   (s.data.aiCalls ??= []).push({
@@ -165,24 +160,18 @@ function meter(s: State, kind: AiKind, txId: string, docId?: string) {
     txId,
     ...(docId ? { docId } : {}),
   });
-  if (kind === "prereview") s.data.aiReviewsUsed += 1;
+  // The phase 2 counter is derived from the meter so the two never disagree (critic R9).
+  s.data.aiReviewsUsed = s.data.aiCalls.length;
 }
 export const setAiOnUpload = (on: boolean) => update((s) => void (s.data.settings.aiOnUpload = on));
+const personName = (s: State, id: string) => s.data.people.find((p) => p.id === id)?.name ?? id;
 
 /** E · a reviewer asks for the pre-review on a document that landed before the licence / setting was on. */
 export function aiPreReviewDoc(docId: string) {
   update((s) => {
     const doc = s.data.documents.find((d) => d.id === docId);
     const tx = s.data.transactions.find((t) => t.id === doc?.txId);
-    if (
-      !doc ||
-      !tx ||
-      doc.aiPre ||
-      doc.generated ||
-      !s.data.licenses.aiReview ||
-      !allowed(s, "doc.review", tx.officeId)
-    )
-      return;
+    if (!doc || !tx || doc.aiPre || doc.generated || !aiLicensed(s) || !allowed(s, "doc.review", tx.officeId)) return;
     doc.aiPre = simulatePreReview(s.data, doc, now());
     meter(s, "prereview", tx.id, doc.id);
   });
@@ -199,17 +188,18 @@ export function acceptAiSuggestion(docId: string): boolean {
     if (!doc?.aiPre || doc.aiPre.outcome) return;
     const pre = doc.aiPre;
     const note =
-      pre.verdict === "clear"
-        ? undefined
-        : `AI pre-review: ${pre.findings.map((f) => f.detail).join(" ")}`;
+      pre.verdict === "clear" ? undefined : `AI pre-review: ${pre.findings.map((f) => f.detail).join(" ")}`;
     ok = decideDoc(s, doc, pre.verdict === "clear", note, pre.reason);
-    if (!ok) return;
-    pre.outcome = { by: s.session.actorId, at: now(), how: "accepted" };
-    const last = doc.thread?.at(-1);
-    if (last)
-      last.text = `${last.text ? last.text + " · " : ""}AI-suggested, accepted by ${actorOf(s)?.name ?? s.session.actorId}`;
+    if (ok) recordAccepted(s, doc);
   });
   return ok;
+}
+/** The provenance every accepted suggestion carries, on the one-click path and on the bulk path alike (critic R2). */
+function recordAccepted(s: State, doc: DocFile) {
+  if (!doc.aiPre) return;
+  doc.aiPre.outcome = { by: s.session.actorId, at: now(), how: "accepted" };
+  const last = doc.thread?.at(-1);
+  if (last) last.text = `${last.text ? last.text + " · " : ""}AI-suggested, accepted by ${personName(s, s.session.actorId)}`;
 }
 /** E · the reviewer decides by hand instead; recorded so the trace can count overrides. */
 export function overrideAiSuggestion(docId: string) {
@@ -221,32 +211,43 @@ export function overrideAiSuggestion(docId: string) {
   });
 }
 
-/** F · confirm or dismiss what the AI read from the amendment. Confirming uses the existing closing-date path. */
-export function decideAiAmendment(txId: string, accept: boolean) {
+/**
+ * F · confirm or dismiss what the AI read from the amendment. Confirming uses the existing closing-date path
+ * (locked file → change request for compliance; otherwise a direct change) and the price path (locked →
+ * change request; otherwise a validated direct change). The proposal is marked confirmed only when one of
+ * those writes actually happened (critic R1): a broker on a locked file, who decides change requests rather
+ * than raising them, gets false back and the proposal stays open. Returns false when nothing changed.
+ */
+export function decideAiAmendment(txId: string, accept: boolean): boolean {
   const st = getState();
   const tx = st.data.transactions.find((t) => t.id === txId);
   const a = actorOf(st);
   const p = tx?.aiAmendment;
-  if (!tx || !a || !p || p.state !== "proposed") return;
-  if (a.id !== tx.agentId && a.role !== "tc" && a.role !== "broker") return;
+  if (!tx || !a || !p || p.state !== "proposed" || !writable(tx) || !worksDeal(st, tx)) return false;
   if (!accept) {
     update((s) => {
       const t = s.data.transactions.find((x) => x.id === txId);
-      if (t?.aiAmendment)
-        Object.assign(t.aiAmendment, { state: "dismissed", decidedBy: s.session.actorId });
+      if (t?.aiAmendment) Object.assign(t.aiAmendment, { state: "dismissed", decidedBy: s.session.actorId });
     });
-    return;
+    return true;
   }
-  // Closing date: the same confirm path as the manual dialog (locked file -> change request; else direct).
-  if (p.closingDate && tx.closingCheck)
+  let changed = false;
+  if (p.closingDate && tx.closingCheck) {
     confirmClosingDate(txId, p.closingDate, "Amendment (read by AI, confirmed)");
-  // Price: a locked field; it always goes to compliance as a change request when the file is locked.
-  if (p.price !== undefined && p.price !== tx.price) {
     const after = getState().data.transactions.find((t) => t.id === txId)!;
-    if (after.locked) {
-      if (a.role !== "broker")
-        requestChange(txId, "price", String(p.price), "Amendment (read by AI, confirmed)");
-    } else
+    changed =
+      !after.closingCheck ||
+      after.changeRequests.some((c) => c.field === "closingDate" && c.state === "requested" && c.to === p.closingDate);
+  }
+  if (p.price !== undefined && p.price !== tx.price) {
+    const before = getState().data.transactions.find((t) => t.id === txId)!;
+    if (before.locked) {
+      requestChange(txId, "price", String(p.price), "Amendment (read by AI, confirmed)");
+      const after = getState().data.transactions.find((t) => t.id === txId)!;
+      changed =
+        changed ||
+        after.changeRequests.some((c) => c.field === "price" && c.state === "requested" && c.to === String(p.price));
+    } else if (!changeError("price", String(p.price), st.data.now)) {
       update((s) => {
         const t = s.data.transactions.find((x) => x.id === txId)!;
         t.history.push({
@@ -256,23 +257,31 @@ export function decideAiAmendment(txId: string, accept: boolean) {
         });
         t.price = p.price!;
       });
+      changed = true;
+    }
   }
+  if (!changed) return false;
   update((s) => {
     const t = s.data.transactions.find((x) => x.id === txId);
-    if (t?.aiAmendment)
-      Object.assign(t.aiAmendment, { state: "confirmed", decidedBy: s.session.actorId });
+    if (t?.aiAmendment) Object.assign(t.aiAmendment, { state: "confirmed", decidedBy: s.session.actorId });
   });
+  return true;
 }
 
-/** G · propose phase answers from the documents on the file (metered). Only the deal's agent / TC / broker. */
+/**
+ * G · propose phase answers from the documents on the file (metered). Only the deal's agent / TC / broker.
+ * Open proposals must be decided before another call is spent (critic R9); decided ones are kept.
+ */
 export function aiProposeAnswers(txId: string) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
-    if (!tx || !s.data.licenses.aiReview || tx.locked || !writable(tx) || !worksDeal(s, tx)) return;
-    const proposals = simulatePhaseAnswers(s.data, tx).filter(
-      (p) => Boolean(tx.conditions[p.key]) !== p.value || tx.conditions[p.key] === undefined,
+    if (!tx || !aiLicensed(s) || tx.locked || !writable(tx) || !worksDeal(s, tx)) return;
+    if (tx.aiAnswers?.some((p) => p.state === "proposed")) return;
+    const decided = (tx.aiAnswers ?? []).filter((p) => p.state !== "proposed");
+    const fresh = simulatePhaseAnswers(s.data, tx).filter(
+      (p) => !decided.some((d) => d.key === p.key && d.docId === p.docId) && Boolean(tx.conditions[p.key]) !== p.value,
     );
-    tx.aiAnswers = proposals;
+    tx.aiAnswers = [...decided, ...fresh];
     meter(s, "phase_answers", tx.id);
   });
 }
@@ -288,11 +297,7 @@ export function decideAiAnswer(txId: string, key: ConditionKey, accept: boolean)
     const q = t?.aiAnswers?.find((x) => x.key === key);
     if (!q) return;
     // Only mark confirmed when the answer actually took (setCondition refuses locked / unowned files).
-    q.state = accept
-      ? Boolean(t!.conditions[key]) === p.value
-        ? "confirmed"
-        : "proposed"
-      : "dismissed";
+    q.state = accept ? (Boolean(t!.conditions[key]) === p.value ? "confirmed" : "proposed") : "dismissed";
   });
 }
 
@@ -300,48 +305,47 @@ export function decideAiAnswer(txId: string, key: ConditionKey, accept: boolean)
 export function aiDraftCda(txId: string) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
-    if (
-      !tx?.funding ||
-      tx.funding.postedAt ||
-      !s.data.licenses.aiReview ||
-      !allowed(s, "stage.funding", tx.officeId)
-    )
-      return;
+    if (!tx?.funding || tx.funding.postedAt || !aiLicensed(s) || !allowed(s, "stage.funding", tx.officeId)) return;
     tx.aiCdaDraft = simulateCdaDraft(s.data, tx, now());
     meter(s, "cda_draft", tx.id);
   });
 }
-/** H · approve the draft (posts through postCDA, so every rule there still applies) or discard it. */
+/** H · approve the draft (posts through postCDA, so every rule there still applies) or discard it. Funding staff only. */
 export function decideAiCda(txId: string, approve: boolean) {
-  const tx = getState().data.transactions.find((t) => t.id === txId);
-  if (!tx?.aiCdaDraft || tx.aiCdaDraft.state !== "draft") return;
+  const st = getState();
+  const tx = st.data.transactions.find((t) => t.id === txId);
+  if (!tx?.aiCdaDraft || tx.aiCdaDraft.state !== "draft" || !allowed(st, "stage.funding", tx.officeId)) return;
   if (approve) {
-    // A blocking anomaly must be cleared by hand first (the draft is a suggestion, not an approval).
-    if (tx.aiCdaDraft.anomalies.some((a) => a.severity === "block")) return;
+    // A blocking anomaly must be checked and cleared by hand first (the draft is a suggestion, not an approval).
+    if (tx.aiCdaDraft.anomalies.some((a) => a.severity === "block" && !a.cleared)) return;
     postCDA(txId);
     const after = getState().data.transactions.find((t) => t.id === txId);
     if (!after?.funding?.postedAt) return;
   }
   update((s) => {
     const t = s.data.transactions.find((x) => x.id === txId);
-    if (t?.aiCdaDraft)
-      Object.assign(t.aiCdaDraft, {
-        state: approve ? "approved" : "discarded",
-        decidedBy: s.session.actorId,
+    if (!t?.aiCdaDraft) return;
+    Object.assign(t.aiCdaDraft, { state: approve ? "approved" : "discarded", decidedBy: s.session.actorId });
+    const cleared = t.aiCdaDraft.anomalies.filter((x) => x.cleared);
+    if (approve && cleared.length)
+      t.history.push({
+        at: now(),
+        by: s.session.actorId,
+        text: `CDA posted from the AI draft; flags checked and cleared: ${cleared
+          .map((x) => `${x.title} (${personName(s, x.cleared!.by)})`)
+          .join("; ")}`,
       });
   });
 }
-/** H · the admin clears a blocking anomaly after checking it (e.g. adds the referral party), so the draft can post. */
+/** H · the admin clears a blocking anomaly after checking it. The flag stays on the record with who cleared it (critic R8). */
 export function clearAiAnomaly(txId: string, anomalyId: string) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
-    if (!tx?.aiCdaDraft || !allowed(s, "stage.funding", tx.officeId)) return;
-    tx.aiCdaDraft.anomalies = tx.aiCdaDraft.anomalies.filter((a) => a.id !== anomalyId);
-    tx.history.push({
-      at: now(),
-      by: s.session.actorId,
-      text: `CDA draft: anomaly ${anomalyId} checked and cleared`,
-    });
+    const a = tx?.aiCdaDraft?.anomalies.find((x) => x.id === anomalyId);
+    if (!tx?.aiCdaDraft || !a || a.cleared || tx.aiCdaDraft.state !== "draft" || !allowed(s, "stage.funding", tx.officeId))
+      return;
+    a.cleared = { by: s.session.actorId, at: now() };
+    tx.history.push({ at: now(), by: s.session.actorId, text: `CDA draft: "${a.title}" checked and cleared` });
   });
 }
 
@@ -793,7 +797,11 @@ export function bulkApproveDocs(docIds: string[]): number {
   update((s) => {
     for (const id of docIds) {
       const doc = s.data.documents.find((d) => d.id === id);
-      if (doc && decideDoc(s, doc, true)) n++;
+      if (doc && decideDoc(s, doc, true)) {
+        n++;
+        // 4b (E, critic R2): a bulk approval of an AI-cleared document is an accepted suggestion and says so.
+        if (doc.aiPre?.verdict === "clear" && !doc.aiPre.outcome) recordAccepted(s, doc);
+      }
     }
   });
   return n;
@@ -815,38 +823,6 @@ export function commentOnDoc(docId: string, text: string) {
       kind: "comment",
       text: text.trim(),
     });
-  });
-}
-
-export function resolveFinding(docId: string, findingId: string, how: "commented" | "ignored") {
-  update((s) => {
-    const f = s.data.documents
-      .find((d) => d.id === docId)
-      ?.ai?.findings.find((x) => x.id === findingId);
-    if (f) f.resolution = how;
-  });
-}
-
-export function runAIReview(docId: string) {
-  update((s) => {
-    const doc = s.data.documents.find((d) => d.id === docId);
-    const txOf = s.data.transactions.find((t) => t.id === doc?.txId);
-    // Critic Q3: the paid review is scoped to the document's office like every other review write.
-    if (!doc || !txOf || !s.data.licenses.aiReview || !allowed(s, "doc.review", txOf.officeId))
-      return;
-    doc.ai = {
-      status: "reviewed",
-      findings: [
-        {
-          id: uid("ai"),
-          page: 1,
-          title: "Blank field",
-          detail: "A required field on page 1 is blank.",
-          box: { x: 14, y: 40, w: 44, h: 6 },
-        },
-      ],
-    };
-    s.data.aiReviewsUsed += 1;
   });
 }
 

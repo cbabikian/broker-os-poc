@@ -42,15 +42,15 @@ export const CITATIONS_4B: Record<string, { evidence: Citation[]; against: Citat
       { source: "GONG", loc: "call 2 (Clements Realtors, TX) @10:43-12:05", shows: "A broker-admin wants a question-driven checklist alongside the contract that reminds the agent what goes where.", judge: { id: 19, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4b" } },
       { source: "VRS", loc: "T2.4", shows: "Agents skip setting property details; the brokerage wants a forced pop-up before the file proceeds.", judge: { id: 20, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4b" } },
       { source: "RULES", loc: "§A conditional rules", shows: "21.2% of Workspace document rules are conditional on a modifier such as financing.", claimType: "prevalence", judge: { id: 21, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4b" } },
+      { source: "GONG", loc: "call 45 (Upstate Curious Team at Compass, NY) @28:54-32:43", shows: "A team is worried the checklist and approval steps are too many: agents don't need another task list.", judge: { id: 22, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4b" } },
     ],
     against: [
-      { source: "GONG", loc: "call 45 (Upstate Curious Team at Compass, NY) @28:54-32:43", shows: "A team is worried the checklist and approval steps are too many: agents don't need another task list.", judge: { id: 22, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4b" } },
     ],
   },
   "ai-cda-draft": {
     evidence: [
-      { source: "GONG", loc: "call 44 (Preferred customer Estate Brokers, FL) @24:33", shows: "Today agents submit, staff review, the system knows the commission tier and creates the DA, which is emailed to title.", judge: { id: 23, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4b" } },
-      { source: "GONG", loc: "call 49 (Boom customer Estate, TX) @25:26, @34:23", shows: "A solo broker does CDAs by hand in Excel and emails title.", judge: { id: 24, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4b" } },
+      { source: "GONG", loc: "call 44 (Preferred Real Estate Brokers, FL) @24:33", shows: "Today agents submit, staff review, the system knows the commission tier and creates the DA, which is emailed to title.", judge: { id: 23, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4b" } },
+      { source: "GONG", loc: "call 49 (Boom Real Estate, TX) @25:26, @34:23", shows: "A solo broker does CDAs by hand in Excel and emails title.", judge: { id: 24, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4b" } },
       { source: "GONG", loc: "call 47 (W and Partners, AZ) @30:52-31:51", shows: "A broker: if title paid everyone from on-time CDAs, delayed payments would disappear; delays come from agents not finishing the file.", judge: { id: 25, relevance: 2, direction: "silent", faithful: "Y", sufficient: "Y", run: "4b" } },
       { source: "SUPPORT2", loc: "§1 sampled cases, fee target / cap", shows: "Back Office support cases show cap confusion: agents labelled off target against their caps; mentor-fee and split calculations disputed.", judge: { id: 26, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4b" } },
       { source: "VRS", loc: "T2.1", shows: "Cap tracking is not in their system; they hired a person to pull reports by hand and want automatic recalculation to the remaining cap with a notification.", judge: { id: 27, relevance: 3, direction: "supports", faithful: "Y", sufficient: "Y", run: "4b" } },

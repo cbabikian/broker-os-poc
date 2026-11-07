@@ -71,12 +71,13 @@ describe("phase 4b trace (4b-brief rules 1–7, 9)", () => {
       }
   });
 
-  it("statuses come from the rules: the D6 pay question is contradicted, not a design choice", () => {
+  it("statuses come from the rules: the D6 questions are hypotheses (no customer source), not design choices", () => {
     for (const f of FEATURES_4B) expect(assessRelevance(f)?.overclaim, f.id).toBe(false);
     const by = Object.fromEntries(FEATURES_4B.map((f) => [f.id, f.status]));
-    expect(by["ai-pay"]).toBe("contradicted");
+    // One origin (gong-calls, rep behaviour) contradicts a commercial claim: below the two-origin bar (critic R3).
+    expect(by["ai-pay"]).toBe("hypothesis");
     expect(by["ai-amendment"]).toBe("grounded");
     expect(by["ai-prereview"]).toBe("partial"); // the VRS operations lead contradicts
-    expect(by["ai-time-saved"]).toBe("design choice"); // nothing grounds a prevalence claim about time saved
+    expect(by["ai-time-saved"]).toBe("hypothesis"); // on-card sources show the job; none grounds the claim
   });
 });

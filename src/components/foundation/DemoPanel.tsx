@@ -80,7 +80,7 @@ export function DemoPanel() {
             </Row>
             <Row
               label="AI document review"
-              hint={`Metered add-on · ${data.aiReviewsUsed} files this month`}
+              hint={`Metered add-on · ${(data.aiCalls ?? []).length} metered calls on record`}
             >
               <Switch
                 checked={data.licenses.aiReview}

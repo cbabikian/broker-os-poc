@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { CalendarClock } from "lucide-react";
 import {
   Dialog,
@@ -82,8 +83,15 @@ export function AmendmentDialog({
               <Btn
                 size="sm"
                 onClick={() => {
-                  decideAiAmendment(tx.id, true);
-                  close();
+                  if (decideAiAmendment(tx.id, true)) {
+                    toast(tx.locked ? "Sent to compliance as a change request" : "Closing date updated from the amendment");
+                    close();
+                  } else
+                    toast(
+                      tx.locked
+                        ? "Only the agent or a TC can raise the change on a locked file; the broker decides it in Reviews"
+                        : "Couldn't apply: you don't work this file",
+                    );
                 }}
               >
                 Confirm what it read

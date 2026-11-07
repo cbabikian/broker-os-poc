@@ -66,7 +66,7 @@ Summit Realty Group, three Texas offices. Not production code.
 ## Honesty rules for the demo
 - Build-new steps show "Not built", never done. Extend steps that are mocked say "Simulated".
 - Money is calculated by Back Office; Broker OS shows figures labelled as mocked.
-- AI review runs only when a reviewer asks and is shown as a paid add-on.
+- AI runs only under the `aiReview` licence (and Broker OS ownership), is shown as a paid add-on with a visible meter, and never decides anything: it suggests, a person accepts. Since 4b the pre-review runs as documents land (switchable); phase 2's "only when a reviewer asks" rule is superseded by the 4b brief.
 - Permissions are checked inside `domain/actions.ts` (`allowed()` / `canIn()` with the record's
   office), not only by hiding buttons.
 
@@ -134,8 +134,8 @@ Summit Realty Group, three Texas offices. Not production code.
 - AI inside the flows, on top of 4a; brief `products/broker-os/poc-v4/4b-brief.md` (rules 1–9), trace in
   `trace/cards.4b.ts` (cards before retrieval), `features.4b.ts`, generated `citations.4b.gen.ts` /
   `retrieval.4b.gen.ts` (`scripts/gen-trace-4a.py … --run 4b`; session fable-4b; judge run 4b).
-- **The AI is simulated.** `domain/ai.ts` is a pure, deterministic function of seeded document fields (hash of
-  the document id); no model is called. Every AI output in the UI carries "AI suggestion · simulated"
+- **The AI is simulated.** `domain/ai.ts` is a pure, deterministic function of what a document "says"
+  (`DocFile.extract`, set on upload from the title or by the seed) and a hash of its name; no model is called. Every AI output in the UI carries "AI suggestion · simulated"
   (`features/ai/AiBits.tsx`). Don't present it as a model.
 - **Metered (D6).** Every call lands in `data.aiCalls` (`meter()` in actions.ts); `AiMeter` shows the month by
   kind; `AiPriceCard` replaces each flow while `licenses.aiReview` is off. `settings.aiOnUpload` (default on)
@@ -145,7 +145,9 @@ Summit Realty Group, three Texas offices. Not production code.
   `confirmClosingDate` / `requestChange`. G `decideAiAnswer` applies through `setCondition`. H `decideAiCda`
   refuses while a blocking anomaly stands and posts through `postCDA`; `clearAiAnomaly` records the check.
 - `domain/cda.ts` holds the CDA figures (moved from routes/funding.tsx) so the draft and the page agree.
-- `relevance.ts`: no supporting citation plus judged contradictions → "contradicted" (first used by ai-pay).
+- `relevance.ts`: with nothing supporting, judged contradictions that meet the grounding bar (claim type, kind,
+  two origins for commercial / prevalence) → "contradicted"; on-card sources below that bar → "hypothesis"
+  (ai-pay, ai-time-saved); nothing on-card → "design choice". Critic R1–R18 in `trace/critic.ts`.
 - Seed `domain/seed.4b.ts`, data version 8.
 
 ## Tests

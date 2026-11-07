@@ -333,3 +333,148 @@ describe("4b H: CDA draft with anomaly flags, approved by the funding admin", ()
     expect(d.anomalies.some((a) => a.kind === "referral_no_party")).toBe(hasReferralLine && !hasParty);
   });
 });
+
+describe("4b critic fixes (R1–R18)", () => {
+  const amendDeal = () => data().transactions.find((t) => t.scenario === "Amendment uploaded, closing date not confirmed")!;
+  const waiting = () => data().transactions.find((t) => t.scenario === "Approved, waiting on funding")!;
+
+  it("R1: a broker 'confirming' on a locked file changes nothing and the proposal stays open (returns false)", () => {
+    const t = amendDeal();
+    expect(t.locked).toBe(true);
+    as("melissa");
+    expect(A.decideAiAmendment(t.id, true)).toBe(false);
+    expect(tx(t.id).aiAmendment?.state).toBe("proposed");
+    expect(tx(t.id).closingCheck).toBeTruthy();
+    as(t.agentId);
+    expect(A.decideAiAmendment(t.id, true)).toBe(true);
+    expect(tx(t.id).aiAmendment?.state).toBe("confirmed");
+    expect(tx(t.id).changeRequests.some((c) => c.field === "closingDate" && c.state === "requested")).toBe(true);
+  });
+
+  it("R7: someone who doesn't work the deal can't confirm (an agent on another file, a reviewer)", () => {
+    const t = amendDeal();
+    const other = data().people.find((p) => p.role === "agent" && p.id !== t.agentId && !p.inactive)!;
+    as(other.id);
+    expect(A.decideAiAmendment(t.id, true)).toBe(false);
+    as("priya");
+    expect(A.decideAiAmendment(t.id, true)).toBe(false);
+    expect(tx(t.id).aiAmendment?.state).toBe("proposed");
+  });
+
+  it("R2: bulk approval of an AI-cleared document carries the accepted-suggestion provenance", () => {
+    const t = openDeal();
+    as("jordan");
+    for (const title of ["Seller's Disclosure Notice", "Survey", "Wire Fraud Notice", "HOA Addendum", "T-47 Affidavit", "Flood Disclosure", "Lead Paint Addendum"]) A.uploadDoc(t.id, null, title);
+    const clear = data().documents.filter((d) => d.txId === t.id && d.aiPre?.verdict === "clear" && d.review === "on_file");
+    expect(clear.length).toBeGreaterThan(0);
+    as("priya");
+    const n = A.bulkApproveDocs(clear.map((d) => d.id));
+    expect(n).toBe(clear.length);
+    for (const d of clear) {
+      const after = data().documents.find((x) => x.id === d.id)!;
+      expect(after.review).toBe("approved");
+      expect(after.aiPre!.outcome?.how).toBe("accepted");
+      expect(after.thread!.at(-1)!.text).toContain("AI-suggested, accepted by Priya Shah");
+    }
+  });
+
+  it("R9: an amendment upload is one metered call; a second 'read answers' click with open proposals is not a call; the counters agree", () => {
+    const t = openDeal();
+    as("jordan");
+    const before = calls();
+    A.uploadDoc(t.id, null, "Amendment to Contract");
+    expect(calls()).toBe(before + 1);
+    expect(data().aiReviewsUsed).toBe(calls());
+    A.uploadDoc(t.id, null, "Residential Purchase Contract");
+    const c1 = calls();
+    A.aiProposeAnswers(t.id);
+    expect(calls()).toBe(c1 + 1);
+    A.aiProposeAnswers(t.id);
+    expect(calls()).toBe(c1 + 1);
+    const open = tx(t.id).aiAnswers!.filter((p) => p.state === "proposed");
+    expect(open.length).toBeGreaterThan(0);
+    A.decideAiAnswer(t.id, open[0]!.key, false);
+    const kept = tx(t.id).aiAnswers!.find((p) => p.key === open[0]!.key)!.state;
+    expect(kept).toBe("dismissed");
+  });
+
+  it("R9: with Broker OS off (personal ownership) an upload spends no brokerage call", () => {
+    const t = openDeal();
+    as("jordan");
+    A.setClient("personal");
+    const before = calls();
+    A.uploadDoc(t.id, null, "Seller's Disclosure Notice");
+    expect(calls()).toBe(before);
+    A.setClient("brokerage");
+  });
+
+  it("R4: proposals come from the document's extract, not the deal's answers; a lease gets no financing proposal", () => {
+    const t = openDeal();
+    as("jordan");
+    A.uploadDoc(t.id, null, "Residential Purchase Contract, cash");
+    const doc = data().documents.at(-1)!;
+    expect(doc.extract?.financed?.value).toBe(false);
+    A.setCondition(t.id, "financed", true); // the agent typed the opposite
+    A.aiProposeAnswers(t.id);
+    const p = tx(t.id).aiAnswers!.find((x) => x.key === "financed")!;
+    expect(p.value).toBe(false);
+    const src = data().documents.find((x) => x.id === p.docId)!;
+    expect(src.txId).toBe(t.id);
+    expect(src.extract?.financed?.value).toBe(false);
+    const lease = data().transactions.find((x) => x.type === "lease" && x.agentId === "jordan" && x.status === "active" && x.lane === "none");
+    if (lease) {
+      A.uploadDoc(lease.id, null, "Residential Lease Agreement");
+      A.aiProposeAnswers(lease.id);
+      expect((tx(lease.id).aiAnswers ?? []).some((x) => x.key === "financed" || x.key === "manufactured")).toBe(false);
+    }
+  });
+
+  it("R5: the price flag compares the request's typed price with the contract; R8: cleared flags stay on the record and discard needs funding rights", () => {
+    const t = waiting();
+    expect(t.funding!.requestedPrice).toBe(t.price - 2500);
+    as(t.agentId);
+    A.aiDraftCda(t.id);
+    expect(tx(t.id).aiCdaDraft).toBeUndefined();
+    as("marcus");
+    A.aiDraftCda(t.id);
+    const d = tx(t.id).aiCdaDraft!;
+    const price = d.anomalies.find((a) => a.kind === "price_mismatch")!;
+    expect(price.severity).toBe("block");
+    expect(d.parties.length).toBe(t.parties.length);
+    as(t.agentId);
+    A.decideAiCda(t.id, false);
+    expect(tx(t.id).aiCdaDraft!.state).toBe("draft");
+    as("marcus");
+    A.decideAiCda(t.id, true);
+    expect(tx(t.id).funding!.postedAt).toBeUndefined();
+    for (const a of d.anomalies.filter((x) => x.severity === "block")) A.clearAiAnomaly(t.id, a.id);
+    const cleared = tx(t.id).aiCdaDraft!.anomalies.filter((a) => a.cleared);
+    expect(cleared.length).toBe(d.anomalies.filter((x) => x.severity === "block").length);
+    expect(tx(t.id).aiCdaDraft!.anomalies.length).toBe(d.anomalies.length); // nothing erased
+    A.decideAiCda(t.id, true);
+    expect(tx(t.id).funding!.postedAt).toBeTruthy();
+    expect(tx(t.id).history.some((h) => /flags checked and cleared: .*Marcus Lee/.test(h.text))).toBe(true);
+  });
+
+  it("R5: the split flag fires when the agent record's plan disagrees with the cap plan the module holds", () => {
+    const t = waiting();
+    as("melissa");
+    A.setCapTracking(true);
+    const agent = data().people.find((p) => p.id === t.agentId)!;
+    expect(agent.capPlan).toBeTruthy();
+    // simulate a record mismatch in the store (the agent's plan string says 80/20, the cap plan takes 10%)
+    getState().data.people.find((p) => p.id === t.agentId)!.plan = "80/20 split";
+    as("marcus");
+    A.aiDraftCda(t.id);
+    expect(tx(t.id).aiCdaDraft!.anomalies.some((a) => a.kind === "split_plan")).toBe(true);
+  });
+
+  it("R17: a cleared suggestion the reviewer set aside is no longer sorted as cleared", () => {
+    const rows = [
+      { d: { id: "a", aiPre: { verdict: "clear", outcome: { how: "overridden" } } } },
+      { d: { id: "b" } },
+      { d: { id: "c", aiPre: { verdict: "clear" } } },
+    ];
+    expect(aiClearedFirst(rows, true).map((r) => r.d.id)).toEqual(["c", "b", "a"]);
+  });
+});

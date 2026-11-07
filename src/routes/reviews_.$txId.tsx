@@ -325,7 +325,7 @@ function ReviewFile() {
               . <TraceTag id="reviewer-roles" />
             </p>
           )}
-          {doc && !doc.generated && <AiPreReviewPanel doc={doc} canReview={canDecideDoc} />}
+          {strict && doc && !doc.generated && <AiPreReviewPanel doc={doc} canReview={canDecideDoc} />}
           <FileDecision
             reqs={reqs}
             canReview={canReview}
@@ -443,9 +443,11 @@ function FileDecision({
 
 /** Mock rendering of a PDF page with AI highlights. */
 function DocPreview({ doc }: { doc: DocFile }) {
+  // 4b: highlights only while the AI add-on is licensed and the suggestion is still open (critic R14).
+  const licensed = useData().licenses.aiReview;
   const findings = [
     ...(doc.ai?.findings.filter((f) => !f.resolution) ?? []),
-    ...(doc.aiPre?.outcome ? [] : (doc.aiPre?.findings ?? [])),
+    ...(licensed && !doc.aiPre?.outcome ? (doc.aiPre?.findings ?? []) : []),
   ];
   return (
     <div className="mx-auto max-w-[560px] space-y-6">

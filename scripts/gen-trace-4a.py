@@ -28,7 +28,7 @@ def ts(v): return json.dumps(v, ensure_ascii=False)
 # Rule 4: the POC carries no customer names. Locators name the speaker's role instead (excerpts.json keeps the
 # full locator, git-ignored).
 NAMES = {"Kelli Lawler": "operations lead", "Janice": "onboarding admin", "Eric Reed": "Workspace customer", "Jessica": "team member",
-         "Kathy": "controller", "Chris": "managing director", "Roderick": "reviewer", "Cory": "broker-owner", "Real": "customer"}
+         "Kathy": "controller", "Chris": "managing director", "Roderick": "reviewer", "Cory": "broker-owner"}
 import re
 def role_loc(loc):
     # Whole words only ("Real" must not turn "Realty" into "customerty").

@@ -11,6 +11,7 @@ import { cda } from "./cda";
 import { allRules } from "./requirements";
 import { capStatus, splitForDeal } from "./cap";
 import type {
+  DocExtract,
   AiAmendmentProposal,
   AiAnomaly,
   AiAnswerProposal,
@@ -147,100 +148,85 @@ export function simulateAmendment(tx: Transaction, doc: DocFile, at: string): Ai
   };
 }
 
-/** G · phase answers read from the documents on the file. Only questions a document can answer are proposed. */
-export function simulatePhaseAnswers(data: AppData, tx: Transaction): AiAnswerProposal[] {
-  const docs = data.documents.filter((d) => d.txId === tx.id && !d.generated);
-  const rules = allRules(data);
-  const out: AiAnswerProposal[] = [];
-  const contract = docs.find((d) =>
-    /contract|purchase|agreement/i.test(rules.find((r) => r.id === d.ruleId)?.docType ?? d.name),
-  );
-  const listing = docs.find((d) =>
-    /listing|mls|disclosure/i.test(rules.find((r) => r.id === d.ruleId)?.docType ?? d.name),
-  );
-  const push = (key: ConditionKey, value: boolean, doc: DocFile, line: string, page: number) =>
-    out.push({
-      key,
-      value,
-      docId: doc.id,
-      docName: doc.name,
-      sourceLine: line,
-      page,
-      state: "proposed",
-    });
-  if (contract) {
-    const h = hashOf(contract.id);
-    const financed = tx.conditions.financed ?? h % 4 !== 0;
-    push(
-      "financed",
-      financed,
-      contract,
-      financed
-        ? '"Third Party Financing Addendum attached; Buyer to obtain a conventional loan."'
-        : '"This is an all-cash transaction; no financing contingency."',
-      1,
-    );
-    push("sellerFinanced", false, contract, '"Seller Financing Addendum: not applicable."', 1);
-    if (tx.conditions.closingExtended !== undefined || h % 5 === 0)
-      push(
-        "hoa",
-        h % 2 === 0,
-        contract,
+/**
+ * G · what a document "says" (the lines a real extraction would return), fixed when the document lands or by the
+ * seed. Derived from the title and a hash of the name, never from the deal's answers (critic R4): the reader
+ * can disagree with what the agent typed, which is the point of proposing.
+ */
+export function extractFor(name: string, title = name): DocExtract | undefined {
+  const h = hashOf(name);
+  const t = title.toLowerCase();
+  const isContract = /contract|purchase|agreement/.test(t) && !/lease|listing/.test(t);
+  const isListing = /listing|mls/.test(t);
+  if (isContract) {
+    const cash = /cash/.test(t) || h % 4 === 0;
+    const out: DocExtract = {
+      financed: cash
+        ? { value: false, line: '"This is an all-cash transaction; no financing contingency."', page: 1 }
+        : { value: true, line: '"Third Party Financing Addendum attached; Buyer to obtain a conventional loan."', page: 1 },
+    };
+    // Most contracts carry the POA paragraph one way or the other; some say nothing (no proposal then).
+    if (h % 5 !== 0)
+      out.hoa =
         h % 2 === 0
-          ? '"Property is subject to mandatory membership in a property owners association."'
-          : '"Property is not subject to a property owners association."',
-        2,
-      );
+          ? { value: true, line: '"Property is subject to mandatory membership in a property owners association."', page: 2 }
+          : { value: false, line: '"Property is not subject to a property owners association."', page: 2 };
+    return out;
   }
-  if (listing) {
-    const h = hashOf(listing.id);
-    const land = Boolean(tx.conditions.land);
-    push(
-      "land",
-      land,
-      listing,
-      land
-        ? '"Property type: Lots and Land (unimproved)."'
-        : '"Property type: Residential, single family."',
-      1,
-    );
-    push("manufactured", false, listing, '"Dwelling: site-built."', 1);
-    push(
-      "pre1978",
-      h % 3 === 0,
-      listing,
-      h % 3 === 0 ? '"Year built: 1971."' : '"Year built: 2004."',
-      1,
-    );
+  if (isListing) {
+    const land = /land|lot|unimproved|acre/.test(t);
+    const out: DocExtract = {
+      land: land
+        ? { value: true, line: '"Property type: Lots and Land (unimproved)."', page: 1 }
+        : { value: false, line: '"Property type: Residential, single family."', page: 1 },
+    };
+    if (!land && h % 3 === 0) out.pre1978 = { value: true, line: '"Year built: 1971."', page: 1 };
+    if (!land && h % 3 === 1) out.pre1978 = { value: false, line: '"Year built: 2004."', page: 1 };
+    if (/manufactured|mobile/.test(t)) out.manufactured = { value: true, line: '"Dwelling: manufactured home, HUD label attached."', page: 1 };
+    return out;
   }
+  return undefined;
+}
+
+/** G · phase answers read from the documents on the file: only what a document's extract says, never a default. */
+export function simulatePhaseAnswers(data: AppData, tx: Transaction): AiAnswerProposal[] {
+  const docs = data.documents.filter((d) => d.txId === tx.id && !d.generated && d.extract);
+  const out: AiAnswerProposal[] = [];
+  const financing: ConditionKey[] = ["financed", "sellerFinanced", "shortSale"];
+  for (const doc of docs)
+    for (const [k, v] of Object.entries(doc.extract!) as Array<[ConditionKey, NonNullable<DocExtract[ConditionKey]>]>) {
+      if (tx.type !== "sale" && (financing.includes(k) || k === "manufactured")) continue; // the lease form hides them
+      if (out.some((o) => o.key === k)) continue; // first document that speaks wins
+      out.push({ key: k, value: v.value, docId: doc.id, docName: doc.name, sourceLine: v.line, page: v.page, state: "proposed" });
+    }
   return out;
 }
 
-/** H · a drafted CDA from the funding request, with anomaly flags the admin must look at before posting. */
+/**
+ * H · a drafted CDA from the funding request, with anomaly flags the admin must look at before posting. The
+ * figures come from domain/cda.ts (what the funding page shows) plus the request's contributions; the parties
+ * come from the file. Each flag is a real comparison against a record (critic R5).
+ */
 export function simulateCdaDraft(data: AppData, tx: Transaction, at: string): AiCdaDraft {
   const agent = data.people.find((p) => p.id === tx.agentId);
   const c = cda(tx, agent, data);
+  const lines = [
+    ...c.lines,
+    ...(tx.funding?.contributions ?? []).map((x) => ({ label: `Contribution (${x.reason})`, amount: x.amount, to: x.payee })),
+  ];
+  const agentNet = c.gross - lines.reduce((n, l) => n + l.amount, 0);
   const anomalies: AiAnomaly[] = [];
-  const h = hashOf(tx.id);
-  const n = Number(tx.id.replace(/\D/g, "")) || h;
-  const split = c.lines[0];
-  const planPct = agent?.plan?.startsWith("70")
-    ? 30
-    : agent?.plan?.startsWith("80")
-      ? 20
-      : agent?.plan?.startsWith("90")
-        ? 10
-        : 0;
-  const expected = Math.round(c.gross * (planPct / 100));
-  const sp = splitForDeal(data, tx, agent);
-  if (split && !sp && planPct > 0 && Math.abs(split.amount - expected) > 1)
+  // Split vs plan: the plan string on the agent record against the cap plan the module holds for them.
+  const planPct = agent?.plan?.startsWith("70") ? 30 : agent?.plan?.startsWith("80") ? 20 : agent?.plan?.startsWith("90") ? 10 : 0;
+  if (agent?.capPlan && data.settings.capTracking && agent.capPlan.brokeragePct !== planPct)
     anomalies.push({
       id: "an-split",
       kind: "split_plan",
       severity: "warn",
       title: "Split differs from the agent's plan",
-      detail: `Draft takes ${Math.round(split.amount)}; plan ${agent?.plan} implies ${expected}.`,
+      detail: `The agent record says ${agent.plan} (${planPct}% to the brokerage); the cap plan on file takes ${agent.capPlan.brokeragePct}%.`,
     });
+  const sp = splitForDeal(data, tx, agent);
   if (sp && sp.cut)
     anomalies.push({
       id: "an-cap",
@@ -271,28 +257,24 @@ export function simulateCdaDraft(data: AppData, tx: Transaction, at: string): Ai
       title: "Referral fee with no named referral party on the file",
       detail: `${referral.label} (${Math.round(referral.amount)}) is deducted, but nobody on the file is named as the referring agent or brokerage.`,
     });
-  if (n % 4 === 1)
+  // Price on the request vs the contract on file.
+  if (tx.funding?.requestedPrice !== undefined && tx.funding.requestedPrice !== tx.price)
     anomalies.push({
       id: "an-price",
       kind: "price_mismatch",
       severity: "block",
       title: "Price on the request differs from the contract",
-      detail: `Funding request shows $${(tx.price - 2500).toLocaleString("en-US")}; the contract on file says $${tx.price.toLocaleString("en-US")}. Gross is drafted from the contract.`,
+      detail: `Funding request shows $${tx.funding.requestedPrice.toLocaleString("en-US")}; the contract on file says $${tx.price.toLocaleString("en-US")}. Gross is drafted from the contract.`,
     });
   if (!tx.parties.some((p) => p.role === "Title"))
-    anomalies.push({
-      id: "an-title",
-      kind: "missing_title",
-      severity: "warn",
-      title: "No title company on the file",
-      detail: "The CDA has nowhere to go.",
-    });
+    anomalies.push({ id: "an-title", kind: "missing_title", severity: "warn", title: "No title company on the file", detail: "The CDA has nowhere to go." });
   return {
     at,
     simulated: true,
     gross: c.gross,
-    lines: c.lines,
-    agentNet: c.agent,
+    lines,
+    agentNet,
+    parties: tx.parties.map((p) => ({ role: p.role, name: p.company ? `${p.name} (${p.company})` : p.name })),
     anomalies,
     state: "draft",
   };

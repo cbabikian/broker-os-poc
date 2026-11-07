@@ -37,6 +37,11 @@ export const CRITIC_RUNS = [
     scope: "Phase 4a, pre-fix snapshot (6c8372e)",
     file: "products/broker-os/poc-v4/critic-2026-11-06-4a.md",
   },
+  {
+    date: "2026-11-06",
+    scope: "Phase 4b, pre-fix snapshot (d735720)",
+    file: "products/broker-os/poc-v4/critic-2026-11-06-4b.md",
+  },
 ];
 
 const f = (
@@ -47,6 +52,36 @@ const f = (
 ): CriticFinding => ({ id, sev, state, text });
 
 export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
+  // ---------- 4b (R1–R18), pre-fix snapshot d735720 ----------
+  "ai-amendment": [
+    f("R1", "blocker", "fixed", "A broker 'confirming' on a locked file changed nothing while the record said confirmed. decideAiAmendment now marks confirmed only when the delegated write happened and returns false otherwise; the dialog says why."),
+    f("R7", "major", "fixed", "Any TC could confirm on any deal; the unlocked price write skipped validation. Now worksDeal + writable + changeError, and the dialog gets a boolean."),
+  ],
+  "ai-prereview": [
+    f("R2", "blocker", "fixed", "Bulk approval of AI-cleared rows lost the 'AI-suggested, accepted by' provenance. bulkApproveDocs now records it for every cleared row it approves; test added."),
+    f("R9", "major", "fixed", "An amendment upload metered two calls; 'read answers' could be clicked for free re-proposals; Broker OS off still metered; two counters disagreed. One call per document, open proposals must be decided first, aiOn needs Broker OS, aiReviewsUsed is derived from the meter."),
+    f("R10", "major", "fixed", "Pre-review on every upload reverses phase 2 K8 and the AGENTS.md honesty rule without saying so. Documented as a 4b decision (brief E); K8 reopened by design; flagged for Dan in 4b-results."),
+    f("R14", "minor", "fixed", "Preview highlights and the panel showed with the licence off / outside Broker OS. Both gated."),
+    f("R17", "minor", "fixed", "A cleared suggestion the reviewer set aside still sorted as cleared. Rank now needs no outcome."),
+    f("R18", "minor", "fixed", "runAIReview / resolveFinding had no callers and an unmetered counter. Removed from the root domain (frozen phases keep their copies)."),
+  ],
+  "ai-phase-answers": [
+    f("R4", "major", "fixed", "The reader echoed the deal's own answers and always proposed two 'No's. Documents now carry an extract (set on upload from the title, or by the seed); the reader reads only that; nothing is proposed where the extract is silent."),
+    f("R16", "minor", "fixed", "A lease got a financing proposal the form hides. Financing and manufactured keys are skipped for non-sale deals."),
+    f("R12", "minor", "fixed", "Call 45 sat under 'against' while the judge read it as supporting. Filed as evidence with the judge's verdict."),
+  ],
+  "ai-cda-draft": [
+    f("R5", "major", "fixed", "The price flag was invented from the transaction id and the split flag could never fire. The request now carries a typed price the flag compares with the contract; the split flag compares the agent record's plan with the cap plan the module holds; the 'no flags' line names what was checked."),
+    f("R6", "major", "fixed", "The draft ignored the funding request's contributions and the parties. Both are on the draft now."),
+    f("R8", "major", "fixed", "Anyone could discard a draft; clearing a flag erased it. Discard needs funding rights; cleared flags stay with who cleared them and are written into the posting history line."),
+  ],
+  "ai-pay": [
+    f("R3", "major", "fixed", "'Contradicted' on one synthesis document cited twice overreached the brief's own rule. Contradiction now meets the grounding bar (claim type, material kind, two origins for commercial / prevalence); below it the claim is a hypothesis with 'no customer source either way'."),
+  ],
+  "ai-time-saved": [
+    f("R11", "minor", "fixed", "The only supporting citation was read after the decision, and 'design choice' misdescribed an open evidence question. The trace now says the two transcript reads were re-opened after the decision; the status is 'hypothesis' (on-card sources show the job, none grounds the claim)."),
+    f("R15", "minor", "fixed", "Several 4b tests only asserted inside seed-dependent conditionals. Fixtures built in-test; tests added for R1, R2, R4, R5, R7, R8, R9, R17."),
+  ],
   "checklist-import": [
     f("Q1", "blocker", "fixed", "After dismissing one row, Apply paired every later mapping with the wrong row (index vs row number). Rows are now looked up by number; test dismisses before applying."),
     f("Q12", "major", "fixed", "Rows matching an existing Summit step were created again on a second import. Step matches now carry matchesStepId and are skipped."),
@@ -134,6 +169,7 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
     ),
   ],
   "closing-check": [
+    f("R13", "minor", "fixed", "4b: the locator role substitution turned 'Real Estate' into 'customer Estate' on the trace page. Rule removed; generated files regenerated."),
     f(
       "N6",
       "blocker",
@@ -347,7 +383,9 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
     ),
   ],
   "qbo-sync": [f("K6b", "major", "fixed", "QuickBooks steps weren't labelled not built.")],
-  "ai-metering": [f("K8", "major", "fixed", "Every upload ran AI and charged the meter.")],
+  "ai-metering": [
+    f("K8", "major", "accepted", "Every upload ran AI and charged the meter. Fixed in phase 2 (AI only on request); reopened by design in 4b (brief E: pre-review on upload, metered, switchable in the demo panel, licence + Broker OS only). Dan to confirm the agent's upload may spend the brokerage's metered calls."),
+  ],
   "guided-intake": [
     f("K5", "major", "fixed", "Trace statuses, classes and locators were too generous. Corrected."),
     f(

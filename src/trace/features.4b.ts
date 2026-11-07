@@ -50,7 +50,7 @@ const META: Meta[] = [
     area: "AI add-on",
     decisions: ["D6", "D7"],
     capabilities: ["tm.ai_doc_review"],
-    why: "D6 says AI review is a separately charged function. The POC keeps that: a usage meter by kind, a price card wherever an AI flow would appear while the licence is off. The trace question is whether anyone has said they would pay. The evidence says the opposite so far: reps pitch it as included and no call mentions a charge. Status is set by the judge, not by the decision.",
+    why: "D6 says AI review is a separately charged function. The POC keeps that: a usage meter by kind, a price card wherever an AI flow would appear while the licence is off. The trace question is whether anyone has said they would pay. No customer source either way: reps pitch it as included and no call mentions a charge (one origin, the Gong synthesis), which is below the bar for a contradiction. A hypothesis, set by the rules, not by the decision.",
     build: [
       { need: "Entitlement", cls: "reuse", evidence: "TW 'ai' module entitlement." },
       { need: "Meter by call kind", cls: "build", evidence: "data.aiCalls; the price itself is GTM's (D7)." },
@@ -98,7 +98,7 @@ const META: Meta[] = [
       { need: "Apply through setCondition", cls: "reuse", evidence: "Same guards and history as a typed answer." },
     ],
     sinceV1: "Phase 1–2: guided intake questions typed by the agent. 4b proposes them from the paper.",
-    sinceP3: "New in 4b. Deepens checklist-rules (4a A); answers the Compass team's 'not another task list' by taking work off the agent rather than adding a step.",
+    sinceP3: "New in 4b. Deepens checklist-rules (4a A). The Compass team's 'not another task list' (call 45) is filed as evidence: the judge reads it as supporting proposals that take work off the agent rather than adding a step. After critic R4 the reader reads only what a document says (its extract), never the deal's own answers, and proposes nothing where the document is silent.",
     validate: "Agents skip property details today (VRS): does a proposed answer get confirmed, or skipped like the question was?",
   },
   {
@@ -113,7 +113,7 @@ const META: Meta[] = [
     area: "AI add-on",
     decisions: ["D3", "D6", "D11"],
     capabilities: ["tm.ai_doc_review", "bo.disbursement_funding", "bo.commission_calc"],
-    why: "From the funding request the AI drafts the CDA (gross, splits, deductions, net) and flags anomalies: split differs from the agent's plan, cap remainder below the split (when the cap module is on), referral fee with no referral party, price on the request differs from the contract, no title company. The admin checks and clears each blocking flag, then approves; approval posts through the same CDA step as a hand-entered one.",
+    why: "From the funding request (figures, contributions, parties) the AI drafts the CDA and flags anomalies, each a comparison against a record: the agent record's plan against the cap plan the module holds, cap remainder below the split (module on), a referral fee with no named referral party, the price typed on the request against the contract, no title company. The admin checks and clears each blocking flag (the flag stays on the record with who cleared it), then approves; approval posts through the same CDA step as a hand-entered one.",
     build: [
       { need: "Draft from the request", cls: "extend", evidence: "domain/cda.ts figures (phase 2 mock of Back Office's CDA) feed the draft." },
       { need: "Anomaly flags", cls: "build", evidence: "Back Office support shows cap and split disputes are about explainability; no flagging exists." },
@@ -138,7 +138,7 @@ const META: Meta[] = [
     build: [{ need: "Measure time per document", cls: "build", evidence: "Nothing in the POC measures it; a pilot would." }],
     sinceV1: "New in 4b.",
     sinceP3: "New in 4b. Carries the first D6 evidence question from the phase 4 plan.",
-    validate: "Pilot: time per document for one reviewer with and without the AI-cleared queue, over two weeks.",
+    validate: "Pilot: time per document for one reviewer with and without the AI-cleared queue, over two weeks. Note on the trace: the BC and VRS transcript reads for this entry were logged after its decision (re-opened to cite); the decision itself was not to claim a saving.",
   },
 ];
 

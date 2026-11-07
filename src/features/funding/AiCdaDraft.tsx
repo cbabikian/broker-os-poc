@@ -30,7 +30,7 @@ export function AiCdaDraftPanel({ tx, canPost }: { tx: Transaction; canPost: boo
         {d?.state === "discarded" && <span className="text-[11px] text-muted-foreground">Previous draft discarded.</span>}
       </div>
     );
-  const blocks = d.anomalies.filter((a) => a.severity === "block");
+  const blocks = d.anomalies.filter((a) => a.severity === "block" && !a.cleared);
   return (
     <div className="rounded-xl border border-brand/30 bg-brand-soft/30 p-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
@@ -48,17 +48,26 @@ export function AiCdaDraftPanel({ tx, canPost }: { tx: Transaction; canPost: boo
         ))}
         <div className="mt-1 flex justify-between border-t border-border pt-1 font-medium"><span>Agent net</span><span className="tabular-nums">{money(d.agentNet)}</span></div>
       </div>
+      {d.parties.length > 0 && (
+        <p className="mt-1 text-[11px] text-muted-foreground">Parties on the CDA: {d.parties.map((p) => `${p.role}: ${p.name}`).join(" · ")}</p>
+      )}
       {d.anomalies.length === 0 ? (
-        <p className="mt-2 flex items-center gap-1 text-xs text-ok"><Check className="size-3" /> No anomalies: figures match the plan, the contract and the parties on file.</p>
+        <p className="mt-2 flex items-center gap-1 text-xs text-ok">
+          <Check className="size-3" /> No flags. Checked: split against the agent's plan, cap remainder (module), named referral payee, request price against the contract, title company on file.
+        </p>
       ) : (
         <ul className="mt-2 space-y-1.5">
           {d.anomalies.map((a) => (
-            <li key={a.id} className="rounded-lg bg-surface p-2 text-xs">
+            <li key={a.id} className={a.cleared ? "rounded-lg bg-surface p-2 text-xs opacity-70" : "rounded-lg bg-surface p-2 text-xs"}>
               <div className="flex flex-wrap items-center gap-2">
                 <AlertTriangle className={a.severity === "block" ? "size-3.5 text-urgent" : "size-3.5 text-warn"} />
                 <span className="font-medium">{a.title}</span>
-                <Chip tone={a.severity === "block" ? "urgent" : "warn"}>{a.severity === "block" ? "Check before posting" : "Note"}</Chip>
-                {d.state === "draft" && canPost && (
+                {a.cleared ? (
+                  <Chip tone="ok">Checked by {personOf(data, a.cleared.by)?.name} · {dateTime(a.cleared.at)}</Chip>
+                ) : (
+                  <Chip tone={a.severity === "block" ? "urgent" : "warn"}>{a.severity === "block" ? "Check before posting" : "Note"}</Chip>
+                )}
+                {d.state === "draft" && canPost && !a.cleared && (
                   <button type="button" onClick={() => clearAiAnomaly(tx.id, a.id)} className="ml-auto text-[11px] font-medium text-primary hover:underline">
                     Checked, clear
                   </button>

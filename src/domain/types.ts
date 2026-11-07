@@ -236,7 +236,14 @@ export interface DocFile {
   ai?: { status: "reviewed" | "in_progress" | "unsupported"; findings: AIFinding[] };
   /** 4b (E): simulated AI pre-review run when the document landed (or when a reviewer asked). */
   aiPre?: AiPreReview;
+  /**
+   * 4b (G): what the (simulated) AI can read from this document: the lines a real extraction would return.
+   * Set when the document lands (from its title) or by the seed; the phase-answer reader reads only this,
+   * never the deal's own answers (critic R4).
+   */
+  extract?: DocExtract;
 }
+export type DocExtract = Partial<Record<ConditionKey, { value: boolean; line: string; page: number }>>;
 
 // ---------- 4b: AI inside the flows (simulated; every call metered under the aiReview licence) ----------
 export type AiKind = "prereview" | "amendment" | "phase_answers" | "cda_draft";
@@ -300,6 +307,8 @@ export interface AiAnomaly {
   title: string;
   detail: string;
   severity: "warn" | "block";
+  /** Checked and cleared by the funding admin; the flag stays on the record (critic R8). */
+  cleared?: { by: string; at: string };
 }
 /** 4b (H): a drafted CDA with anomaly flags; the admin approves it (which posts through postCDA) or discards it. */
 export interface AiCdaDraft {
@@ -308,6 +317,8 @@ export interface AiCdaDraft {
   gross: number;
   lines: Array<{ label: string; amount: number; to: string }>;
   agentNet: number;
+  /** Who the CDA names, read from the file's parties. */
+  parties: Array<{ role: string; name: string }>;
   anomalies: AiAnomaly[];
   state: "draft" | "approved" | "discarded";
   decidedBy?: string;
@@ -468,6 +479,8 @@ export interface FundingRequest {
   agentNote?: string;
   /** Recipe follows the funding type: table-funded CDA goes to title before closing. */
   recipe: FundingType;
+  /** 4b (H): the sale price as typed on the request; the CDA draft flags it when it differs from the contract. */
+  requestedPrice?: number;
   /** Where the approved CDA was posted. */
   postedTo?: "backoffice" | "quickbooks";
   postedAt?: string;

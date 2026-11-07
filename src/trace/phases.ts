@@ -114,7 +114,7 @@ export const PHASES_SUMMARY: PhaseSummary[] = [
       "Excerpts carry who and where: every paraphrase was judged against a verbatim excerpt kept outside git; the judge sent five paraphrases back for asserting 'Workspace has this' when the excerpt only listed the item.",
       "A card's segment is a filter the judge applies literally: 'US brokerages' scored every Canadian call off-segment until the card said 'US and Canadian' (card revision recorded in cards.ts).",
       "Three features stay design choices (bulk-approve, hr-notes, prequal): stakeholder testimony or usage alone is not a customer workflow source.",
-      "4b (same evening): the four AI flows were traced the same way (cards.4b.ts before retrieval, session fable-4b, judge run 4b: 29 citations, all faithful, none below relevance 2). The AI is simulated and labelled so. The D6 'will customers pay' question comes out contradicted: reps pitch AI review as included and no call mentions a charge; 'does it save time' has no source that grounds it.",
+      "4b (same evening): the four AI flows were traced the same way (cards.4b.ts before retrieval, session fable-4b, judge run 4b: 29 citations, all faithful, none below relevance 2). The AI is simulated and labelled so. Both D6 questions come out as hypotheses: nobody has said they would pay (reps pitch AI review as included; one origin, below the bar for 'contradicted') and nothing grounds a time saving. The 4b critic (R1–R18) found the AI flows thinner than their text: a confirm that did nothing, bulk approval losing provenance, a reader echoing the deal's answers, invented flags; all fixed the same evening.",
     ],
   },
 ];
