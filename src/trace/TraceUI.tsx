@@ -114,8 +114,20 @@ export function FeatureDetail({ f }: { f: FeatureTrace }) {
         {f.traceRun === "4a" && !f.newIn4a && <Chip>Rebuilt in 4a</Chip>}
         {f.designChoice && <Chip tone="info">Design choice</Chip>}
         {f.proposed && <Chip tone="warn">Proposed</Chip>}
+        {f.hypothesis && <Chip tone="brand">Hypothesis · lab {f.hypothesis.run}</Chip>}
       </div>
       <p className="text-muted-foreground">{f.why}</p>
+      {f.hypothesis && (
+        <div className="rounded-xl border border-primary/40 bg-accent/40 px-3 py-2 text-xs space-y-1">
+          <p>
+            <span className="font-medium">Hypothesis.</span> Nobody asked for this feature; the evidence shows the problem. It needs a customer call before it ships.
+          </p>
+          <p><span className="font-medium">Evidenced problem:</span> {f.hypothesis.problem}</p>
+          <p><span className="font-medium">Mechanism:</span> {f.hypothesis.mechanism}</p>
+          <p><span className="font-medium">Validation question (non-leading):</span> “{f.hypothesis.validationQuestion}”</p>
+          <p><span className="font-medium">Who to ask:</span> {f.hypothesis.segment}</p>
+        </div>
+      )}
       {f.designChoice && (
         <p className="rounded-xl border border-info/40 bg-info-soft px-3 py-2 text-xs">
           <span className="font-medium">Design choice.</span> Built small, labelled as a design choice: {f.designChoice}.

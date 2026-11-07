@@ -1,4 +1,5 @@
 import { FEATURES_4A } from "./features.4a";
+import { FEATURES_LAB } from "./features.lab";
 import type { FeatureTrace, SourceKey } from "./types";
 
 /**
@@ -862,5 +863,7 @@ export const FEATURES: FeatureTrace[] = [
  * (products/broker-os/poc-v4/4a-results.md) and is not shown at the root.
  */
 FEATURES.push(...FEATURES_4A);
+/** Intelligence Lab run 4a-exploratory (2026-11-07): four hypothesis features, same process (cards.lab.ts, session lab-4a-exploratory). */
+FEATURES.push(...FEATURES_LAB);
 
 export const featureById = (id: string) => FEATURES.find((f) => f.id === id);

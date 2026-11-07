@@ -108,7 +108,8 @@ export const CARDS_LAB: Record<string, HypothesisEntry> = {
         "Agents call to request exemptions and the closing coordinator stops closings to put them through; waivable items exist in every Workspace site; reviewers say there will never be a perfect checklist and some items don't apply to some deals",
       mechanism:
         "`standingWaivers` on the brokerage settings; `applicableRules` marks a matching required item as waived-by-rule with the rule id and expiry recorded; a repeat-exemption counter proposes a standing waiver to the broker",
-      validationQuestion: "When the same checklist item gets exempted on deal after deal, what do you do about it today?",
+      // Revised after the pre-build critic (P14): the first wording presupposed the repeat pattern.
+      validationQuestion: "Tell me about the last time an agent asked to skip a checklist item: what happened, and how often does that come up?",
       segment: "Operations and closing staff at brokerages of 200+ agents with a closing coordinator, on Workspace or TransactionDesk",
     },
   },
