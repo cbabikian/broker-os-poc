@@ -10,7 +10,7 @@ import { FEATURES } from "@/trace/features";
 import { CLASS_LABEL, CLASS_TONE, FeatureDetail, STATUS_LABEL, STATUS_TONE } from "@/trace/TraceUI";
 import type { BuildClass, EvidenceStatus } from "@/trace/types";
 import { LearningView } from "@/trace/LearningView";
-import { isHypothesis, phaseOf, tracedIn4a, tracedIn4b, tracedUnderRules } from "@/trace/phases";
+import { isHypothesis, phaseOf, tracedIn4a, tracedIn4b, tracedIn4c, tracedUnderRules } from "@/trace/phases";
 
 const SIGNAL_TONE: Record<string, "ok" | "urgent" | "warn" | "muted"> = {
   "win driver": "ok",
@@ -32,7 +32,7 @@ function TracePage() {
   const [view, setView] = useState<"features" | "learning">(
     search.tab === "learning" ? "learning" : "features",
   );
-  const [phase, setPhase] = useState<"all" | "1" | "2" | "3" | "4a" | "new4a" | "lab" | "4b">("all");
+  const [phase, setPhase] = useState<"all" | "1" | "2" | "3" | "4a" | "new4a" | "lab" | "4b" | "4c">("all");
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<string | null>(null);
   const rows = useMemo(
@@ -41,7 +41,7 @@ function TracePage() {
         (f) =>
           (filter === "all" || f.status === filter) &&
           (phase === "all" ||
-            (phase === "4a" ? tracedIn4a(f) : phase === "new4a" ? Boolean(f.newIn4a) : phase === "lab" ? isHypothesis(f) : phase === "4b" ? tracedIn4b(f) : String(phaseOf(f)) === phase)),
+            (phase === "4a" ? tracedIn4a(f) : phase === "new4a" ? Boolean(f.newIn4a) : phase === "lab" ? isHypothesis(f) : phase === "4b" ? tracedIn4b(f) : phase === "4c" ? tracedIn4c(f) : String(phaseOf(f)) === phase)),
       ),
     [filter, phase],
   );
@@ -127,6 +127,7 @@ function TracePage() {
                 { value: "new4a", label: "New in 4a", count: FEATURES.filter((f) => f.newIn4a).length },
                 { value: "lab", label: "Hypotheses (lab)", count: FEATURES.filter(isHypothesis).length },
                 { value: "4b", label: "New in 4b (AI)", count: FEATURES.filter(tracedIn4b).length },
+                { value: "4c", label: "New in 4c (AI reads)", count: FEATURES.filter(tracedIn4c).length },
               ]}
             />
           </div>

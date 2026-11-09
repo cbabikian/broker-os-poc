@@ -16,8 +16,10 @@ export const tracedIn4a = (f: FeatureTrace) => f.traceRun === "4a";
 export const isHypothesis = (f: FeatureTrace) => Boolean(f.hypothesis);
 /** Features traced under the 4b process (AI flows + the two D6 questions). */
 export const tracedIn4b = (f: FeatureTrace) => f.traceRun === "4b";
-/** Both evidence-rule runs (read-order stats). */
-export const tracedUnderRules = (f: FeatureTrace) => tracedIn4a(f) || tracedIn4b(f);
+/** Lab run 4c: the AI-reads-the-file entries. */
+export const tracedIn4c = (f: FeatureTrace) => f.traceRun === "lab-4c";
+/** Every evidence-rule run (read-order stats). */
+export const tracedUnderRules = (f: FeatureTrace) => tracedIn4a(f) || tracedIn4b(f) || tracedIn4c(f);
 
 export interface PhaseSummary {
   phase: PocPhase;

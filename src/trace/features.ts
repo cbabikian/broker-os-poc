@@ -1,6 +1,7 @@
 import { FEATURES_4A } from "./features.4a";
 import { FEATURES_LAB } from "./features.lab";
 import { FEATURES_4B } from "./features.4b";
+import { FEATURES_4C } from "./features.4c";
 import type { FeatureTrace, SourceKey } from "./types";
 
 /**
@@ -868,5 +869,7 @@ FEATURES.push(...FEATURES_4A);
 FEATURES.push(...FEATURES_LAB);
 /** Phase 4b (2026-11-06 evening): AI inside the flows, same process (cards.4b.ts, session fable-4b, judge run 4b). */
 FEATURES.push(...FEATURES_4B);
+/** Lab run 4c (2026-11-09): AI that reads the file (recorded model output), same process (cards.4c.ts, session lab-4c, judge run lab-4c). */
+FEATURES.push(...FEATURES_4C);
 
 export const featureById = (id: string) => FEATURES.find((f) => f.id === id);
