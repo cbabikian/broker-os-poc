@@ -25,7 +25,7 @@ const openDeal = (agentId = "jordan") =>
 
 describe("4b E: AI pre-review on upload (simulated, metered)", () => {
   it("the seed is on data version 8 with a metered history and recent documents pre-reviewed", () => {
-    expect(data().version).toBe(9) // 4b set 8; lab/4c merges 4b with 4a-exploratory and sets 9;
+    expect(data().version).toBeGreaterThanOrEqual(9) // 4b set 8; lab/4c: 9 at the merge, 10 with the 4c seed;
     expect(calls()).toBeGreaterThan(30);
     const pre = data().documents.filter((d) => d.aiPre);
     expect(pre.length).toBeGreaterThan(0);

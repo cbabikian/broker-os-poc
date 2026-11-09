@@ -2226,3 +2226,225 @@ export function recordLicenseRenewal(personId: string, isoDate: string) {
     p.licenseExpires = isoDate;
   });
 }
+
+// ---------- 4c: AI that reads the file (recorded model output; see domain/ai4c.ts and the action list in the critic file) ----------
+import {
+  amendmentReading as _amendmentReading,
+  checkKey as _checkKey,
+  firstLook as _firstLook,
+  proposedAnswers as _proposedAnswers,
+  reconciliation as _reconciliation,
+  rejectReasonFor as _rejectReasonFor,
+  termIsoDate as _termIsoDate,
+  termMoney as _termMoney,
+} from "./ai4c";
+import { FIXTURE_VERSION } from "../fixtures/ai";
+import { buildSeed } from "./seed";
+import type { AiDecision, AiFact, AiTerm } from "./types";
+
+/**
+ * One metered display per (flow, record, fixture version), stored on the record (plan critic P11): the first time a
+ * person opens a reading it is a metered call; reloading the page is not. Nothing is metered without the licence.
+ */
+export function meterAiView(txId: string, key: string, kind: AiKind) {
+  const st = getState();
+  const tx = st.data.transactions.find((t) => t.id === txId);
+  if (!tx || !aiLicensed(st) || tx.aiMetered?.[`${key}:${FIXTURE_VERSION}`]) return;
+  update((s) => {
+    const t = s.data.transactions.find((x) => x.id === txId);
+    if (!t || t.aiMetered?.[`${key}:${FIXTURE_VERSION}`]) return;
+    (t.aiMetered ??= {})[`${key}:${FIXTURE_VERSION}`] = { at: now(), by: s.session.actorId };
+    meter(s, kind, t.id);
+  });
+}
+
+const decision = (s: State, how: AiDecision["how"], note?: string): AiDecision => ({
+  by: s.session.actorId,
+  at: now(),
+  how,
+  ...(note?.trim() ? { note: note.trim() } : {}),
+});
+
+/**
+ * E · the reviewer decides one first-look finding. `accepted` on a finding that names a file on the deal rejects that
+ * document through decideDoc (same permission, same thread, same correction task; the thread names the finding);
+ * `overridden` / `dismissed` only record the reviewer's call. Nothing is approved by the AI; "accepted" means
+ * "I agree it needs fixing". Returns false when nothing was recorded.
+ */
+export function decideFirstLookFinding(txId: string, findingId: string, how: "accepted" | "overridden" | "dismissed", note?: string): boolean {
+  const st = getState();
+  const tx = st.data.transactions.find((t) => t.id === txId);
+  if (!tx || !writable(tx) || !allowed(st, "doc.review", tx.officeId)) return false;
+  const fl = _firstLook(st.data, tx);
+  const f = fl?.findings.find((x) => x.id === findingId);
+  if (!f || f.decision) return false;
+  let ok = true;
+  update((s) => {
+    const t = s.data.transactions.find((x) => x.id === txId)!;
+    if (how === "accepted" && f.doc) {
+      const doc = s.data.documents.find((d) => d.id === f.doc!.id)!;
+      if (doc.review === "on_file") {
+        const txt = `AI first look (${f.category}, p.${f.region.page} l.${f.region.lineStart}): ${f.title}. ${f.suggestedFix}${note?.trim() ? ` — ${note.trim()}` : ""}`;
+        ok = decideDoc(s, doc, false, txt, _rejectReasonFor(f.category));
+        if (ok) {
+          const last = doc.thread?.at(-1);
+          if (last) last.text = `${last.text ?? ""} · AI-suggested, accepted by ${personName(s, s.session.actorId)}`;
+        }
+      }
+    }
+    if (!ok) return;
+    (t.aiDecisions ??= {})[`E:${findingId}`] = decision(s, how, note);
+    t.history.push({ at: now(), by: s.session.actorId, text: `First look: "${f.title}" ${how}` });
+  });
+  return ok;
+}
+
+/** F · the agent (or anyone who works the deal) acknowledges a reading. Records only; changes nothing on the deal. */
+export function acknowledgeReading(txId: string, amendmentDocId: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx || !worksDeal(s, tx) || tx.aiReadings?.[amendmentDocId]) return;
+    (tx.aiReadings ??= {})[amendmentDocId] = decision(s, "acknowledged");
+  });
+}
+
+/**
+ * F · confirm one term of a reading. closingDate / price go through the same paths as 4b (closing check, change
+ * request on a locked file, validated direct change otherwise) and are marked confirmed only when that write happened
+ * (critic R1). Other terms (possession, deadlines, financing type) have no field on the deal: confirming records the
+ * term on the file's history and nothing else; the G answers are never changed here (plan critic P10). A file past
+ * funding takes no confirmation (reading is read-only there). Returns false when nothing changed.
+ */
+export function confirmTerm(txId: string, amendmentDocId: string, term: AiTerm): boolean {
+  const st = getState();
+  const tx = st.data.transactions.find((t) => t.id === txId);
+  if (!tx || !writable(tx) || !worksDeal(st, tx)) return false;
+  const r = _amendmentReading(st.data, tx, amendmentDocId);
+  const t = r?.terms.find((x) => x.term === term);
+  if (!r || !t || t.decision || r.pastFunding) return false;
+  const key = `F:${amendmentDocId}:${term}`;
+  let changed = false;
+  if (term === "closingDate") {
+    const iso = _termIsoDate(t.to);
+    if (!iso) return false;
+    const full = `${iso}T15:00:00.000Z`;
+    if (tx.closingCheck) {
+      confirmClosingDate(txId, full, "Amendment (read whole by AI, confirmed)");
+      const after = getState().data.transactions.find((x) => x.id === txId)!;
+      changed = !after.closingCheck || after.changeRequests.some((c) => c.field === "closingDate" && c.state === "requested" && c.to === full);
+    } else if (tx.locked) {
+      requestChange(txId, "closingDate", full, "Amendment (read whole by AI, confirmed)");
+      const after = getState().data.transactions.find((x) => x.id === txId)!;
+      changed = after.changeRequests.some((c) => c.field === "closingDate" && c.state === "requested" && c.to === full);
+    } else {
+      update((s) => {
+        const x = s.data.transactions.find((y) => y.id === txId)!;
+        x.history.push({ at: now(), by: s.session.actorId, text: `Closing date ${x.closingDate?.slice(0, 10) ?? "—"} → ${iso} (amendment, read by AI, confirmed)` });
+        x.closingDate = full;
+      });
+      changed = true;
+    }
+  } else if (term === "price") {
+    const n = _termMoney(t.to);
+    if (!n || n === tx.price) return false;
+    if (tx.locked) {
+      requestChange(txId, "price", String(n), "Amendment (read whole by AI, confirmed)");
+      const after = getState().data.transactions.find((x) => x.id === txId)!;
+      changed = after.changeRequests.some((c) => c.field === "price" && c.state === "requested" && c.to === String(n));
+    } else if (!changeError("price", String(n), st.data.now)) {
+      update((s) => {
+        const x = s.data.transactions.find((y) => y.id === txId)!;
+        x.history.push({ at: now(), by: s.session.actorId, text: `Price ${x.price} → ${n} (amendment, read by AI, confirmed)` });
+        x.price = n;
+      });
+      changed = true;
+    }
+  } else {
+    update((s) => {
+      const x = s.data.transactions.find((y) => y.id === txId)!;
+      x.history.push({ at: now(), by: s.session.actorId, text: `Amendment term confirmed: ${t.label} ${t.from} → ${t.to} (read by AI)` });
+    });
+    changed = true;
+  }
+  if (!changed) return false;
+  update((s) => {
+    const x = s.data.transactions.find((y) => y.id === txId)!;
+    (x.aiDecisions ??= {})[key] = decision(s, "confirmed");
+  });
+  return true;
+}
+
+/** F · dismiss one term (the reading was wrong or not wanted). Records who and when. */
+export function dismissTerm(txId: string, amendmentDocId: string, term: AiTerm, note?: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx || !writable(tx) || !worksDeal(s, tx)) return;
+    const key = `F:${amendmentDocId}:${term}`;
+    if (tx.aiDecisions?.[key]) return;
+    (tx.aiDecisions ??= {})[key] = decision(s, "dismissed", note);
+  });
+}
+
+/**
+ * G · read (or re-read) the phase answers from the package. Manual, by the agent / TC / broker on an unlocked file.
+ * Confirmed and dismissed answers are kept; open proposals are replaced by the current reading. Metered once per
+ * fixture version like every other view.
+ */
+export function readAnswers4c(txId: string) {
+  const st = getState();
+  const tx = st.data.transactions.find((t) => t.id === txId);
+  if (!tx?.aiPackageId || !aiLicensed(st) || tx.locked || !writable(tx) || !worksDeal(st, tx)) return;
+  update((s) => {
+    const t = s.data.transactions.find((x) => x.id === txId)!;
+    const kept = (t.aiAnswers4c ?? []).filter((a) => a.state === "confirmed" || a.state === "dismissed");
+    const fresh = _proposedAnswers(t).filter((a) => !kept.some((k) => k.key === a.key));
+    t.aiAnswers4c = [...kept, ...fresh];
+  });
+  meterAiView(txId, "G", "phase_answers");
+}
+
+/** G · confirm (through setCondition, like 4b) or dismiss one answer. A conflict or noEvidence answer can only be dismissed. */
+export function decideAnswer4c(txId: string, key: ConditionKey, accept: boolean) {
+  const st = getState();
+  const tx = st.data.transactions.find((t) => t.id === txId);
+  const a = tx?.aiAnswers4c?.find((x) => x.key === key);
+  if (!tx || !a || (a.state !== "proposed" && a.state !== "conflict" && a.state !== "noEvidence") || tx.locked || !writable(tx) || !worksDeal(st, tx)) return;
+  if (accept && a.state === "proposed" && a.value !== null) setCondition(txId, key, a.value);
+  update((s) => {
+    const t = s.data.transactions.find((x) => x.id === txId)!;
+    const q = t.aiAnswers4c?.find((x) => x.key === key);
+    if (!q) return;
+    if (accept && q.state === "proposed" && q.value !== null) {
+      // Confirmed only when the answer took (setCondition refuses locked / unowned files).
+      if (Boolean(t.conditions[key]) === q.value) Object.assign(q, { state: "confirmed", decidedBy: s.session.actorId, decidedAt: now() });
+    } else if (!accept) Object.assign(q, { state: "dismissed", decidedBy: s.session.actorId, decidedAt: now() });
+  });
+}
+
+/** H · the funding admin marks one disagreeing fact as checked (looked at, request to be corrected) or cleared (the request is right). */
+export function decideCheck(txId: string, fact: AiFact, sourceDocId: string, lineStart: number, how: "checked" | "cleared", note?: string) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx?.funding || tx.funding.postedAt || !allowed(s, "stage.funding", tx.officeId)) return;
+    const rc = _reconciliation(s.data, tx);
+    const c = rc?.checks.find((x) => x.fact === fact && x.source.documentId === sourceDocId && x.source.lineStart === lineStart);
+    if (!c || c.decision) return;
+    (tx.aiDecisions ??= {})[_checkKey(c)] = decision(s, how, note);
+    tx.history.push({ at: now(), by: s.session.actorId, text: `Funding reconciliation: ${c.fact} ${how}${note?.trim() ? ` — ${note.trim()}` : ""}` });
+  });
+}
+
+/**
+ * I · reset one 4c scenario: the deal, its documents and its tasks go back to the seed; nothing else moves
+ * (plan critic P15: a named snapshot of the deal subtree, not the global seed). The meter keeps its history.
+ */
+export function resetScenario(txId: string) {
+  update((s) => {
+    const fresh = buildSeed();
+    const tx = fresh.transactions.find((t) => t.id === txId);
+    if (!tx?.aiPackageId) return;
+    s.data.transactions = s.data.transactions.map((t) => (t.id === txId ? tx : t));
+    s.data.documents = [...s.data.documents.filter((d) => d.txId !== txId), ...fresh.documents.filter((d) => d.txId === txId)];
+    s.data.tasks = s.data.tasks.filter((t) => t.txId !== txId);
+  });
+}

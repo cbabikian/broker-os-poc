@@ -22,7 +22,7 @@ const at = (now: string, offset: number, hour = 12) => {
 export function enrichPhase4b(d: AppData): AppData {
   const now = d.now;
   // A new data version so browsers that hydrated 4a state fall back to this seed (critic Q2 in 4a).
-  d.version = 9; // 4c: lab (8) + 4b (8) merged on lab/4c
+  d.version = 9; // lab (8) + 4b (8) merged on lab/4c; seed.4c sets 10
   d.settings.aiOnUpload ??= true;
   d.aiCalls ??= [];
   if (d.aiCalls.length) return d;

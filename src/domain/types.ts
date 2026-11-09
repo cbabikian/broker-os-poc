@@ -273,11 +273,13 @@ export interface DocFile {
    * never the deal's own answers (critic R4).
    */
   extract?: DocExtract;
+  /** 4c: the fixture document (id inside src/fixtures/ai/documents) whose text this file shows. */
+  pkgDocId?: string;
 }
 export type DocExtract = Partial<Record<ConditionKey, { value: boolean; line: string; page: number }>>;
 
 // ---------- 4b: AI inside the flows (simulated; every call metered under the aiReview licence) ----------
-export type AiKind = "prereview" | "amendment" | "phase_answers" | "cda_draft";
+export type AiKind = "prereview" | "amendment" | "phase_answers" | "cda_draft" | "first_look" | "amendment_read" | "reconciliation";
 /** One metered AI call (D6: charged per file; the meter is the product, the model is simulated). */
 export interface AiCall {
   id: string;
@@ -461,6 +463,16 @@ export interface Transaction {
   aiAnswers?: AiAnswerProposal[];
   /** 4b (H): the drafted CDA waiting for the admin. */
   aiCdaDraft?: AiCdaDraft;
+  /** 4c: the fixture package this deal's documents come from (fictional Summit Realty text). */
+  aiPackageId?: string;
+  /** 4c: one metered display per (flow, record, fixture version), stored on the record (plan critic P11). Key e.g. "E:v1". */
+  aiMetered?: Record<string, { at: string; by: string }>;
+  /** 4c: decisions on AI items, keyed "E:<findingId>", "F:<amendmentDocId>:<term>", "H:<fact>". */
+  aiDecisions?: Record<string, AiDecision>;
+  /** 4c (F): who acknowledged a reading, per amendment document. */
+  aiReadings?: Record<string, AiDecision>;
+  /** 4c (G): phase answers read from the package (replaces the 4b proposals on 4c files). */
+  aiAnswers4c?: AiAnswer4c[];
 }
 
 /** Broker checklist item: a thing to do, not a document to upload (Melissa WS @24:09–29:17). */
@@ -516,6 +528,11 @@ export interface FundingRequest {
   recipe: FundingType;
   /** 4b (H): the sale price as typed on the request; the CDA draft flags it when it differs from the contract. */
   requestedPrice?: number;
+  /** 4c (H): what else the request typed, so the reconciliation has something to compare the documents with. */
+  requestedClosingDate?: string;
+  requestedSplit?: string;
+  requestedTitleCompany?: string;
+  referral?: { payee: string; amount: number };
   /** Where the approved CDA was posted. */
   postedTo?: "backoffice" | "quickbooks";
   postedAt?: string;
@@ -771,4 +788,65 @@ export interface Recruit {
   setup: ProvisionStep[];
   setupPreparedAt?: string;
   history: HistoryEntry[];
+}
+
+// ---------- 4c: AI that reads the file (recorded model output, replayed from fixtures; lab run 4c) ----------
+/** Where a reading came from: document text lines, never a box (plan critic P3). */
+export interface AiRegion {
+  documentId: string;
+  page: number;
+  lineStart: number;
+  lineEnd: number;
+  quote?: string;
+}
+export type FirstLookLevel = "presence" | "execution" | "consistency" | "requirements";
+/** The service's own category vocabulary (form-recognition-service RuleCategory, camelCase). */
+export type AiCategory =
+  | "missingSignature"
+  | "missingInitials"
+  | "dateError"
+  | "requiredFieldBlank"
+  | "checkboxNotMarked"
+  | "conflictingEntries"
+  | "propertyTransactionDetails"
+  | "wrongOutdatedForm"
+  | "commissionCompensation"
+  | "arithmeticConsistency"
+  | "complianceIdentity"
+  | "partyInformation"
+  | "inconsistencyBetweenDocuments"
+  | "administrativeProcedural"
+  | "unapprovedAlteration"
+  | "other";
+/** How a person used one AI item (finding, term, answer or check). Nothing happens without one of these. */
+export interface AiDecision {
+  by: string;
+  at: string;
+  how: "accepted" | "overridden" | "dismissed" | "confirmed" | "acknowledged" | "checked" | "cleared";
+  note?: string;
+}
+export type AiTerm =
+  | "price"
+  | "closingDate"
+  | "possession"
+  | "optionPeriodEnd"
+  | "inspectionDeadline"
+  | "financingDeadline"
+  | "loanAmount"
+  | "financingType"
+  | "concessions"
+  | "deposit"
+  | "parties"
+  | "other";
+export type AiFact = "price" | "closingDate" | "commissionRate" | "split" | "referral" | "titleCompany" | "cap" | "other";
+/** 4c (G): one phase answer read from the package. */
+export interface AiAnswer4c {
+  key: ConditionKey;
+  state: "proposed" | "conflict" | "noEvidence" | "confirmed" | "dismissed";
+  value: boolean | null;
+  sources: Array<AiRegion & { quote: string; says?: boolean }>;
+  confidence: number;
+  note?: string;
+  decidedBy?: string;
+  decidedAt?: string;
 }
