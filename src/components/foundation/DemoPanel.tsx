@@ -17,6 +17,8 @@ import {
 import { ROLE_LABEL } from "@/domain/permissions";
 import { resetDemo, useData, useSession } from "@/domain/store";
 import { cn } from "@/lib/utils";
+import { VersionSwitch } from "@/components/VersionSwitch";
+import { TraceToggle } from "@/trace/TraceUI";
 
 /** Demo-only controls: persona, ownership, licenses, brokerage settings, scenarios, reset. */
 const PERSONAS = ["jordan", "ava", "farah", "priya", "marcus", "grace", "melissa"];
@@ -30,14 +32,31 @@ export function DemoPanel() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex items-center gap-1.5 rounded-full border border-dashed border-brand/50 bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand hover:border-brand"
+          aria-label="Demo controls"
+          title="Demo controls: persona, phase, evidence tags, settings, reset"
+          className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
-          <FlaskConical className="size-3.5" /> Demo
+          <FlaskConical className="size-5" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[360px] p-0">
+      <PopoverContent align="end" className="w-[380px] rounded-[20px] p-0">
         <div className="max-h-[80vh] overflow-y-auto p-4">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Prototype
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <VersionSwitch />
+            <TraceToggle />
+            <Link
+              to="/trace"
+              search={{}}
+              className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-secondary"
+            >
+              Evidence trace
+            </Link>
+          </div>
+
+          <p className="mt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Viewing as
           </p>
           <div className="mt-2 grid grid-cols-2 gap-1.5">
@@ -88,7 +107,10 @@ export function DemoPanel() {
               />
             </Row>
             {data.licenses.aiReview && (
-              <Row label="AI pre-review on upload" hint="4b: every landing document is pre-reviewed (metered)">
+              <Row
+                label="AI pre-review on upload"
+                hint="4b: every landing document is pre-reviewed (metered)"
+              >
                 <Switch
                   checked={data.settings.aiOnUpload ?? true}
                   onCheckedChange={(v) => setAiOnUpload(v)}
@@ -110,16 +132,28 @@ export function DemoPanel() {
             <Row label="Uses Lone Wolf Back Office" hint="Off = QuickBooks sync">
               <Switch checked={data.settings.backOffice} onCheckedChange={setBackOffice} />
             </Row>
-            <Row label="Community module" hint="Broadcast first: office news, recognition, banner (D10)">
+            <Row
+              label="Community module"
+              hint="Broadcast first: office news, recognition, banner (D10)"
+            >
               <Switch checked={data.settings.community} onCheckedChange={setCommunity} />
             </Row>
             {data.settings.community && (
-              <Row label="Community feed" hint="Haves & wants, open houses (optional; posts fell 64% in the cohort)">
+              <Row
+                label="Community feed"
+                hint="Haves & wants, open houses (optional; posts fell 64% in the cohort)"
+              >
                 <Switch checked={data.settings.communityFeed} onCheckedChange={setCommunityFeed} />
               </Row>
             )}
-            <Row label="Cap tracking module" hint="Proposed (D11): cap ledger, CDA recalculation, cap notices. Off by default.">
-              <Switch checked={Boolean(data.settings.capTracking)} onCheckedChange={setCapTracking} />
+            <Row
+              label="Cap tracking module"
+              hint="Proposed (D11): cap ledger, CDA recalculation, cap notices. Off by default."
+            >
+              <Switch
+                checked={Boolean(data.settings.capTracking)}
+                onCheckedChange={setCapTracking}
+              />
             </Row>
           </div>
 

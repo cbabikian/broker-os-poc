@@ -2,7 +2,6 @@ import { useEffect, useState, type ElementType, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   MessagesSquare,
-  FileSearch,
   GalleryHorizontal,
   ArrowLeftRight,
   BadgeDollarSign,
@@ -164,10 +163,6 @@ function useEntries(): Entry[] {
     const limited = entries.filter(
       (e) => e.kind === "section" || (e.kind === "item" && keep.has(e.label)),
     );
-    limited.push(
-      { kind: "section", label: "Prototype" },
-      { kind: "item", label: "Evidence trace", icon: FileSearch, to: "/trace" },
-    );
     return limited;
   }
 
@@ -184,7 +179,6 @@ function useEntries(): Entry[] {
     { kind: "item", label: "Spacio", icon: DoorOpen, to: placeholder("connected/spacio") },
     { kind: "section", label: "Prototype" },
     { kind: "item", label: "Scenarios", icon: Sparkles, to: "/scenarios" },
-    { kind: "item", label: "Evidence trace", icon: FileSearch, to: "/trace" },
   );
   return entries;
 }
@@ -237,9 +231,9 @@ function NavLink({
   );
 }
 
-const rowBase =
-  "relative flex h-9 w-full items-center gap-3 rounded-full text-sm transition-colors";
-const rowIdle = "text-sidebar-foreground/80 hover:bg-secondary hover:text-sidebar-foreground";
+// Helix sidebar-nav: 8px item radius, brand-pale selected state, brand text on hover, no accent bar.
+const rowBase = "relative flex h-9 w-full items-center gap-3 rounded-lg text-sm transition-colors";
+const rowIdle = "text-sidebar-foreground/85 hover:bg-secondary hover:text-primary";
 const rowActive = "bg-sidebar-accent font-semibold text-sidebar-accent-foreground";
 
 function Dot({ label = "Needs attention" }: { label?: string }) {
@@ -261,9 +255,6 @@ function ItemRow({
       title={entry.label}
       className={cn(rowBase, "px-3", active ? rowActive : rowIdle)}
     >
-      {active && (
-        <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r bg-primary" />
-      )}
       <Icon className={cn("size-[18px] shrink-0", active && "text-primary")} />
       <span className="truncate">{entry.label}</span>
       {entry.dot && (
@@ -314,7 +305,7 @@ function GroupRow({
       </button>
       {open && (
         // Sub-items hang off a vertical rail running down from the group's icon.
-        <div className="relative ml-[21px] mt-0.5 space-y-0.5 border-l border-sidebar-border pl-3">
+        <div className="relative ml-[21px] mt-0.5 space-y-0.5 border-l border-border pl-3">
           {entry.children.map((c) => {
             const active = isActive(c.to, c.exact);
             return (
@@ -324,9 +315,6 @@ function GroupRow({
                 title={c.label}
                 className={cn(rowBase, "h-8 px-3", active ? rowActive : rowIdle)}
               >
-                {active && (
-                  <span className="absolute -left-[13px] top-1/2 h-5 w-0.5 -translate-y-1/2 rounded bg-primary" />
-                )}
                 <span className="truncate">{c.label}</span>
                 {c.dot && (
                   <span className="ml-auto">
@@ -361,7 +349,7 @@ function RailIcon({
       to={to}
       title={label}
       className={cn(
-        "relative mx-auto flex size-10 items-center justify-center rounded-full transition-colors",
+        "relative mx-auto flex size-10 items-center justify-center rounded-lg transition-colors",
         active
           ? "bg-sidebar-accent text-primary"
           : "text-sidebar-foreground/75 hover:bg-secondary hover:text-sidebar-foreground",
@@ -445,7 +433,12 @@ export function SideNav({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   const isActive = useIsActive();
   const [groups, setGroups] = useState<Record<string, boolean>>({});
   useEffect(() => setGroups(readGroups()), []);
-  const groupOpen = (id: string) => groups[id] ?? id === "transact";
+  const groupOpen = (id: string) => {
+    const remembered = groups[id];
+    if (remembered !== undefined) return remembered;
+    const e = entries.find((x) => x.kind === "group" && x.id === id);
+    return e?.kind === "group" ? e.children.some((c) => isActive(c.to, c.exact)) : false;
+  };
   const toggleGroup = (id: string) =>
     setGroups((g) => {
       const next = { ...g, [id]: !groupOpen(id) };
@@ -456,20 +449,20 @@ export function SideNav({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   return (
     <aside
       className={cn(
-        "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 md:flex",
+        "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-200 md:flex",
         collapsed ? "w-[68px]" : "w-64",
       )}
     >
       {/* Logo row lines up with the 64px top bar. */}
       <div
         className={cn(
-          "flex h-16 shrink-0 items-center",
+          "flex h-[68px] shrink-0 items-center",
           collapsed ? "justify-center" : "gap-2 px-4",
         )}
       >
         {!collapsed && (
           <Link to="/" className="flex min-w-0 items-center gap-2" title="Foundation home">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <span className="flex size-8 items-center justify-center rounded-[10px] bg-primary text-primary-foreground">
               <Mountain className="size-[18px]" />
             </span>
             <span className="truncate text-[17px] font-semibold tracking-tight text-foreground">

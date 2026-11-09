@@ -24,19 +24,24 @@ import { setActor } from "@/domain/actions";
 import { ROLE_LABEL } from "@/domain/permissions";
 import { useActor, useData } from "@/domain/store";
 import { DemoPanel } from "./DemoPanel";
-import { VersionSwitch } from "@/components/VersionSwitch";
-import { TraceToggle } from "@/trace/TraceUI";
 
 export function TopBar() {
   const actor = useActor();
   const data = useData();
   const openTasks = data.tasks.filter((t) => t.assigneeId === actor.id && !t.done).length;
-  const personas = ["jordan", "priya", "marcus", "melissa", "farah", "agent-12", "agent-4", "agent-8"].map((id) =>
-    data.people.find((p) => p.id === id)!,
-  );
+  const personas = [
+    "jordan",
+    "priya",
+    "marcus",
+    "melissa",
+    "farah",
+    "agent-12",
+    "agent-4",
+    "agent-8",
+  ].map((id) => data.people.find((p) => p.id === id)!);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur md:px-6">
+    <header className="sticky top-0 z-30 flex h-[68px] w-full items-center gap-3 bg-background/80 px-4 backdrop-blur md:px-8">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground md:hidden">
         <Mountain className="h-[18px] w-[18px]" />
       </span>
@@ -48,21 +53,18 @@ export function TopBar() {
             type="search"
             placeholder="Search Foundation..."
             aria-label="Search Foundation"
-            className="h-10 w-full rounded-full border border-border bg-surface/70 pl-9 pr-16 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:bg-surface focus:ring-2 focus:ring-ring/25"
+            className="h-10 w-full rounded-full border border-transparent bg-card pl-9 pr-16 text-sm text-foreground shadow-card outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20"
           />
-          <kbd className="absolute right-3 top-1/2 -translate-y-1/2 rounded border border-border bg-surface px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+          <kbd className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
             ⌘K
           </kbd>
         </div>
       </div>
 
       <div className="ml-auto flex items-center gap-1 md:gap-2">
-        <VersionSwitch />
-        <TraceToggle />
-        <DemoPanel />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="ml-1 hidden items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 sm:flex">
+            <button className="ml-1 hidden items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[#233d2d] sm:flex">
               <Plus className="h-4 w-4" /> New <ChevronDown className="h-4 w-4 opacity-80" />
             </button>
           </DropdownMenuTrigger>
@@ -84,6 +86,7 @@ export function TopBar() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <DemoPanel />
         <button
           aria-label="Help"
           className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"

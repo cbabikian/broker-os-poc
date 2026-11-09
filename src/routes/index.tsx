@@ -100,23 +100,20 @@ function Home() {
 function SecondPassBanner() {
   const { trace } = useSession();
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-info/50 bg-info-soft/50 px-4 py-3 text-sm">
-      <FileSearch className="size-5 text-info" />
-      <p className="min-w-0 flex-1">
-        <b>POC third pass.</b> Deep review (pre-review, reasons, threads, bulk approve), the gaps
-        Melissa named and the Nov 2 evidence (feedback, Pendo, onboarding cancellations). Every
-        feature is traced to its evidence and the phase it changed in
-        {trace ? " (tags are on)" : "; turn on Evidence in the top bar to see tags on each screen"}.
-        Use First pass / Third pass to compare.
-      </p>
+    <p className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+      <FileSearch className="size-4" />
+      <span>
+        Prototype: every feature here is traced to its evidence
+        {trace ? " (evidence tags are on)" : "; the flask in the top bar turns the tags on"}.
+      </span>
       <Link
         to="/trace"
         search={{ tab: "learning" }}
-        className="text-sm font-semibold text-info hover:underline"
+        className="font-semibold text-primary hover:underline"
       >
         How it learned
       </Link>
-    </div>
+    </p>
   );
 }
 

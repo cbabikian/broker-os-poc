@@ -46,7 +46,7 @@ export function TraceToggle() {
   return (
     <label
       className={cn(
-        "hidden cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold md:flex",
+        "flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold",
         trace ? "border-info/50 bg-info-soft text-info" : "border-border text-muted-foreground",
       )}
       title="Show the evidence behind each feature"

@@ -1,11 +1,13 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, BookOpenCheck, Lightbulb } from "lucide-react";
 import { Card, Chip } from "@/components/kit";
+import { cn } from "@/lib/utils";
 import { CRITIC_BY_FEATURE } from "./critic";
 import { featureById } from "./features";
 import { EVOLUTION, featuresByPhase, PHASES_SUMMARY } from "./phases";
 import { STATUS_LABEL, STATUS_TONE } from "./TraceUI";
-import type { PocPhase } from "./types";
+import type { FeatureTrace, PocPhase } from "./types";
 
 const criticFor = (prefixes: string[]) => {
   const all = Object.values(CRITIC_BY_FEATURE).flat();
@@ -26,8 +28,9 @@ export function LearningView() {
       <p className="max-w-3xl text-sm text-muted-foreground">
         Each phase adds evidence, the prototype changes to match it, an independent AI critic checks
         the result, and every correction changes how the next phase reads evidence. Phase 1 is still
-        running at /v1, phase 2 at /v2, phase 3 at /v3 (all frozen with their own demo data); phase 4a is this app.
-        Use the Phase switch in the top bar to compare any screen.
+        running at /v1, phase 2 at /v2, phase 3 at /v3 (all frozen with their own demo data); phase
+        4a is this app. Use the Phase switch in the demo panel (the flask in the top bar) to compare
+        any screen.
       </p>
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
         {PHASES_SUMMARY.map((p) => {
@@ -36,7 +39,9 @@ export function LearningView() {
           return (
             <Card key={p.phase} className="flex flex-col">
               <div className="mb-2 flex items-center gap-2">
-                <Chip tone={p.phase === 4 ? "brand" : "muted"}>Phase {p.phase === 4 ? "4a" : p.phase}</Chip>
+                <Chip tone={p.phase === 4 ? "brand" : "muted"}>
+                  Phase {p.phase === 4 ? "4a" : p.phase}
+                </Chip>
                 <span className="text-xs text-muted-foreground">{p.date}</span>
                 {p.route && (
                   <Link
@@ -61,13 +66,7 @@ export function LearningView() {
                 )}
               </Section>
               <Section title={`Features first shown (${feats.length})`}>
-                <div className="flex flex-wrap gap-1">
-                  {feats.map((f) => (
-                    <Chip key={f.id} tone={STATUS_TONE[f.status]}>
-                      {f.title.length > 42 ? `${f.title.slice(0, 40)}…` : f.title}
-                    </Chip>
-                  ))}
-                </div>
+                <FeatureChips feats={feats} />
               </Section>
               <Section title="Decisions">
                 <p>{p.decisions.join(" · ")}</p>
@@ -174,11 +173,56 @@ function Step({ phase, text, last }: { phase: PocPhase; text: string; last: bool
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="mt-3 text-sm">
-      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+    <div className="mt-4 text-sm">
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
         {title}
       </p>
       {children}
     </div>
   );
 }
+
+/** The feature list as one neutral list, status shown as a dot, with the long tail behind a toggle. */
+function FeatureChips({ feats }: { feats: FeatureTrace[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? feats : feats.slice(0, 5);
+  const grounded = feats.filter((f) => f.status === "grounded").length;
+  return (
+    <div>
+      <ul className="space-y-1">
+        {shown.map((f) => (
+          <li key={f.id} className="flex items-start gap-2 text-[13px]">
+            <span
+              aria-label={STATUS_LABEL[f.status]}
+              title={STATUS_LABEL[f.status]}
+              className={cn("mt-1.5 size-2 shrink-0 rounded-full", STATUS_DOT[f.status])}
+            />
+            <span className="min-w-0 truncate">{f.title}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+        <span>
+          {grounded} of {feats.length} grounded
+        </span>
+        {feats.length > 5 && (
+          <button
+            type="button"
+            onClick={() => setAll((v) => !v)}
+            className="font-medium text-primary hover:underline"
+          >
+            {all ? "Show fewer" : `Show all ${feats.length}`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const STATUS_DOT: Record<string, string> = {
+  grounded: "bg-ok",
+  partial: "bg-warn",
+  hypothesis: "bg-brand",
+  "design choice": "bg-info",
+  contradicted: "bg-urgent",
+};

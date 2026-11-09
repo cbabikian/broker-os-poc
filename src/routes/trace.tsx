@@ -10,7 +10,14 @@ import { FEATURES } from "@/trace/features";
 import { CLASS_LABEL, CLASS_TONE, FeatureDetail, STATUS_LABEL, STATUS_TONE } from "@/trace/TraceUI";
 import type { BuildClass, EvidenceStatus } from "@/trace/types";
 import { LearningView } from "@/trace/LearningView";
-import { isHypothesis, phaseOf, tracedIn4a, tracedIn4b, tracedIn4c, tracedUnderRules } from "@/trace/phases";
+import {
+  isHypothesis,
+  phaseOf,
+  tracedIn4a,
+  tracedIn4b,
+  tracedIn4c,
+  tracedUnderRules,
+} from "@/trace/phases";
 
 const SIGNAL_TONE: Record<string, "ok" | "urgent" | "warn" | "muted"> = {
   "win driver": "ok",
@@ -32,7 +39,9 @@ function TracePage() {
   const [view, setView] = useState<"features" | "learning">(
     search.tab === "learning" ? "learning" : "features",
   );
-  const [phase, setPhase] = useState<"all" | "1" | "2" | "3" | "4a" | "new4a" | "lab" | "4b" | "4c">("all");
+  const [phase, setPhase] = useState<
+    "all" | "1" | "2" | "3" | "4a" | "new4a" | "lab" | "4b" | "4c"
+  >("all");
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<string | null>(null);
   const rows = useMemo(
@@ -41,7 +50,17 @@ function TracePage() {
         (f) =>
           (filter === "all" || f.status === filter) &&
           (phase === "all" ||
-            (phase === "4a" ? tracedIn4a(f) : phase === "new4a" ? Boolean(f.newIn4a) : phase === "lab" ? isHypothesis(f) : phase === "4b" ? tracedIn4b(f) : phase === "4c" ? tracedIn4c(f) : String(phaseOf(f)) === phase)),
+            (phase === "4a"
+              ? tracedIn4a(f)
+              : phase === "new4a"
+                ? Boolean(f.newIn4a)
+                : phase === "lab"
+                  ? isHypothesis(f)
+                  : phase === "4b"
+                    ? tracedIn4b(f)
+                    : phase === "4c"
+                      ? tracedIn4c(f)
+                      : String(phaseOf(f)) === phase)),
       ),
     [filter, phase],
   );
@@ -51,17 +70,21 @@ function TracePage() {
   const used = new Set(FEATURES.flatMap((f) => f.capabilities));
   const caps = CAPABILITIES.filter((c) => used.has(c.id)).sort((a, b) => a.strength - b.strength);
   const critic = Object.values(CRITIC_BY_FEATURE).flat();
-  const judged = FEATURES.flatMap((f) => [...f.evidence, ...(f.against ?? [])]).filter((c) => c.judge);
-  const reads = FEATURES.filter((f) => tracedUnderRules(f) || isHypothesis(f)).flatMap((f) => f.retrieval ?? []);
+  const judged = FEATURES.flatMap((f) => [...f.evidence, ...(f.against ?? [])]).filter(
+    (c) => c.judge,
+  );
+  const reads = FEATURES.filter((f) => tracedUnderRules(f) || isHypothesis(f)).flatMap(
+    (f) => f.retrieval ?? [],
+  );
   const proven = reads.filter((r) => r.order !== "unknown").length;
 
   return (
     <FoundationShell>
       <PageHeader
-        eyebrow="POC phase 4a · Nov 6"
+        eyebrow="Prototype · lab run 4c · Nov 9"
         icon={FileSearch}
         title="Evidence trace"
-        subtitle="Every feature in this prototype, the evidence and decisions behind it, what it would take to build, and what the AI critic said. Turn on Evidence in the top bar to see these tags on the screens themselves."
+        subtitle="Every feature in this prototype, the evidence and decisions behind it, what it would take to build, and what the AI critic said. Turn on Evidence tags from the flask in the top bar to see them on the screens themselves."
       />
       <div className="mb-4">
         <Segmented
@@ -124,10 +147,22 @@ function TracePage() {
                 { value: "2", label: "Phase 2" },
                 { value: "3", label: "Phase 3" },
                 { value: "4a", label: "Traced in 4a", count: FEATURES.filter(tracedIn4a).length },
-                { value: "new4a", label: "New in 4a", count: FEATURES.filter((f) => f.newIn4a).length },
-                { value: "lab", label: "Hypotheses (lab)", count: FEATURES.filter(isHypothesis).length },
+                {
+                  value: "new4a",
+                  label: "New in 4a",
+                  count: FEATURES.filter((f) => f.newIn4a).length,
+                },
+                {
+                  value: "lab",
+                  label: "Hypotheses (lab)",
+                  count: FEATURES.filter(isHypothesis).length,
+                },
                 { value: "4b", label: "New in 4b (AI)", count: FEATURES.filter(tracedIn4b).length },
-                { value: "4c", label: "New in 4c (AI reads)", count: FEATURES.filter(tracedIn4c).length },
+                {
+                  value: "4c",
+                  label: "New in 4c (AI reads)",
+                  count: FEATURES.filter(tracedIn4c).length,
+                },
               ]}
             />
           </div>

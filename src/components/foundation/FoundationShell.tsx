@@ -54,7 +54,9 @@ export function FoundationShell({
         <div className="flex w-full flex-1">
           <main
             className={
-              wide ? "min-w-0 flex-1 px-4 py-6 md:px-6" : "min-w-0 flex-1 px-4 py-6 md:px-8"
+              wide
+                ? "min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8"
+                : "min-w-0 flex-1 px-4 py-6 md:px-10 md:py-8"
             }
           >
             <div className={wide ? "" : "mx-auto max-w-6xl"}>{children}</div>
@@ -74,7 +76,7 @@ export function FoundationShell({
       {aspen === "pill" && (
         <button
           type="button"
-          className="fixed bottom-5 right-5 z-20 flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2.5 text-sm font-semibold shadow-[var(--shadow-card)] hover:border-primary/40"
+          className="fixed bottom-5 right-5 z-20 flex items-center gap-2 rounded-full bg-surface px-4 py-2.5 text-sm font-semibold shadow-[var(--shadow-raised)] hover:bg-accent"
           title="Aspen (not part of this POC)"
         >
           <Sparkles className="size-4 text-primary" /> Ask Aspen

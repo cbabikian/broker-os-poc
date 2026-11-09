@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap");
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
@@ -80,56 +80,59 @@
 }
 
 :root {
-  --radius: 0.75rem;
-  /* Helix 3 Foundation OS canvas: pale brand green (#e5ede7 family) under white cards */
-  --background: oklch(0.972 0.01 150);
-  --foreground: oklch(0.26 0.02 60);
-  --card: oklch(0.995 0.004 90);
-  --card-foreground: oklch(0.26 0.02 60);
-  --popover: oklch(0.995 0.004 90);
-  --popover-foreground: oklch(0.26 0.02 60);
-  --primary: oklch(0.53 0.11 152);
-  --primary-foreground: oklch(0.99 0.005 120);
-  --secondary: oklch(0.95 0.015 85);
-  --secondary-foreground: oklch(0.32 0.03 70);
-  --muted: oklch(0.955 0.012 85);
-  --muted-foreground: oklch(0.53 0.02 70);
-  --accent: oklch(0.94 0.04 152);
-  --accent-foreground: oklch(0.38 0.09 152);
-  --destructive: oklch(0.56 0.21 27);
-  --destructive-foreground: oklch(0.99 0.005 90);
-  --border: oklch(0.9 0.012 80);
-  --input: oklch(0.9 0.012 80);
-  --ring: oklch(0.53 0.11 152);
-  --surface: oklch(1 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.3 0.02 60);
-  --sidebar-primary: oklch(0.53 0.11 152);
-  --sidebar-primary-foreground: oklch(0.99 0.005 120);
-  --sidebar-accent: oklch(0.945 0.04 152);
-  --sidebar-accent-foreground: oklch(0.38 0.09 152);
-  --sidebar-border: oklch(0.92 0.01 80);
-  --sidebar-ring: oklch(0.53 0.11 152);
-  --shadow-card: 0 1px 2px oklch(0.3 0.02 60 / 0.05), 0 6px 20px oklch(0.3 0.02 60 / 0.06);
-  /* Urgency scale */
-  --urgent: oklch(0.55 0.2 27);
-  --urgent-foreground: oklch(0.99 0.005 90);
-  --urgent-soft: oklch(0.95 0.04 27);
-  --warn: oklch(0.62 0.15 55);
-  --warn-foreground: oklch(0.99 0.005 90);
-  --warn-soft: oklch(0.955 0.045 70);
-  --info: oklch(0.55 0.11 250);
-  --info-foreground: oklch(0.99 0.005 90);
-  --info-soft: oklch(0.95 0.035 250);
-  --ok: oklch(0.53 0.11 152);
-  --ok-foreground: oklch(0.99 0.005 120);
-  --ok-soft: oklch(0.94 0.04 152);
-  --shadow-urgent: 0 2px 4px oklch(0.55 0.2 27 / 0.08), 0 10px 30px oklch(0.3 0.02 60 / 0.1);
+  /* Helix 3 tokens (design-system/develop/helix-3/tokens.json): card radius 14px, canvas gray.50, white cards with the
+     Helix card shadow and no stroke, brand #236847 with brand-pale #e5ede7 for selected states. */
+  --radius: 0.875rem;
+  --background: #f9fafb;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary: #236847;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #374151;
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280;
+  --accent: #e5ede7;
+  --accent-foreground: #236847;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #e5e7eb;
+  --input: #d1d5db;
+  --ring: #236847;
+  --surface: #ffffff;
+  --chart-1: #236847;
+  --chart-2: #3e6fdf;
+  --chart-3: #f15423;
+  --chart-4: #488563;
+  --chart-5: #9ca3af;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #111827;
+  --sidebar-primary: #236847;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e5ede7;
+  --sidebar-accent-foreground: #236847;
+  --sidebar-border: #f3f4f6;
+  --sidebar-ring: #236847;
+  --shadow-card: 0px 0px 1px rgba(0, 0, 0, 0.2), 0px 1px 2px rgba(0, 0, 0, 0.1);
+  --shadow-raised: 0px 0px 1px rgba(0, 0, 0, 0.2), 0px 4px 8px rgba(0, 0, 0, 0.1);
+  /* Status scale on the Helix palette: red for blocking, orange (the brand accent family) for attention,
+     blue for information, brand green for ok. */
+  --urgent: #dc2626;
+  --urgent-foreground: #ffffff;
+  --urgent-soft: #fef2f2;
+  --warn: #c2410c;
+  --warn-foreground: #ffffff;
+  --warn-soft: #fff7ed;
+  --info: #1d4ed8;
+  --info-foreground: #ffffff;
+  --info-soft: #eff6ff;
+  --ok: #047857;
+  --ok-foreground: #ffffff;
+  --ok-soft: #ecfdf5;
+  --shadow-urgent: 0px 0px 1px rgba(220, 38, 38, 0.35), 0px 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 .dark {
@@ -176,7 +179,7 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family:
-      "Inter",
+      "Instrument Sans",
       ui-sans-serif,
       system-ui,
       -apple-system,
@@ -192,21 +195,19 @@
 
 @utility surface-card {
   background-color: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
 
 @utility placeholder-card {
   border: 1px dashed var(--color-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   background-color: color-mix(in oklab, var(--color-card) 70%, transparent);
 }
 
 @utility priority-card {
   background-color: var(--color-card);
-  border: 1px solid color-mix(in oklab, var(--color-urgent) 22%, var(--color-border));
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-urgent);
 }
 
@@ -275,9 +276,9 @@
 
 /* Summit Realty Group brand accent — used only for brokerage-owned content */
 :root {
-  --brand: oklch(0.44 0.1 268);
-  --brand-foreground: oklch(0.99 0.005 90);
-  --brand-soft: oklch(0.955 0.03 268);
+  --brand: #2f55b8;
+  --brand-foreground: #ffffff;
+  --brand-soft: #f1f5ff;
 }
 
 .official-post {

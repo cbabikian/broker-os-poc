@@ -15,7 +15,11 @@ export function Ai4cTag({ className }: { className?: string }) {
   return (
     <span title="Recorded output of a fresh model session over the fictional documents, replayed from fixtures. A stand-in for form-recognition-service, not its output. Line numbers were aligned to the quoted text within two lines where the model's were off.">
       <Chip tone="brand" {...(className ? { className } : {})}>
-        <Sparkles className="size-3" /> AI suggestion · {AI_LABEL} · stand-in for the service
+        <Sparkles className="size-3" /> AI suggestion · recorded model output · stand-in for the
+        service
+        <span className="hidden text-brand/70 2xl:inline">
+          · {AI_LABEL.replace("recorded model output · ", "")}
+        </span>
       </Chip>
     </span>
   );
@@ -27,7 +31,11 @@ export function ConfidenceChip({ value }: { value: number }) {
     <span
       className={cn(
         "rounded-full px-1.5 py-0.5 text-[10px] font-medium",
-        pct >= 85 ? "bg-ok-soft text-ok" : pct >= 60 ? "bg-warn-soft text-warn" : "bg-secondary text-muted-foreground",
+        pct >= 85
+          ? "bg-ok-soft text-ok"
+          : pct >= 60
+            ? "bg-warn-soft text-warn"
+            : "bg-secondary text-muted-foreground",
       )}
       title="The model's own confidence in this reading"
     >
@@ -66,7 +74,11 @@ export function SourceLine({
         <Quote className="size-3" /> {label ? `${label} · ` : ""}
         {where}
       </span>
-      {quote && <span className="mt-0.5 block font-mono text-[11px] leading-snug text-foreground/90">“{quote}”</span>}
+      {quote && (
+        <span className="mt-0.5 block font-mono text-[11px] leading-snug text-foreground/90">
+          “{quote}”
+        </span>
+      )}
     </button>
   );
 }
@@ -100,8 +112,12 @@ export function PkgDocViewer({
     );
   const mine = highlights.filter((h) => h.documentId === pdoc.id);
   const isFocus = (page: number, line: number) =>
-    focus?.documentId === pdoc.id && focus.page === page && line >= focus.lineStart && line <= focus.lineEnd;
-  const isHit = (page: number, line: number) => mine.some((h) => h.page === page && line >= h.lineStart && line <= h.lineEnd);
+    focus?.documentId === pdoc.id &&
+    focus.page === page &&
+    line >= focus.lineStart &&
+    line <= focus.lineEnd;
+  const isHit = (page: number, line: number) =>
+    mine.some((h) => h.page === page && line >= h.lineStart && line <= h.lineEnd);
   return (
     <div className="mx-auto max-w-[680px] space-y-6">
       {pdoc.pages.map((page) => (
@@ -119,7 +135,9 @@ export function PkgDocViewer({
               const f = isFocus(page.n, n);
               return (
                 <li key={n} className="flex gap-3">
-                  <span className="w-6 shrink-0 select-none text-right text-[10px] text-neutral-300">{n}</span>
+                  <span className="w-6 shrink-0 select-none text-right text-[10px] text-neutral-300">
+                    {n}
+                  </span>
                   <div
                     ref={f && n === focus?.lineStart ? focusRef : undefined}
                     className={cn(
@@ -141,4 +159,5 @@ export function PkgDocViewer({
 }
 
 /** Lines for a region as plain text (for tooltips and tests). */
-export const regionText = (pkgId: string | undefined, region: AiRegion) => regionLines(pkgId, region)?.lines.join(" ") ?? "";
+export const regionText = (pkgId: string | undefined, region: AiRegion) =>
+  regionLines(pkgId, region)?.lines.join(" ") ?? "";

@@ -81,7 +81,7 @@ export function VersionSwitch() {
     <div
       role="group"
       aria-label="POC phase"
-      className="hidden items-center rounded-full border border-border bg-surface p-0.5 text-xs font-semibold md:flex"
+      className="flex items-center rounded-full border border-border bg-surface p-0.5 text-xs font-semibold"
     >
       {(["v1", "v2", "v3", "v4"] as Phase[]).map((v) => {
         const on = v === current;

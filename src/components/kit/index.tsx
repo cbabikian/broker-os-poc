@@ -26,14 +26,14 @@ export function PageHeader({
   icon?: ElementType;
 }) {
   return (
-    <header className="mb-5 flex flex-wrap items-end gap-3">
+    <header className="mb-6 flex flex-wrap items-end gap-3">
       <div className="min-w-0 flex-1">
         {eyebrow && (
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             {eyebrow}
           </p>
         )}
-        <h1 className="mt-0.5 flex items-center gap-2 text-2xl font-semibold tracking-tight text-foreground md:text-[28px]">
+        <h1 className="mt-0.5 flex items-center gap-2 text-[26px] font-semibold tracking-tight text-foreground md:text-[30px]">
           {Icon && <Icon className="size-6 text-primary" />}
           {title}
         </h1>
@@ -60,12 +60,12 @@ export function Card({
   return (
     <section className={cn("surface-card overflow-hidden", className)}>
       {(title || action) && (
-        <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-          {title && <h2 className="text-sm font-semibold text-foreground">{title}</h2>}
+        <div className="flex items-center gap-2 px-5 pb-1 pt-4">
+          {title && <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>}
           {action && <div className="ml-auto flex items-center gap-2">{action}</div>}
         </div>
       )}
-      <div className={pad ? "p-4" : ""}>{children}</div>
+      <div className={pad ? (title || action ? "px-5 pb-5 pt-2" : "p-5") : ""}>{children}</div>
     </section>
   );
 }
@@ -100,11 +100,11 @@ export function Stat({
   hint?: ReactNode;
 }) {
   return (
-    <div className="surface-card px-4 py-3">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+    <div className="surface-card px-5 py-4">
+      <p className="text-[13px] font-medium text-muted-foreground">{label}</p>
       <p
         className={cn(
-          "mt-1 text-2xl font-semibold tabular-nums",
+          "mt-1 text-[28px] font-semibold leading-tight tabular-nums",
           tone !== "default" && TONE_TEXT[tone],
         )}
       >
@@ -146,7 +146,7 @@ export function Chip({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold",
+        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium",
         TONE[tone],
         className,
       )}
@@ -308,25 +308,25 @@ export function Segmented<T extends string>({
   options: { value: T; label: ReactNode; count?: number }[];
 }) {
   return (
-    <div className="inline-flex flex-wrap gap-1 rounded-full border border-border bg-surface p-1">
+    <div className="inline-flex flex-wrap gap-0.5 rounded-[14px] bg-secondary p-1">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors",
+            "inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[13px] transition-colors",
             value === o.value
-              ? "bg-primary font-semibold text-primary-foreground"
-              : "text-muted-foreground hover:bg-secondary",
+              ? "bg-card font-semibold text-foreground shadow-card"
+              : "text-muted-foreground hover:text-foreground",
           )}
         >
           {o.label}
           {o.count !== undefined && (
             <span
               className={cn(
-                "rounded-full px-1.5 text-[11px] font-bold tabular-nums",
-                value === o.value ? "bg-primary-foreground/20" : "bg-secondary",
+                "rounded-full px-1.5 text-[11px] font-semibold tabular-nums",
+                value === o.value ? "bg-accent text-accent-foreground" : "bg-card",
               )}
             >
               {o.count}
