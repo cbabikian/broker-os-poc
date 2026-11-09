@@ -1,0 +1,331 @@
+{
+ "flow": "G",
+ "package": "pkg-clean",
+ "run": "G-pkg-clean",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-clean-contract": "d5ff6cd7f3871a17",
+  "pkg-clean-financing-addendum": "ced1df922513f1a2",
+  "pkg-clean-hoa-addendum": "f4d81cb7a1e06b99",
+  "pkg-clean-disclosure": "fc2f5f0f26adfd8e",
+  "pkg-clean-buyer-rep": "d61161ad2e7b1fa4",
+  "pkg-clean-amend-1": "8981d4d3077bf83d",
+  "pkg-clean-funding-request": "cad3f1214a85a485"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "answers": [
+   {
+    "key": "financed",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-clean-contract",
+      "page": 1,
+      "lineStart": 27,
+      "lineEnd": 28,
+      "quote": "4.1 Third-party financing: Buyer will obtain a conventional first-lien loan in the amount of $489,600 (80% of the sales price) from Hill Country Mortgage, on the terms stated in the attached Third Party Financing Addendum.",
+      "says": true
+     },
+     {
+      "documentId": "pkg-clean-contract",
+      "page": 1,
+      "lineStart": 24,
+      "lineEnd": 24,
+      "quote": "3.2 Sum of all financing described in Paragraph 4: $489,600",
+      "says": true
+     },
+     {
+      "documentId": "pkg-clean-financing-addendum",
+      "page": 1,
+      "lineStart": 7,
+      "lineEnd": 8,
+      "quote": "1.1 Conventional financing: a first-lien loan in the principal amount of $489,600 (80% of the sales price) from Hill Country Mortgage, for a term of 30 years",
+      "says": true
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract paragraph 4.1 and the Third Party Financing Addendum state a $489,600 conventional loan from Hill Country Mortgage."
+   },
+   {
+    "key": "shortSale",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-clean-contract",
+      "page": 3,
+      "lineStart": 28,
+      "lineEnd": 28,
+      "quote": "23. LIENS AND PAYOFF. Seller represents that the sales price is sufficient to pay all liens against the Property at closing and that no lender approval of a short payoff is required.",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Contract paragraph 23 states explicitly that no lender approval of a short payoff is required."
+   },
+   {
+    "key": "sellerFinanced",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-clean-contract",
+      "page": 1,
+      "lineStart": 30,
+      "lineEnd": 30,
+      "quote": "4.3 Seller financing: none. Assumption: none.",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract paragraph 4.3 states seller financing is none."
+   },
+   {
+    "key": "hoa",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-clean-contract",
+      "page": 1,
+      "lineStart": 21,
+      "lineEnd": 21,
+      "quote": "2.5 Owners association: The Property IS subject to mandatory membership in the Pecan Hollow Homeowners Association. See the attached Owners Association Addendum.",
+      "says": true
+     },
+     {
+      "documentId": "pkg-clean-hoa-addendum",
+      "page": 1,
+      "lineStart": 6,
+      "lineEnd": 6,
+      "quote": "1. ASSOCIATION. The Property is subject to mandatory membership in the Pecan Hollow Homeowners Association, Inc. (\"Association\").",
+      "says": true
+     },
+     {
+      "documentId": "pkg-clean-disclosure",
+      "page": 1,
+      "lineStart": 29,
+      "lineEnd": 29,
+      "quote": "4.3 Owners association: The Property IS subject to a mandatory owners association (Pecan Hollow Homeowners Association), dues $85 per month.",
+      "says": true
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract, HOA addendum and Seller's Disclosure all state mandatory membership in the Pecan Hollow Homeowners Association."
+   },
+   {
+    "key": "pre1978",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-clean-contract",
+      "page": 2,
+      "lineStart": 6,
+      "lineEnd": 6,
+      "quote": "7.2 Lead-based paint: the dwelling was constructed in 2009, after 1978; no lead-based paint disclosure is required.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-clean-disclosure",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "Year built: 2009 (per Travis Central Appraisal District).",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract 7.2 and the Seller's Disclosure both state the dwelling was built in 2009."
+   },
+   {
+    "key": "floodZone",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-clean-disclosure",
+      "page": 1,
+      "lineStart": 27,
+      "lineEnd": 27,
+      "quote": "4.1 Flood zone: The Property is NOT located in a FEMA-designated special flood hazard area (Zone X per the current flood map).",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Seller's Disclosure 4.1 states the property is not in a FEMA special flood hazard area (Zone X)."
+   },
+   {
+    "key": "closingExtended",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-clean-amend-1",
+      "page": 1,
+      "lineStart": 8,
+      "lineEnd": 8,
+      "quote": "[x] 2. CLOSING DATE. The closing date in Paragraph 9 of the contract is changed from December 15, 2026 to December 22, 2026.",
+      "says": true
+     },
+     {
+      "documentId": "pkg-clean-contract",
+      "page": 1,
+      "lineStart": 5,
+      "lineEnd": 5,
+      "quote": "Sales price: $612,000          Closing date: December 15, 2026",
+      "says": true
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Amendment No. 1 (marked item 2) moves closing from the contract's December 15, 2026 to December 22, 2026."
+   },
+   {
+    "key": "coopBroker",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-clean-contract",
+      "page": 2,
+      "lineStart": 13,
+      "lineEnd": 14,
+      "quote": "8.1 Listing broker Riverbend Realty (Hannah Lindqvist) represents Seller. 8.2 Selling broker Summit Realty Group (Austin Central) (Jordan Blake) represents Buyer.",
+      "says": true
+     },
+     {
+      "documentId": "pkg-clean-funding-request",
+      "page": 1,
+      "lineStart": 12,
+      "lineEnd": 12,
+      "quote": "Cooperating broker: Riverbend Realty (Hannah Lindqvist), listing broker",
+      "says": true
+     },
+     {
+      "documentId": "pkg-clean-funding-request",
+      "page": 1,
+      "lineStart": 18,
+      "lineEnd": 18,
+      "quote": "Source of commission: Cooperative compensation offered by listing broker Riverbend Realty (3% of sales price)",
+      "says": true
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Contract names Riverbend Realty as listing broker on the other side; funding request names it as cooperating broker."
+   },
+   {
+    "key": "waterDistrict",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-clean-disclosure",
+      "page": 1,
+      "lineStart": 28,
+      "lineEnd": 28,
+      "quote": "4.2 Water or utility district: The Property is NOT located in a municipal utility district (MUD) or any other water district or special utility district.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-clean-disclosure",
+      "page": 1,
+      "lineStart": 13,
+      "lineEnd": 13,
+      "quote": "Water source: city of Austin.   Sewer: city of Austin.",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Seller's Disclosure 4.2 states the property is not in a MUD or other water or special utility district."
+   },
+   {
+    "key": "manufactured",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-clean-contract",
+      "page": 1,
+      "lineStart": 15,
+      "lineEnd": 16,
+      "quote": "2.1 Improvements: the single-family house, attached two-car garage, fences, and all other permanently installed fixtures and improvements attached to the real property.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-clean-disclosure",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "Type: single-family detached residence, two stories.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-clean-disclosure",
+      "page": 1,
+      "lineStart": 12,
+      "lineEnd": 12,
+      "quote": "Foundation: slab on grade.",
+      "says": false
+     }
+    ],
+    "confidence": 0.8,
+    "note": "Dwelling is described as a two-story single-family house on a slab foundation; no document mentions a manufactured or mobile home."
+   },
+   {
+    "key": "land",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-clean-contract",
+      "page": 1,
+      "lineStart": 14,
+      "lineEnd": 15,
+      "quote": "together with all improvements, fixtures and the items listed below (\"Property\"). 2.1 Improvements: the single-family house, attached two-car garage, fences, and all other permanently installed",
+      "says": false
+     },
+     {
+      "documentId": "pkg-clean-disclosure",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "Year built: 2009 (per Travis Central Appraisal District).   Type: single-family detached residence, two stories.",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Contract paragraph 2 conveys the land together with a single-family house and garage; the disclosure describes a two-story residence."
+   },
+   {
+    "key": "inHouse",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-clean-contract",
+      "page": 2,
+      "lineStart": 13,
+      "lineEnd": 14,
+      "quote": "8.1 Listing broker Riverbend Realty (Hannah Lindqvist) represents Seller. 8.2 Selling broker Summit Realty Group (Austin Central) (Jordan Blake) represents Buyer.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-clean-contract",
+      "page": 3,
+      "lineStart": 35,
+      "lineEnd": 36,
+      "quote": "Listing broker: Riverbend Realty   License: 0612345   Agent: Hannah Lindqvist   hlindqvist@riverbendrealty.example Selling broker: Summit Realty Group (Austin Central)   License: 9004412   Agent: Jordan Blake   jblake@summitrealtygroup.example",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Contract shows two different brokerages (Riverbend Realty for Seller, Summit Realty Group for Buyer) with different license numbers."
+   }
+  ]
+ }
+}

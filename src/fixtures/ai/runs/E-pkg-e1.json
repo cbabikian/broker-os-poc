@@ -1,0 +1,189 @@
+{
+ "flow": "E",
+ "package": "pkg-e1",
+ "run": "E-pkg-e1",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-e1-contract": "cf472f32c1e7b97c",
+  "pkg-e1-condo-addendum": "04f8d86d6b236df8",
+  "pkg-e1-disclosure": "e361e6a3894a2b21",
+  "pkg-e1-lead-paint": "295ccc834dc2f0e1",
+  "pkg-e1-buyer-rep": "4340b2c96be99f19",
+  "pkg-e1-financing-addendum": "bdabb61835f9a35d"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "summary": "2 findings block closing or funding: the contract says all-cash while a signed Third Party Financing Addendum is in the package, and the Seller's Disclosure Notice is unsigned by Seller.\n4 items must be fixed before approval and 1 should be checked: seller initials missing on contract page 2, uninitialed handwritten option-period change, financing addendum box unchecked, Unit 7B on the Condominium Addendum, and the deal record's pre-1978 flag.",
+  "findings": [
+   {
+    "id": "E-1",
+    "level": "execution",
+    "category": "missingInitials",
+    "tier": 2,
+    "title": "Contract: Seller initials blank in page 2 footer",
+    "detail": "Pages 1 and 3 of the contract carry Buyer initials MD and Seller initials CV. The page 2 footer shows Buyer initials MD but the Seller initials field is blank, so Seller's acknowledgment of page 2 (property condition, brokers, closing, possession, special provisions, expenses, prorations, casualty) is undetermined.",
+    "suggestedFix": "Obtain Seller's initials on contract page 2.",
+    "documentId": "pkg-e1-contract",
+    "region": {
+     "documentId": "pkg-e1-contract",
+     "page": 2,
+     "lineStart": 38,
+     "lineEnd": 38
+    },
+    "quote": "Page 2 of 3   Buyer initials: MD   Seller initials: ____",
+    "confidence": 0.95
+   },
+   {
+    "id": "E-2",
+    "level": "execution",
+    "category": "unapprovedAlteration",
+    "tier": 2,
+    "title": "Contract: handwritten change to option period (10 to 7 days) not initialed by Seller (page 3, para 20.2)",
+    "detail": "Paragraph 20.2 shows '10 days' struck out and '7 days' handwritten, with initials 'MD / ____'. Buyer initialed the change; Seller did not. Whether the option period is 7 or 10 days after the November 5, 2026 effective date is undetermined, which affects the Buyer's termination deadline.",
+    "suggestedFix": "Obtain Seller's initials beside the option-period change, or execute an amendment stating the agreed option period.",
+    "documentId": "pkg-e1-contract",
+    "region": {
+     "documentId": "pkg-e1-contract",
+     "page": 3,
+     "lineStart": 19,
+     "lineEnd": 19
+    },
+    "quote": "20.2 Option period: ~~10 days~~ 7 days (handwritten) after the effective date.   Initials: MD / ____",
+    "confidence": 0.95
+   },
+   {
+    "id": "E-3",
+    "level": "consistency",
+    "category": "inconsistencyBetweenDocuments",
+    "tier": 1,
+    "title": "Contract says all-cash with $0 financing, but a signed Third Party Financing Addendum provides a $480,000 loan",
+    "detail": "Contract paragraph 4.1 states the purchase is all cash with no financing contingency, and paragraph 3.2 lists financing of $0 with a $600,000 cash portion. The Third Party Financing Addendum in the package, signed and dated by both parties on 11/05/2026, provides for a $480,000 conventional first-lien loan from Hill Country Mortgage with a buyer financing-approval termination right through November 26, 2026, and states it controls over inconsistent contract provisions. The deal record marks the deal as financed. Whether the contract is contingent on financing, and what the cash portion at closing is, is undetermined.",
+    "suggestedFix": "Confirm with the parties whether the sale is financed; execute an amendment correcting paragraphs 3 and 4 and the paragraph 21 addenda list, or remove the financing addendum if the sale is all-cash.",
+    "documentId": "pkg-e1-contract",
+    "region": {
+     "documentId": "pkg-e1-contract",
+     "page": 1,
+     "lineStart": 27,
+     "lineEnd": 27
+    },
+    "quote": "4.1 All cash. Buyer will pay the entire sales price in cash at closing. This contract is NOT contingent on Buyer",
+    "comparedWith": {
+     "documentId": "pkg-e1-financing-addendum",
+     "page": 1,
+     "lineStart": 8,
+     "lineEnd": 8,
+     "quote": "1.1 Conventional financing: a first-lien loan in the principal amount of $480,000 (80% of the sales price)"
+    },
+    "confidence": 0.95
+   },
+   {
+    "id": "E-4",
+    "level": "consistency",
+    "category": "checkboxNotMarked",
+    "tier": 2,
+    "title": "Contract para 21: Third Party Financing Addendum box unchecked, yet the addendum is in the package fully signed",
+    "detail": "Paragraph 21 lists the Condominium Association Addendum, Seller's Disclosure Notice and Lead-Based Paint Disclosure as checked, and shows the Third Party Financing Addendum unchecked with the note 'not applicable; all-cash purchase'. The package nonetheless contains a Third Party Financing Addendum signed by Buyer and Seller on 11/05/2026. Whether the addendum is part of the contract is undetermined.",
+    "suggestedFix": "If the sale is financed, have both parties mark the paragraph 21 financing addendum box (initialed) or amend the addenda list.",
+    "documentId": "pkg-e1-contract",
+    "region": {
+     "documentId": "pkg-e1-contract",
+     "page": 3,
+     "lineStart": 26,
+     "lineEnd": 26
+    },
+    "quote": "[ ] Third Party Financing Addendum (not applicable; all-cash purchase)",
+    "comparedWith": {
+     "documentId": "pkg-e1-financing-addendum",
+     "page": 1,
+     "lineStart": 35,
+     "lineEnd": 36,
+     "quote": "Buyer signature: /s/ Marcus Dunne   Date: 11/05/2026 Seller signature: /s/ Celeste Varga   Date: 11/05/2026"
+    },
+    "confidence": 0.9
+   },
+   {
+    "id": "E-5",
+    "level": "consistency",
+    "category": "propertyTransactionDetails",
+    "tier": 2,
+    "title": "Condominium Association Addendum: property shown as Unit 7B, contract and all other documents say Unit 7A",
+    "detail": "The Condominium Association Addendum header describes the property as 2200 Barton Creek Blvd, Unit 7B. The contract (header and paragraph 2), the Seller's Disclosure Notice, the Lead-Based Paint Disclosure, the Buyer Representation Agreement, the Third Party Financing Addendum and the deal record all state Unit 7A. Which unit the addendum covers is undetermined.",
+    "suggestedFix": "Correct the unit number on the Condominium Association Addendum to 7A, initialed by both parties.",
+    "documentId": "pkg-e1-condo-addendum",
+    "region": {
+     "documentId": "pkg-e1-condo-addendum",
+     "page": 1,
+     "lineStart": 2,
+     "lineEnd": 2
+    },
+    "quote": "Addendum to the contract concerning 2200 Barton Creek Blvd, Unit 7B, Austin, TX 78735",
+    "comparedWith": {
+     "documentId": "pkg-e1-contract",
+     "page": 1,
+     "lineStart": 3,
+     "lineEnd": 3,
+     "quote": "Property address: 2200 Barton Creek Blvd, Unit 7A, Austin, TX 78735"
+    },
+    "confidence": 0.95
+   },
+   {
+    "id": "E-6",
+    "level": "execution",
+    "category": "missingSignature",
+    "tier": 1,
+    "title": "Seller's Disclosure Notice: Seller signature and date blank",
+    "detail": "Buyer signed the acknowledgment on 11/05/2026 and the footer shows Seller initials CV, but the Seller signature and date on the Seller's Statement are blank. The notice is dated October 30, 2026 and the contract (paragraph 7.1) states Buyer received it, but without Seller's signature the disclosure is not executed by Seller and the date Seller's knowledge speaks to is undetermined.",
+    "suggestedFix": "Obtain Seller's signature and date on the Seller's Disclosure Notice.",
+    "documentId": "pkg-e1-disclosure",
+    "region": {
+     "documentId": "pkg-e1-disclosure",
+     "page": 1,
+     "lineStart": 37,
+     "lineEnd": 37
+    },
+    "quote": "Seller signature: ____________   Date: ________",
+    "confidence": 0.95
+   },
+   {
+    "id": "E-7",
+    "level": "requirements",
+    "category": "propertyTransactionDetails",
+    "tier": 3,
+    "title": "Deal record marks pre1978 false, but the contract and disclosures state the building was built in 1971",
+    "detail": "Contract paragraph 7.2, the Seller's Disclosure Notice (Year built: 1971) and the Lead-Based Paint Disclosure (Year built: 1971) all state the building predates 1978, and a Lead-Based Paint Disclosure signed by all four parties is in the package. The deal record condition pre1978 is false. The lead-paint requirement appears satisfied by the documents; only the deal record flag disagrees.",
+    "suggestedFix": "Update the deal record pre1978 condition to true so the lead-based paint requirement is tracked.",
+    "documentId": "pkg-e1-contract",
+    "region": {
+     "documentId": "pkg-e1-contract",
+     "page": 2,
+     "lineStart": 6,
+     "lineEnd": 6
+    },
+    "quote": "7.2 Lead-based paint: the building was constructed in 1971, before 1978. The attached Lead-Based Paint Disclosure",
+    "confidence": 0.85
+   }
+  ],
+  "checkedClean": [
+   "Contract: header address 2200 Barton Creek Blvd, Unit 7A, Austin, TX 78735 matches deal record and page 2/3 headers",
+   "Contract: Buyer Marcus Dunne and Seller Celeste Varga match deal record; brokers and agents match deal record parties",
+   "Contract: sales price $600,000 matches deal record and funding request; paragraph 3 arithmetic (600,000 + 0 = 600,000) internally consistent",
+   "Contract: closing date December 12, 2026 matches deal record and funding request; effective date November 5, 2026 matches execution dates 11/05/2026",
+   "Contract: earnest money $6,000 to Bluebonnet Title Co.; escrow/title company matches funding request; no deposit figure in deal record to compare",
+   "Contract: paragraph 2.5 and 21 reference Condominium Association Addendum, Seller's Disclosure Notice dated October 30, 2026 and Lead-Based Paint Disclosure; all three are present in the package",
+   "Contract: Buyer and Seller signature blocks signed and dated 11/05/2026; page 1 and page 3 footers initialed MD and CV",
+   "Contract: survey not required for condominium unit (6.3); no seller financing, no assumption (4.2)",
+   "Condominium Association Addendum: effective date, sales price, buyer and seller match contract; signed and dated by both parties 11/05/2026; footer initialed MD and CV; association name matches contract 2.5",
+   "Condominium Association Addendum: dues $410 per month matches Seller's Disclosure Notice 4.2",
+   "Seller's Disclosure Notice: address, parties and price match contract; notice date October 30, 2026 matches contract 7.1; buyer acknowledgment signed and dated 11/05/2026; footer initialed MD and CV",
+   "Seller's Disclosure Notice: flood zone NOT in special flood hazard area (consistent with deal record floodZone false); HOA yes (consistent with deal record hoa true); no manufactured home or land-only indicators",
+   "Lead-Based Paint Disclosure: address, parties, price, effective date match contract; A.1, A.2 and B.3 each have exactly one box checked; signed and dated by Seller, Buyer, listing agent and selling agent 11/05/2026; footer initialed MD and CV",
+   "Buyer Representation Agreement: client Marcus Dunne and broker Summit Realty Group (Austin Central), agent Jordan Blake match deal record; term October 28, 2026 to April 28, 2027 covers the contract effective date",
+   "Buyer Representation Agreement: 3% fee matches funding request commission rate 0.03; paragraph 10 states no referral fee, matching deal record referral null; signed and dated by client and broker 10/28/2026; both page footers initialed MD and JB; paragraph 8 acknowledgment initialed MD",
+   "Third Party Financing Addendum: address, effective date, price, buyer and seller match contract; signed and dated by both parties 11/05/2026; footer initialed MD and CV; financing approval deadline November 26, 2026 stated",
+   "Deal record: inHouse false consistent with different listing and selling brokers; coopBroker true consistent with separate Riverbend Realty listing broker; no amendments in deal record and none in package"
+  ]
+ }
+}

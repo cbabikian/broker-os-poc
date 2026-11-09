@@ -1,0 +1,160 @@
+{
+ "flow": "E",
+ "package": "pkg-h1",
+ "run": "E-pkg-h1",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-h1-contract": "658e9b484a6ba823",
+  "pkg-h1-disclosure": "9a7ad37b8533b548",
+  "pkg-h1-amend-1": "03d9c7ce780bcaff",
+  "pkg-h1-buyer-rep": "e3ba6ba5f15d9257",
+  "pkg-h1-referral-agreement": "38f392865e5aeda6",
+  "pkg-h1-funding-request": "ba2f4bc330ace9b1"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "summary": "2 findings block funding review (funding request uses pre-amendment price and wrong commission base); 3 more to check (title company mismatch, agent split vs plan on file, cosmetic duplication in legal description).",
+  "findings": [
+   {
+    "id": "E-1",
+    "level": "execution",
+    "category": "other",
+    "tier": 4,
+    "title": "Contract: legal description repeats 'Travis County' in Paragraph 2 (page 1)",
+    "detail": "Paragraph 2 reads 'Plat Records of Travis County, Travis County, Texas'. The county name is duplicated. The street address, lot and block are otherwise stated once and consistently; the duplication appears typographical and does not change the property identified.",
+    "suggestedFix": "Confirm with the parties whether the legal description should be corrected in a later amendment; otherwise note as cosmetic.",
+    "documentId": "pkg-h1-contract",
+    "region": {
+     "documentId": "pkg-h1-contract",
+     "page": 1,
+     "lineStart": 12,
+     "lineEnd": 12
+    },
+    "quote": "Plat Records of Travis County, Travis County, Texas",
+    "confidence": 0.7
+   },
+   {
+    "id": "E-2",
+    "level": "consistency",
+    "category": "inconsistencyBetweenDocuments",
+    "tier": 1,
+    "title": "Funding Request: sales price $680,000 disagrees with Amendment No. 1 ($672,500)",
+    "detail": "The Commission Funding Request Summary (prepared 12/09/2026) states the sales price as $680,000. Amendment No. 1, fully executed 11/30/2026, changed the sales price from $680,000 to $672,500, and the deal record price is 672500. The agent certification in Section F states the facts match the executed documents, which they do not on price. The correct funding base is undetermined until the request is corrected.",
+    "suggestedFix": "Correct Section A sales price to $672,500 per Amendment No. 1 and have the agent re-sign the certification.",
+    "documentId": "pkg-h1-funding-request",
+    "region": {
+     "documentId": "pkg-h1-funding-request",
+     "page": 1,
+     "lineStart": 8,
+     "lineEnd": 8
+    },
+    "quote": "Sales price: $680,000",
+    "comparedWith": {
+     "documentId": "pkg-h1-amend-1",
+     "page": 1,
+     "lineStart": 7,
+     "lineEnd": 7,
+     "quote": "The sales price in Paragraph 3.3 of the contract is changed from $680,000 to $672,500."
+    },
+    "confidence": 0.95
+   },
+   {
+    "id": "E-3",
+    "level": "consistency",
+    "category": "arithmeticConsistency",
+    "tier": 1,
+    "title": "Funding Request: gross commission $20,400 computed on the pre-amendment price",
+    "detail": "Section B computes the gross side commission as $20,400 (3% of $680,000). Using the amended price of $672,500 from Amendment No. 1, 3% is $20,175. The downstream figures depend on this base: agent/brokerage shares in Section C ($16,320 / $4,080) and the 25% referral to Lone Star Relocation in Section D, which is stated only as a percentage with no dollar figure ($5,100 on $20,400 versus $5,043.75 on $20,175; the deal record carries 5043.75). The exact referral and brokerage amounts are undetermined until the base is corrected.",
+    "suggestedFix": "Recompute Sections B, C and D on $672,500 (gross $20,175) and state the referral in dollars.",
+    "documentId": "pkg-h1-funding-request",
+    "region": {
+     "documentId": "pkg-h1-funding-request",
+     "page": 1,
+     "lineStart": 17,
+     "lineEnd": 17
+    },
+    "quote": "Gross side commission: $20,400 (3% of $680,000)",
+    "comparedWith": {
+     "documentId": "pkg-h1-amend-1",
+     "page": 1,
+     "lineStart": 7,
+     "lineEnd": 7,
+     "quote": "changed from $680,000 to $672,500"
+    },
+    "confidence": 0.9
+   },
+   {
+    "id": "E-4",
+    "level": "consistency",
+    "category": "inconsistencyBetweenDocuments",
+    "tier": 2,
+    "title": "Funding Request: title company 'Capitol Title & Escrow' disagrees with contract escrow agent Bluebonnet Title Co.",
+    "detail": "Section A names the title company as Capitol Title & Escrow. The contract names Bluebonnet Title Co. as escrow agent and title policy issuer (Paragraphs 5, 6.1, 9.2, 18 and the broker information block), and Amendment No. 1 records delivery to Bluebonnet Title Co. The deal record fundingRequest also lists Capitol Title & Escrow. Which company will close and disburse commission is undetermined.",
+    "suggestedFix": "Confirm the closing title company and correct Section A (and the deal record) to match the contract.",
+    "documentId": "pkg-h1-funding-request",
+    "region": {
+     "documentId": "pkg-h1-funding-request",
+     "page": 1,
+     "lineStart": 10,
+     "lineEnd": 10
+    },
+    "quote": "Title company: Capitol Title & Escrow",
+    "comparedWith": {
+     "documentId": "pkg-h1-contract",
+     "page": 3,
+     "lineStart": 36,
+     "lineEnd": 36,
+     "quote": "Escrow agent: Bluebonnet Title Co., Austin"
+    },
+    "confidence": 0.9
+   },
+   {
+    "id": "E-5",
+    "level": "requirements",
+    "category": "commissionCompensation",
+    "tier": 2,
+    "title": "Funding Request: agent split 80/20 under Gold plan disagrees with plan on file (70/30)",
+    "detail": "Section C states the agent plan as Gold with an 80/20 agent/brokerage split and computes shares accordingly. The deal record agentPlan is Gold with a 70/30 split and capRemaining 2400. No document in the package states the plan split, so the correct split and the effect of the remaining cap on the brokerage share are undetermined.",
+    "suggestedFix": "Verify the agent's Gold plan split and cap status with the office and correct Section C before approval.",
+    "documentId": "pkg-h1-funding-request",
+    "region": {
+     "documentId": "pkg-h1-funding-request",
+     "page": 1,
+     "lineStart": 21,
+     "lineEnd": 22
+    },
+    "quote": "Agent plan on file: Gold          Split (agent / brokerage): 80/20 Agent share (80%): $16,320          Brokerage share (20%): $4,080",
+    "confidence": 0.8
+   }
+  ],
+  "checkedClean": [
+   "Contract: header address, buyer, seller, brokers match the deal record and all other documents",
+   "Contract: original price $680,000 consistent across header, 3.1 and 3.3; financing $0, all cash (4.1), no seller financing or assumption (4.2)",
+   "Contract: earnest money $7,000 to Bluebonnet Title Co.; deal record has no deposit field, no conflict",
+   "Contract: closing date December 18, 2026 matches deal record, amendment and funding request",
+   "Contract: effective date November 12, 2026; option period ends November 19, 2026 (7 days), dates consistent",
+   "Contract: Paragraph 2.5 and Paragraph 21 state no owners association; consistent with deal record hoa=false",
+   "Contract: Paragraph 7.2 states dwelling built 2016, no lead-based paint disclosure required; consistent with pre1978=false",
+   "Contract: Paragraph 21 addenda checkboxes consistent (Seller's Disclosure marked; financing, HOA and lead addenda not applicable)",
+   "Contract: buyer and seller signatures signed and dated 11/12/2026; buyer and seller initials present on all 3 pages",
+   "Contract: broker information block complete with licenses and emails; selling broker license 9004412 matches Buyer Representation Agreement and Referral Agreement",
+   "Amendment No. 1: address, parties, original price and original closing date match the contract",
+   "Amendment No. 1: item 1 (price to $672,500) checked and initialed SA / RC; items 2-6 unchecked with 'no change'; amended price matches deal record price 672500",
+   "Amendment No. 1: buyer and seller signatures signed and dated 11/30/2026; initials present; copy delivered to escrow agent Bluebonnet Title Co.",
+   "Seller's Disclosure Notice: address, seller, buyer, notice date October 25, 2026 and price $680,000 consistent with the contract (contract 7.1 and 21 reference this date)",
+   "Seller's Disclosure Notice: year built 2016, not in FEMA flood zone (Zone X), not in a MUD or water district, no mandatory HOA; consistent with deal record conditions",
+   "Seller's Disclosure Notice: seller signed 10/25/2026, buyer acknowledgment signed 11/12/2026, initials present",
+   "Buyer Representation Agreement: broker, client and transaction address match; term November 1, 2026 to May 1, 2027 covers contract effective date",
+   "Buyer Representation Agreement: 3% broker fee matches funding request rate; referral by Lone Star Relocation disclosed in Paragraph 10",
+   "Buyer Representation Agreement: client and broker signatures dated 11/01/2026; initials on both pages; Paragraph 8 acknowledgment initialed; IABS delivered November 1, 2026",
+   "Referral Agreement: referring broker Lone Star Relocation (license 9011870), receiving broker Summit Realty Group (license 9004412); 25% of gross side commission matches funding request Section D",
+   "Referral Agreement: signed by referring broker 11/01/2026, receiving broker agent 11/01/2026 and designated broker approval 11/02/2026; initials present",
+   "Funding Request: address, parties, cooperating broker (Riverbend Realty), closing date and all-cash financing consistent with contract and deal record coopBroker=true",
+   "Funding Request: agent signature and date 12/09/2026 present; Section G transaction coordinator review intentionally blank pending office review",
+   "Package presence: no financing, HOA, lead-based paint, flood, water district or manufactured home addenda required by the documents; none missing"
+  ]
+ }
+}

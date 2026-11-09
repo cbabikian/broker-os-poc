@@ -1,0 +1,271 @@
+{
+ "E": {
+  "planted": 8,
+  "found": 8,
+  "optionalFound": 1,
+  "missed": [],
+  "unexpected": [
+   {
+    "package": "pkg-e1",
+    "id": "E-4",
+    "level": "consistency",
+    "category": "checkboxNotMarked",
+    "title": "Contract para 21: Third Party Financing Addendum box unchecked, yet the addendum is in the package fully signed"
+   },
+   {
+    "package": "pkg-e1",
+    "id": "E-7",
+    "level": "requirements",
+    "category": "propertyTransactionDetails",
+    "title": "Deal record marks pre1978 false, but the contract and disclosures state the building was built in 1971"
+   },
+   {
+    "package": "pkg-f1",
+    "id": "E-1",
+    "level": "requirements",
+    "category": "wrongOutdatedForm",
+    "title": "Contract: Third Party Financing Addendum not attached although the purchase is financed (page 3, Paragraph 21)"
+   },
+   {
+    "package": "pkg-f1",
+    "id": "E-2",
+    "level": "consistency",
+    "category": "inconsistencyBetweenDocuments",
+    "title": "Amendment No. 1: sales price changed to $448,000, but deal record still carries $455,000"
+   },
+   {
+    "package": "pkg-f1",
+    "id": "E-3",
+    "level": "consistency",
+    "category": "dateError",
+    "title": "Amendment No. 2: closing date changed to January 12, 2027, but deal record still shows January 16, 2027"
+   },
+   {
+    "package": "pkg-f1",
+    "id": "E-5",
+    "level": "presence",
+    "category": "administrativeProcedural",
+    "title": "Package: temporary residential lease referenced in Amendment No. 2 is not in the package"
+   },
+   {
+    "package": "pkg-g1",
+    "id": "E-2",
+    "level": "presence",
+    "category": "administrativeProcedural",
+    "title": "Municipal Utility District statutory notice (Fort Bend County MUD No. 142) not in the package"
+   },
+   {
+    "package": "pkg-g1",
+    "id": "E-3",
+    "level": "requirements",
+    "category": "propertyTransactionDetails",
+    "title": "Seller's Disclosure reports FEMA Zone AE special flood hazard area; no flood-zone notice or addendum in the contract and deal record says floodZone false"
+   },
+   {
+    "package": "pkg-g1",
+    "id": "E-4",
+    "level": "presence",
+    "category": "commissionCompensation",
+    "title": "Funding request: referral agreement with Gulf Coast Referral Network not attached"
+   },
+   {
+    "package": "pkg-g1",
+    "id": "E-5",
+    "level": "consistency",
+    "category": "arithmeticConsistency",
+    "title": "Funding request: agent split computed on gross $9,300 while Section D says referral is deducted before the split"
+   },
+   {
+    "package": "pkg-g1",
+    "id": "E-6",
+    "level": "requirements",
+    "category": "propertyTransactionDetails",
+    "title": "Deal record says financed: true; contract Paragraph 4.1 is an all-cash purchase with no financing addendum"
+   },
+   {
+    "package": "pkg-g1",
+    "id": "E-7",
+    "level": "requirements",
+    "category": "propertyTransactionDetails",
+    "title": "Deal record says land: false; contract and disclosure describe unimproved land with no structures"
+   },
+   {
+    "package": "pkg-h1",
+    "id": "E-1",
+    "level": "execution",
+    "category": "other",
+    "title": "Contract: legal description repeats 'Travis County' in Paragraph 2 (page 1)"
+   },
+   {
+    "package": "pkg-h1",
+    "id": "E-3",
+    "level": "consistency",
+    "category": "arithmeticConsistency",
+    "title": "Funding Request: gross commission $20,400 computed on the pre-amendment price"
+   },
+   {
+    "package": "pkg-h1",
+    "id": "E-5",
+    "level": "requirements",
+    "category": "commissionCompensation",
+    "title": "Funding Request: agent split 80/20 under Gold plan disagrees with plan on file (70/30)"
+   }
+  ],
+  "falseOnClean": [
+   {
+    "package": "pkg-f2",
+    "id": "E-1",
+    "level": "requirements",
+    "category": "propertyTransactionDetails",
+    "title": "Amendment No. 1: deal converted to ALL CASH, but deal record conditions still show financed = true (page 1)"
+   },
+   {
+    "package": "pkg-f2",
+    "id": "E-2",
+    "level": "presence",
+    "category": "administrativeProcedural",
+    "title": "Amendment No. 1: updated proof of funds referenced but not included in the package (page 1)"
+   },
+   {
+    "package": "pkg-f2",
+    "id": "E-3",
+    "level": "presence",
+    "category": "commissionCompensation",
+    "title": "Contract: broker fees are under separate written agreements not included in the package (page 2)"
+   }
+  ]
+ },
+ "F": {
+  "planted": 10,
+  "found": 10,
+  "missed": [],
+  "unexpected": [
+   {
+    "amendment": "pkg-clean-amend-1",
+    "term": "execution (clean amendment)",
+    "to": "Broker acknowledgment stated but no broker signature or initial lines"
+   },
+   {
+    "amendment": "pkg-f1-amend-1",
+    "term": "other",
+    "to": "Reduced by $7,000 (arithmetically $84,000; the amendment states the reduction, not the resulting figure)"
+   },
+   {
+    "amendment": "pkg-f1-amend-1",
+    "term": "execution (clean amendment)",
+    "to": "Broker acknowledgment stated but no broker signature lines"
+   },
+   {
+    "amendment": "pkg-f2-amend-1",
+    "term": "loanAmount",
+    "to": "$0"
+   },
+   {
+    "amendment": "pkg-f2-amend-1",
+    "term": "other",
+    "to": "$385,000"
+   },
+   {
+    "amendment": "pkg-f2-amend-1",
+    "term": "financingDeadline",
+    "to": "None; contract no longer contingent on Buyer obtaining financing"
+   },
+   {
+    "amendment": "pkg-f2-amend-1",
+    "term": "execution (clean amendment)",
+    "to": "Broker acknowledgment stated but no broker signature or initials"
+   },
+   {
+    "amendment": "pkg-h1-amend-1",
+    "term": "other",
+    "to": "$672,500 (stated as a reduction of $7,500; the resulting figure is computed, not printed)"
+   }
+  ]
+ },
+ "G": {
+  "questions": 72,
+  "right": 71,
+  "wrong": [
+   {
+    "package": "pkg-e1",
+    "key": "waterDistrict",
+    "expected": [
+     {
+      "state": "noEvidence"
+     },
+     {
+      "state": "noEvidence"
+     }
+    ],
+    "got": {
+     "state": "proposed",
+     "value": false
+    }
+   }
+  ]
+ },
+ "H": {
+  "planted": 7,
+  "found": 7,
+  "missed": [],
+  "unexpected": [
+   {
+    "package": "pkg-e1",
+    "fact": "other",
+    "detail": "The contract says the purchase is all cash and on page 3 line 26 leaves the Third Party Financing Addendum unchecked as not applicable, yet the package contains a signed Third Party Financing Addendum (pkg-e1-financing-addendum page 1 line 7) for a $480,000 loan, and the deal record marks the deal as financed."
+   },
+   {
+    "package": "pkg-e1",
+    "fact": "other",
+    "detail": "The contract, disclosures and buyer representation agreement all describe Unit 7A; the Condominium Association Addendum header reads Unit 7B."
+   },
+   {
+    "package": "pkg-e1",
+    "fact": "other",
+    "detail": "Contract Paragraph 7.1 says the Seller's Disclosure Notice is attached, but the notice in the package is unsigned by the seller; only the buyer acknowledgment is signed."
+   },
+   {
+    "package": "pkg-e1",
+    "fact": "other",
+    "detail": "Paragraph 20.2 has a handwritten change from 10 to 7 days with buyer initials only, and page 2 line 38 shows the seller initials blank, so the contract as executed may not be fully agreed."
+   },
+   {
+    "package": "pkg-e1",
+    "fact": "other",
+    "detail": "The contract, Seller's Disclosure Notice and Lead-Based Paint Disclosure all state the building was built in 1971; the deal record flags pre1978 as false. Immaterial to the disbursement."
+   },
+   {
+    "package": "pkg-f1",
+    "fact": "other",
+    "detail": "General term C of the amendment says handwritten changes are effective only if initialed by both Buyer and Seller; the Buyer's initials are blank on the possession change. This does not change the commission amount or payee but affects whether the amendment is fully executed."
+   },
+   {
+    "package": "pkg-g1",
+    "fact": "other",
+    "detail": "The buyer representation agreement, which is the source of the 3% buyer-side fee, is signed by the client but the broker signature and date are blank."
+   },
+   {
+    "package": "pkg-g1",
+    "fact": "other",
+    "detail": "The contract is an all-cash purchase with no financing, and the funding request summary says the same, but the deal record's conditions flag the deal as financed."
+   },
+   {
+    "package": "pkg-g1",
+    "fact": "other",
+    "detail": "The seller's disclosure states the property is in a FEMA special flood hazard area (Zone AE), but the deal record's conditions say floodZone is false."
+   },
+   {
+    "package": "pkg-g1",
+    "fact": "other",
+    "detail": "The seller's disclosure states the property is in Fort Bend County MUD No. 142, but the deal record's conditions say waterDistrict is false. The contract and disclosure also describe unimproved land while the deal record's land condition is false."
+   },
+   {
+    "package": "pkg-h1",
+    "fact": "other",
+    "detail": "The funding summary's gross commission is based on the original $680,000 price, which Amendment No. 1 superseded with $672,500; the agent summary also lists Amendment No. 1 as in the file but does not reflect its price change."
+   }
+  ],
+  "agreeOrNotFoundWrong": []
+ },
+ "rule9Failures": []
+}

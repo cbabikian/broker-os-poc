@@ -1,0 +1,304 @@
+{
+ "flow": "G",
+ "package": "pkg-e1",
+ "run": "G-pkg-e1",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-e1-contract": "cf472f32c1e7b97c",
+  "pkg-e1-condo-addendum": "04f8d86d6b236df8",
+  "pkg-e1-disclosure": "e361e6a3894a2b21",
+  "pkg-e1-lead-paint": "295ccc834dc2f0e1",
+  "pkg-e1-buyer-rep": "4340b2c96be99f19",
+  "pkg-e1-financing-addendum": "bdabb61835f9a35d"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "answers": [
+   {
+    "key": "financed",
+    "state": "conflict",
+    "value": null,
+    "sources": [
+     {
+      "documentId": "pkg-e1-contract",
+      "page": 1,
+      "lineStart": 27,
+      "lineEnd": 27,
+      "quote": "4.1 All cash. Buyer will pay the entire sales price in cash at closing. This contract is NOT contingent on Buyer",
+      "says": false
+     },
+     {
+      "documentId": "pkg-e1-contract",
+      "page": 1,
+      "lineStart": 24,
+      "lineEnd": 24,
+      "quote": "3.2 Sum of all financing described in Paragraph 4: $0",
+      "says": false
+     },
+     {
+      "documentId": "pkg-e1-contract",
+      "page": 3,
+      "lineStart": 26,
+      "lineEnd": 26,
+      "quote": "[ ] Third Party Financing Addendum (not applicable; all-cash purchase)",
+      "says": false
+     },
+     {
+      "documentId": "pkg-e1-financing-addendum",
+      "page": 1,
+      "lineStart": 6,
+      "lineEnd": 6,
+      "quote": "1. TYPE OF FINANCING. Buyer will apply for and obtain the following third-party financing:",
+      "says": true
+     },
+     {
+      "documentId": "pkg-e1-financing-addendum",
+      "page": 1,
+      "lineStart": 7,
+      "lineEnd": 7,
+      "quote": "1.1 Conventional financing: a first-lien loan in the principal amount of $480,000 (80% of the sales price)",
+      "says": true
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Contract (pkg-e1-contract) says all cash, $0 financing, and the Third Party Financing Addendum box is unchecked/not applicable; but a signed Third Party Financing Addendum (pkg-e1-financing-addendum) in the package states a $480,000 conventional loan from Hill Country Mortgage."
+   },
+   {
+    "key": "shortSale",
+    "state": "noEvidence",
+    "value": null,
+    "sources": [],
+    "confidence": 0.85,
+    "note": "No document mentions a short sale, short payoff or lender approval of a payoff; checked contract, addenda, disclosures and buyer rep."
+   },
+   {
+    "key": "sellerFinanced",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-e1-contract",
+      "page": 1,
+      "lineStart": 29,
+      "lineEnd": 29,
+      "quote": "4.2 Seller financing: none. Assumption: none.",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Contract Paragraph 4.2 states seller financing: none."
+   },
+   {
+    "key": "hoa",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-e1-contract",
+      "page": 1,
+      "lineStart": 21,
+      "lineEnd": 21,
+      "quote": "2.5 Owners association: The Property IS subject to mandatory membership in the Barton Creek Terrace Condominium Association. See the attached Condominium Association Addendum.",
+      "says": true
+     },
+     {
+      "documentId": "pkg-e1-condo-addendum",
+      "page": 1,
+      "lineStart": 6,
+      "lineEnd": 6,
+      "quote": "1. ASSOCIATION. The Property is subject to mandatory membership in the Barton Creek Terrace Condominium Association, Inc. (\"Association\").",
+      "says": true
+     },
+     {
+      "documentId": "pkg-e1-disclosure",
+      "page": 1,
+      "lineStart": 28,
+      "lineEnd": 28,
+      "quote": "4.2 Owners association: The Property IS subject to a mandatory condominium association (Barton Creek Terrace Condominium Association), dues $410 per month.",
+      "says": true
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract, Condominium Association Addendum and Seller's Disclosure all state mandatory association membership; note the addendum header reads Unit 7B while the contract is Unit 7A."
+   },
+   {
+    "key": "pre1978",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-e1-contract",
+      "page": 2,
+      "lineStart": 6,
+      "lineEnd": 6,
+      "quote": "7.2 Lead-based paint: the building was constructed in 1971, before 1978. The attached Lead-Based Paint Disclosure",
+      "says": true
+     },
+     {
+      "documentId": "pkg-e1-disclosure",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "Year built: 1971 (per Travis Central Appraisal District).",
+      "says": true
+     },
+     {
+      "documentId": "pkg-e1-lead-paint",
+      "page": 1,
+      "lineStart": 4,
+      "lineEnd": 4,
+      "quote": "Year built: 1971",
+      "says": true
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract, Seller's Disclosure and Lead-Based Paint Disclosure all state the building was built in 1971."
+   },
+   {
+    "key": "floodZone",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-e1-disclosure",
+      "page": 1,
+      "lineStart": 27,
+      "lineEnd": 27,
+      "quote": "4.1 Flood zone: The Property is NOT located in a FEMA-designated special flood hazard area (not in a designated flood zone).",
+      "says": false
+     }
+    ],
+    "confidence": 0.85,
+    "note": "Seller's Disclosure states the property is not in a flood zone; the seller signature line on that notice is blank although seller initials appear in the footer."
+   },
+   {
+    "key": "closingExtended",
+    "state": "noEvidence",
+    "value": null,
+    "sources": [],
+    "confidence": 0.85,
+    "note": "No amendment is in the package; the contract sets closing on or before December 12, 2026 and nothing moves it later."
+   },
+   {
+    "key": "coopBroker",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-e1-contract",
+      "page": 1,
+      "lineStart": 6,
+      "lineEnd": 6,
+      "quote": "Listing broker: Riverbend Realty, Hannah Lindqvist          Selling broker: Summit Realty Group (Austin Central), Jordan Blake",
+      "says": true
+     },
+     {
+      "documentId": "pkg-e1-contract",
+      "page": 2,
+      "lineStart": 14,
+      "lineEnd": 15,
+      "quote": "8.1 Listing broker Riverbend Realty (Hannah Lindqvist) represents Seller.    8.2 Selling broker Summit Realty Group (Austin Central) (Jordan Blake) represents Buyer.",
+      "says": true
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Contract names a listing broker (Riverbend Realty) distinct from the selling broker (Summit Realty Group)."
+   },
+   {
+    "key": "waterDistrict",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-e1-disclosure",
+      "page": 1,
+      "lineStart": 13,
+      "lineEnd": 13,
+      "quote": "Water and sewer: city of Austin, billed through the Association.",
+      "says": false
+     }
+    ],
+    "confidence": 0.5,
+    "note": "Seller's Disclosure states water and sewer are city of Austin; no document mentions a MUD, water or special district notice, so this is indirect."
+   },
+   {
+    "key": "manufactured",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-e1-disclosure",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "Type: condominium unit, 7th floor, two bedrooms.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-e1-disclosure",
+      "page": 1,
+      "lineStart": 12,
+      "lineEnd": 12,
+      "quote": "Structure: concrete frame.",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Dwelling is described as a 7th-floor concrete-frame condominium unit, not a manufactured or mobile home."
+   },
+   {
+    "key": "land",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-e1-contract",
+      "page": 1,
+      "lineStart": 16,
+      "lineEnd": 16,
+      "quote": "2.1 Improvements: the condominium unit and all fixtures permanently installed in it.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-e1-disclosure",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "Type: condominium unit, 7th floor, two bedrooms.",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "The property is an improved condominium unit."
+   },
+   {
+    "key": "inHouse",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-e1-contract",
+      "page": 2,
+      "lineStart": 14,
+      "lineEnd": 15,
+      "quote": "8.1 Listing broker Riverbend Realty (Hannah Lindqvist) represents Seller.    8.2 Selling broker Summit Realty Group (Austin Central) (Jordan Blake) represents Buyer.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-e1-contract",
+      "page": 3,
+      "lineStart": 36,
+      "lineEnd": 37,
+      "quote": "Listing broker: Riverbend Realty   License: 0612345   Agent: Hannah Lindqvist   hlindqvist@riverbendrealty.example Selling broker: Summit Realty Group (Austin Central)   License: 9004412   Agent: Jordan Blake   jblake@summitrealtygroup.example",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Seller is represented by Riverbend Realty and Buyer by Summit Realty Group, two different brokerages."
+   }
+  ]
+ }
+}

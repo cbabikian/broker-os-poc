@@ -1,0 +1,102 @@
+{
+ "flow": "E",
+ "package": "pkg-f2",
+ "run": "E-pkg-f2",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-f2-contract": "eb3e669b398dcda2",
+  "pkg-f2-financing-addendum": "29d2acf64a5e7783",
+  "pkg-f2-amend-1": "4b80af58ac545bc2",
+  "pkg-f2-disclosure": "73e1f8889469734c"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "summary": "0 items block review; all four documents are fully executed and internally consistent.\n3 items to check: deal record still marks the deal as financed after Amendment No. 1 made it all cash, proof of funds referenced but not in package, and no broker compensation agreement supporting the 3% funding request.",
+  "findings": [
+   {
+    "id": "E-1",
+    "level": "requirements",
+    "category": "propertyTransactionDetails",
+    "tier": 2,
+    "title": "Amendment No. 1: deal converted to ALL CASH, but deal record conditions still show financed = true (page 1)",
+    "detail": "Amendment No. 1 item 3 (checked and initialed IM / GH) changes Paragraph 4 from third-party conventional financing to all cash, withdraws the Third Party Financing Addendum, sets the cash portion to $385,000 and the financing amount to $0. The deal record's conditions still say financed: true (and the closing date of 2026-12-19 in the deal record already reflects the amendment). The deal is no longer financed per the documents; the deal record's financing condition and any lender/financing-based review assumptions are out of date. The withdrawn Third Party Financing Addendum remains in the package as a superseded document.",
+    "suggestedFix": "Update the deal record condition financed to false and treat the Third Party Financing Addendum as withdrawn/superseded.",
+    "documentId": "pkg-f2-amend-1",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 10,
+     "lineEnd": 10
+    },
+    "quote": "[x] 3. FINANCING. Paragraph 4 of the contract is changed from third-party conventional financing to ALL CASH. Buyer",
+    "comparedWith": {
+     "documentId": "pkg-f2-contract",
+     "page": 1,
+     "lineStart": 27,
+     "lineEnd": 27,
+     "quote": "4.1 Third-party financing: Buyer will obtain a conventional first-lien loan in the amount of $308,000 (80% of the"
+    },
+    "confidence": 0.9
+   },
+   {
+    "id": "E-2",
+    "level": "presence",
+    "category": "administrativeProcedural",
+    "tier": 3,
+    "title": "Amendment No. 1: updated proof of funds referenced but not included in the package (page 1)",
+    "detail": "Item 3 of the amendment states that Buyer delivered updated proof of funds for the all-cash purchase. No proof-of-funds document is in the package. Whether the buyer's funds for the $385,000 cash price have been documented cannot be confirmed from the package.",
+    "suggestedFix": "Add the buyer's updated proof-of-funds document to the package or confirm it is held in the file.",
+    "documentId": "pkg-f2-amend-1",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 13,
+     "lineEnd": 13
+    },
+    "quote": "This contract is no longer contingent on Buyer obtaining financing. Buyer delivered updated proof of funds.",
+    "confidence": 0.5
+   },
+   {
+    "id": "E-3",
+    "level": "presence",
+    "category": "commissionCompensation",
+    "tier": 2,
+    "title": "Contract: broker fees are under separate written agreements not included in the package (page 2)",
+    "detail": "Paragraph 8.3 states broker fees are paid under separate written agreements and are not part of the contract. The deal record's funding request shows a 3% commission rate with a cooperating broker, but no buyer representation agreement, compensation agreement or commission disbursement authorization is in the package. The commission source and rate cannot be verified from the documents provided.",
+    "suggestedFix": "Add the written compensation agreement (buyer representation and/or cooperating broker compensation) supporting the 3% commission.",
+    "documentId": "pkg-f2-contract",
+    "region": {
+     "documentId": "pkg-f2-contract",
+     "page": 2,
+     "lineStart": 15,
+     "lineEnd": 15
+    },
+    "quote": "8.3 Broker fees are paid under separate written agreements and are not part of this contract between Buyer and Seller.",
+    "confidence": 0.55
+   }
+  ],
+  "checkedClean": [
+   "Contract: property address 5516 Wild Plum Way, San Antonio, TX 78253 matches deal record and all other documents (header, Paragraph 2, page headers)",
+   "Contract: parties Isabel Moreno (Buyer) and Gregory Hale (Seller) match deal record and all other documents",
+   "Contract: sales price $385,000 matches deal record, financing addendum, amendment and disclosure; 3.1 $77,000 + 3.2 $308,000 = 3.3 $385,000; $308,000 is 80% of $385,000",
+   "Contract: closing date December 30, 2026 (header and Paragraph 9) is consistent with the amendment's 'original closing date'; amended date December 19, 2026 matches deal record and funding request",
+   "Contract: effective date November 18, 2026; financing approval deadline December 16, 2026 is 28 days after effective date; option period end November 25, 2026 is 7 days after effective date",
+   "Contract: earnest money $3,850 to Mission Trail Title; escrow agent matches funding request title company",
+   "Contract: listing broker Alamo Heights Properties / Daniel Reyes and selling broker Summit Realty Group (San Antonio North) / Farah Siddiqui match deal record; different brokerages, consistent with coopBroker true and inHouse false",
+   "Contract: 2.5 and Paragraph 21 state no owners association; Lead-Based Paint Addendum marked not applicable, built 1998 (7.2); consistent with deal record hoa false and pre1978 false",
+   "Contract: Paragraph 21 addenda checkboxes marked for Third Party Financing Addendum and Seller's Disclosure Notice dated November 2, 2026; both present in package",
+   "Contract: buyer and seller signatures signed and dated 11/18/2026; buyer and seller initials IM / GH on all 3 pages",
+   "Third Party Financing Addendum: address, effective date, price, parties, lender Alamo Federal Credit Union, loan amount $308,000 and December 16, 2026 deadline all consistent with contract Paragraph 4",
+   "Third Party Financing Addendum: buyer and seller signatures signed and dated 11/18/2026; initials IM / GH present (document later withdrawn by Amendment No. 1)",
+   "Amendment No. 1: references contract dated November 18, 2026, address, original price $385,000 and original closing date December 30, 2026 correctly",
+   "Amendment No. 1: checked items 2 (closing date to December 19, 2026) and 3 (all cash) each initialed IM / GH; unchecked items 1, 4, 5, 6 make no change; no handwritten alterations",
+   "Amendment No. 1: buyer and seller signatures signed and dated 12/02/2026; page initials IM / GH; brokers named; copy delivered to escrow December 2, 2026",
+   "Seller's Disclosure Notice: address, seller, buyer and price consistent; notice date November 2, 2026 matches contract 7.1 and Paragraph 21",
+   "Seller's Disclosure Notice: year built 1998, no HOA, not in a flood zone; consistent with contract and deal record conditions (pre1978 false, hoa false, floodZone false)",
+   "Seller's Disclosure Notice: seller signature signed and dated 11/02/2026; buyer acknowledgment signed and dated 11/18/2026; initials IM / GH present"
+  ]
+ }
+}

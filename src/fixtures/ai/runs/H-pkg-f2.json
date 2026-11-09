@@ -1,0 +1,78 @@
+{
+ "flow": "H",
+ "package": "pkg-f2",
+ "run": "H-pkg-f2",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-f2-contract": "eb3e669b398dcda2",
+  "pkg-f2-financing-addendum": "29d2acf64a5e7783",
+  "pkg-f2-amend-1": "4b80af58ac545bc2",
+  "pkg-f2-disclosure": "73e1f8889469734c"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "checks": [
+   {
+    "fact": "price",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "$385,000 (contract sales price; Amendment No. 1 leaves the sales price unchanged)",
+    "source": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 7,
+     "lineEnd": 7,
+     "quote": "[ ] 1. SALES PRICE. No change; the sales price remains $385,000."
+    },
+    "requestValue": "385000",
+    "detail": "The contract states a sales price of $385,000 (page 1, line 5) and Amendment No. 1 does not check the sales-price item, so $385,000 remains the price. The request asks for $385,000.",
+    "suggestedFix": "none",
+    "confidence": 0.95
+   },
+   {
+    "fact": "closingDate",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "December 19, 2026 (changed by Amendment No. 1 from December 30, 2026)",
+    "source": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 8,
+     "lineEnd": 8,
+     "quote": "[x] 2. CLOSING DATE. The closing date in Paragraph 9 of the contract is changed from December 30, 2026 to December 19, 2026."
+    },
+    "requestValue": "2026-12-19",
+    "detail": "The contract originally set closing on or before December 30, 2026 (page 1, line 5; page 2, line 14). Amendment No. 1 moves it to December 19, 2026, which matches the request.",
+    "suggestedFix": "none",
+    "confidence": 0.95
+   },
+   {
+    "fact": "titleCompany",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "Mission Trail Title, San Antonio",
+    "source": {
+     "documentId": "pkg-f2-contract",
+     "page": 3,
+     "lineStart": 36,
+     "lineEnd": 36,
+     "quote": "Escrow agent: Mission Trail Title, San Antonio"
+    },
+    "requestValue": "Mission Trail Title",
+    "detail": "The contract names Mission Trail Title as escrow agent and title policy issuer (page 1, lines 32 and 36; page 3, lines 11 and 36). The request names Mission Trail Title.",
+    "suggestedFix": "none",
+    "confidence": 0.95
+   }
+  ],
+  "notFound": [
+   "buyer-representation agreement or any clause promising the buyer side a commission rate or amount (request states 3 percent; no document in the package states a rate)",
+   "agent split or plan (request and agent plan state 70/30; no document states a split)",
+   "referral agreement or referral fee (request carries no referral; no document mentions one)",
+   "commission the documents imply for the agent, so the remaining cap of 20000 cannot be compared against anything in the package",
+   "financing status: Amendment No. 1 changes the contract to all cash and withdraws the Third Party Financing Addendum, while the deal record conditions still show financed true; not a funding request field, but a person may want to update the record"
+  ]
+ }
+}

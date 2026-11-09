@@ -1,0 +1,158 @@
+{
+ "flow": "E",
+ "package": "pkg-f1",
+ "run": "E-pkg-f1",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-f1-listing-agreement": "0ed0d3d010d4dc95",
+  "pkg-f1-contract": "3a4abf03b7eeefb1",
+  "pkg-f1-disclosure": "9bd28f97509eb728",
+  "pkg-f1-amend-1": "e7aa681bdf49e0a1",
+  "pkg-f1-amend-2": "353755d59f760acc",
+  "pkg-f1-funding-request": "7c7ca0cc73132f13"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "summary": "2 items block review: the handwritten possession change in Amendment No. 2 lacks Buyer initials, and the temporary residential lease it calls for is not in the package.\n3 items to check: deal record price and closing date are stale against the amendments, and the contract uses no Third Party Financing Addendum for a financed purchase.",
+  "findings": [
+   {
+    "id": "E-1",
+    "level": "requirements",
+    "category": "wrongOutdatedForm",
+    "tier": 3,
+    "title": "Contract: Third Party Financing Addendum not attached although the purchase is financed (page 3, Paragraph 21)",
+    "detail": "Paragraph 4.1 states Buyer will obtain a $364,000 conventional loan from Alamo Federal Credit Union, and Paragraph 4.2 sets a December 19, 2026 financing approval deadline. Paragraph 21 leaves the Third Party Financing Addendum unchecked with the note that financing terms are stated in Paragraph 4. The deal record also marks the deal as financed. Whether the in-contract financing paragraph satisfies the office's requirement for a separate financing addendum is undetermined.",
+    "suggestedFix": "Confirm with the reviewer whether a Third Party Financing Addendum is required; if so, obtain one signed by both parties.",
+    "documentId": "pkg-f1-contract",
+    "region": {
+     "documentId": "pkg-f1-contract",
+     "page": 3,
+     "lineStart": 23,
+     "lineEnd": 23
+    },
+    "quote": "[ ] Third Party Financing Addendum (not used; financing terms are stated in Paragraph 4 of this contract)",
+    "comparedWith": {
+     "documentId": "pkg-f1-contract",
+     "page": 1,
+     "lineStart": 27,
+     "lineEnd": 27,
+     "quote": "4.1 Third-party financing: Buyer will obtain a conventional first-lien loan in the amount of $364,000 (80% of the"
+    },
+    "confidence": 0.6
+   },
+   {
+    "id": "E-2",
+    "level": "consistency",
+    "category": "inconsistencyBetweenDocuments",
+    "tier": 2,
+    "title": "Amendment No. 1: sales price changed to $448,000, but deal record still carries $455,000",
+    "detail": "The contract header states a sales price of $455,000. Amendment No. 1, item 1 (checked and initialed LF / RV), changes the sales price to $448,000, and the Commission Funding Request Summary computes commission on $448,000. The deal record's price (455000) and fundingRequest.requestedPrice (455000) still show the original figure, so the price the office will fund against is undetermined until the record is updated.",
+    "suggestedFix": "Update the deal record price and requested price to $448,000 per Amendment No. 1.",
+    "documentId": "pkg-f1-amend-1",
+    "region": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 7,
+     "lineEnd": 7
+    },
+    "quote": "The sales price in Paragraph 3.3 of the contract is changed from $455,000 to $448,000.",
+    "comparedWith": {
+     "documentId": "pkg-f1-contract",
+     "page": 1,
+     "lineStart": 5,
+     "lineEnd": 5,
+     "quote": "Sales price: $455,000"
+    },
+    "confidence": 0.9
+   },
+   {
+    "id": "E-3",
+    "level": "consistency",
+    "category": "dateError",
+    "tier": 2,
+    "title": "Amendment No. 2: closing date changed to January 12, 2027, but deal record still shows January 16, 2027",
+    "detail": "Amendment No. 1 moved closing from January 9, 2027 to January 16, 2027. Amendment No. 2, item 2 (checked and initialed LF / RV), replaces that with January 12, 2027, and the Commission Funding Request Summary uses January 12, 2027. The deal record's closingDate and fundingRequest.closingDate are both 2027-01-16, so the record does not reflect the latest executed amendment.",
+    "suggestedFix": "Update the deal record closing date to 2027-01-12 per Amendment No. 2.",
+    "documentId": "pkg-f1-amend-2",
+    "region": {
+     "documentId": "pkg-f1-amend-2",
+     "page": 1,
+     "lineStart": 9,
+     "lineEnd": 9
+    },
+    "quote": "The closing date is changed to January 12, 2027, replacing the date of January 16, 2027 stated in",
+    "comparedWith": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 10,
+     "lineEnd": 10,
+     "quote": "The closing date in Paragraph 9 of the contract is changed from January 9, 2027 to January 16, 2027."
+    },
+    "confidence": 0.9
+   },
+   {
+    "id": "E-4",
+    "level": "execution",
+    "category": "unapprovedAlteration",
+    "tier": 1,
+    "title": "Amendment No. 2: handwritten strike-out of possession terms (item 5) initialed by Seller only",
+    "detail": "Item 5 strikes 'at closing' and inserts a handwritten '3 days after closing under a temporary residential lease'. The initial block shows 'Initials: ____ / RV': Seller initialed, Buyer did not. General Term C of the same amendment says handwritten changes are effective only if initialed by both Buyer and Seller, so the possession date is undetermined (contract Paragraph 10 says at closing and funding; the funding request treats possession as 3 days after closing).",
+    "suggestedFix": "Obtain Buyer's initials on the handwritten possession change in Amendment No. 2, item 5.",
+    "documentId": "pkg-f1-amend-2",
+    "region": {
+     "documentId": "pkg-f1-amend-2",
+     "page": 1,
+     "lineStart": 14,
+     "lineEnd": 14
+    },
+    "quote": "Initials: ____ / RV",
+    "comparedWith": {
+     "documentId": "pkg-f1-amend-2",
+     "page": 1,
+     "lineStart": 22,
+     "lineEnd": 22,
+     "quote": "C. Handwritten changes to this amendment are effective only if initialed by both Buyer and Seller."
+    },
+    "confidence": 0.95
+   },
+   {
+    "id": "E-5",
+    "level": "presence",
+    "category": "administrativeProcedural",
+    "tier": 2,
+    "title": "Package: temporary residential lease referenced in Amendment No. 2 is not in the package",
+    "detail": "Amendment No. 2, item 5 states that Buyer and Seller will sign a temporary residential lease for the period from closing through the possession date, and the funding request lists possession as 3 days after closing. No lease document is in the package, so the terms of the seller's post-closing occupancy are undetermined.",
+    "suggestedFix": "Obtain the signed temporary residential lease and add it to the file, or confirm it is not yet due.",
+    "documentId": "pkg-f1-amend-2",
+    "region": {
+     "documentId": "pkg-f1-amend-2",
+     "page": 1,
+     "lineStart": 15,
+     "lineEnd": 15
+    },
+    "quote": "Buyer and Seller will sign a temporary residential lease for the period from closing through the possession date.",
+    "confidence": 0.8
+   }
+  ],
+  "checkedClean": [
+   "Contract: property address 9308 Cibolo Ridge Ln, San Antonio, TX 78261 matches listing agreement, disclosure, both amendments, funding request and deal record",
+   "Contract: parties Lucas Ferreira (Buyer) and Rosa Villarreal (Seller) match all documents and deal record; brokers and agents match deal record",
+   "Contract: sales price arithmetic 3.1 $91,000 + 3.2 $364,000 = 3.3 $455,000; loan $364,000 is 80% of $455,000",
+   "Contract: earnest money $4,500 to Mission Trail Title; escrow agent matches deal record title company; receipt by escrow agent dated November 11, 2026",
+   "Contract: option fee $350, 10-day option period ending November 20, 2026 consistent with November 10, 2026 effective date",
+   "Contract: Paragraph 2.5 and 7.2 state no owners association and built 2004 (no lead-based paint disclosure required); matches listing agreement 3.1 and disclosure 4.3 and deal record conditions",
+   "Contract: Seller's Disclosure Notice dated October 3, 2026 checked as attached in Paragraph 21 and present in package",
+   "Contract: buyer and seller signature blocks signed and dated 11/10/2026; buyer and seller initials present on all 3 pages",
+   "Contract: Paragraph 23 and listing agreement 5.1 both state sales price sufficient to pay liens, not a short sale; matches deal record",
+   "Amendment No. 1: items 1 and 2 checked and initialed LF / RV; both signature blocks signed and dated 11/24/2026; page initials present; financing stated as unchanged; escrow copy delivered",
+   "Amendment No. 2: prior-amendment recital ($448,000; January 16, 2027) matches Amendment No. 1; item 2 initialed LF / RV; both signature blocks signed and dated 12/05/2026; page initials present",
+   "Seller's Disclosure Notice: seller signed 10/03/2026, buyer acknowledged 11/10/2026, initials present; flood zone, water district, HOA, year built 2004 consistent with contract, listing agreement and deal record conditions",
+   "Listing Agreement: signed by seller and broker 10/01/2026 with initials; listing term October 1, 2026 through March 31, 2027 covers effective date and closing; 6% total fee with 3% to cooperating broker matches funding request",
+   "Funding Request: sales price $448,000 and closing January 12, 2027 match the amendments; 3% of $448,000 = $13,440; 70/30 split $9,408 / $4,032 correct; plan Gold and split match deal record; no referral matches deal record",
+   "Funding Request: agent signed and dated 12/08/2026; transaction coordinator review block blank as expected pending office review"
+  ]
+ }
+}

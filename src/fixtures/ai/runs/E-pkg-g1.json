@@ -1,0 +1,209 @@
+{
+ "flow": "E",
+ "package": "pkg-g1",
+ "run": "E-pkg-g1",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-g1-contract": "643d384dde7df55a",
+  "pkg-g1-disclosure": "d8906e7a2f0c26c7",
+  "pkg-g1-listing-broker-cover": "b2c1e3d3584b0d34",
+  "pkg-g1-buyer-rep": "a20ee7252446889b",
+  "pkg-g1-funding-request": "30ee93be643b0d47"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "summary": "2 items block review or funding: the Buyer Representation Agreement is unsigned by the broker, and the MUD statutory notice the disclosure says was delivered is not in the package. 5 items to check: flood-zone (Zone AE) handling, missing referral agreement, referral/split arithmetic in the funding request, and deal-record flags (financed, land, floodZone, waterDistrict) that disagree with the documents.",
+  "findings": [
+   {
+    "id": "E-1",
+    "level": "execution",
+    "category": "missingSignature",
+    "tier": 1,
+    "title": "Buyer Representation Agreement: broker signature and date blank (page 2)",
+    "detail": "The client signed and dated the agreement on 10/30/2026 (page 2 line 23) and initialed both pages, and the broker initials 'EM' appear in the page footers, but the broker signature line and its date on page 2 line 24 are blank. The agreement that establishes Summit Realty Group's 3% fee for the commission funding request is therefore not fully executed by the broker.",
+    "suggestedFix": "Obtain Elena Marsh's signature and date on the broker signature line, page 2 of the Buyer Representation Agreement.",
+    "documentId": "pkg-g1-buyer-rep",
+    "region": {
+     "documentId": "pkg-g1-buyer-rep",
+     "page": 2,
+     "lineStart": 24,
+     "lineEnd": 24
+    },
+    "quote": "Broker (Summit Realty Group, by Elena Marsh, sales agent) signature: ____________   Date: ________",
+    "confidence": 0.95
+   },
+   {
+    "id": "E-2",
+    "level": "presence",
+    "category": "administrativeProcedural",
+    "tier": 0,
+    "title": "Municipal Utility District statutory notice (Fort Bend County MUD No. 142) not in the package",
+    "detail": "The Seller's Disclosure Notice states the Property is in Fort Bend County MUD No. 142 and that the statutory notice of the district's tax rate and bonded indebtedness was delivered to Buyer with the notice. No such notice document is in the package, and the contract's Paragraph 21 addenda list (page 3 lines 21-24) does not list a water district notice. The deal record's waterDistrict flag is false, which disagrees with the disclosure. Whether the buyer received and signed the required district notice is undetermined.",
+    "suggestedFix": "Obtain the signed MUD No. 142 statutory notice, attach it to the contract, and set the deal record waterDistrict flag to true.",
+    "documentId": "pkg-g1-disclosure",
+    "region": {
+     "documentId": "pkg-g1-disclosure",
+     "page": 1,
+     "lineStart": 27,
+     "lineEnd": 27
+    },
+    "quote": "4.2 Water or utility district: The Property IS located in a Municipal Utility District (MUD): Fort Bend County MUD No. 142. The statutory notice of the district's tax rate and bonded indebtedness was delivered to Buyer with this notice.",
+    "comparedWith": {
+     "documentId": "pkg-g1-contract",
+     "page": 3,
+     "lineStart": 21,
+     "lineEnd": 24,
+     "quote": "21. ADDENDA. The following are attached to and made part of this contract: [x] Seller's Disclosure Notice (unimproved property) dated November 1, 2026 [ ] Third Party Financing Addendum (not applicable; all-cash purchase) [ ] Lead-Based Paint Addendum (not applicable; no dwelling)"
+    },
+    "confidence": 0.9
+   },
+   {
+    "id": "E-3",
+    "level": "requirements",
+    "category": "propertyTransactionDetails",
+    "tier": 2,
+    "title": "Seller's Disclosure reports FEMA Zone AE special flood hazard area; no flood-zone notice or addendum in the contract and deal record says floodZone false",
+    "detail": "Disclosure Section 4.1 states the Property IS in a FEMA-designated special flood hazard area (Zone AE, eastern portion), and Section 3 notes standing water along the east boundary. The contract contains no flood-zone notice or addendum; Paragraph 7.3 only permits floodplain studies during the option period, and the Paragraph 21 addenda list has no flood item. The deal record floodZone condition is false. Whether a separate flood notice was required and delivered is undetermined.",
+    "suggestedFix": "Confirm whether a flood-zone notice/addendum is required for this tract, add it if so, and set the deal record floodZone flag to true.",
+    "documentId": "pkg-g1-disclosure",
+    "region": {
+     "documentId": "pkg-g1-disclosure",
+     "page": 1,
+     "lineStart": 26,
+     "lineEnd": 26
+    },
+    "quote": "The Property IS located in a FEMA-designated special flood hazard area; the current flood map shows FEMA Zone AE for the eastern portion of the tract.",
+    "comparedWith": {
+     "documentId": "pkg-g1-contract",
+     "page": 2,
+     "lineStart": 7,
+     "lineEnd": 8,
+     "quote": "7.3 Inspections and feasibility: Buyer may, at Buyer's expense, conduct soil tests, percolation tests, environmental assessments and floodplain studies during the option period."
+    },
+    "confidence": 0.85
+   },
+   {
+    "id": "E-4",
+    "level": "presence",
+    "category": "commissionCompensation",
+    "tier": 2,
+    "title": "Funding request: referral agreement with Gulf Coast Referral Network not attached",
+    "detail": "Section D of the Commission Funding Request lists a $2,100 flat referral fee payable to Gulf Coast Referral Network and states the referral agreement is not attached. The Buyer Representation Agreement Paragraph 10 confirms the client was referred by a referral network, but no referral agreement is in the package, so the payee, amount and basis of the referral cannot be verified.",
+    "suggestedFix": "Attach the executed referral agreement with Gulf Coast Referral Network before funding.",
+    "documentId": "pkg-g1-funding-request",
+    "region": {
+     "documentId": "pkg-g1-funding-request",
+     "page": 1,
+     "lineStart": 25,
+     "lineEnd": 27
+    },
+    "quote": "Referral payee: Gulf Coast Referral Network Referral amount: $2,100 (flat referral fee, deducted from the gross side commission before the split) Referral agreement on file: Not attached to this request",
+    "comparedWith": {
+     "documentId": "pkg-g1-buyer-rep",
+     "page": 2,
+     "lineStart": 4,
+     "lineEnd": 4,
+     "quote": "Client was referred to Broker by a referral network; any referral fee is paid by Broker from Broker's fee."
+    },
+    "confidence": 0.9
+   },
+   {
+    "id": "E-5",
+    "level": "consistency",
+    "category": "arithmeticConsistency",
+    "tier": 2,
+    "title": "Funding request: agent split computed on gross $9,300 while Section D says referral is deducted before the split",
+    "detail": "Section C shows the 70/30 split applied to the full $9,300 gross ($6,510 / $2,790) 'before referral deduction below'. Section D states the $2,100 referral is deducted from the gross side commission before the split. If Section D controls, the split base is $7,200 (agent $5,040 / brokerage $2,160); the request does not show a net figure, so the agent's and brokerage's actual shares are undetermined.",
+    "suggestedFix": "Restate Section C with the referral deducted first (or correct Section D's order of deduction) and show the net agent and brokerage amounts.",
+    "documentId": "pkg-g1-funding-request",
+    "region": {
+     "documentId": "pkg-g1-funding-request",
+     "page": 1,
+     "lineStart": 22,
+     "lineEnd": 22
+    },
+    "quote": "Agent share (70%): $6,510          Brokerage share (30%): $2,790   (before referral deduction below)",
+    "comparedWith": {
+     "documentId": "pkg-g1-funding-request",
+     "page": 1,
+     "lineStart": 26,
+     "lineEnd": 26,
+     "quote": "Referral amount: $2,100 (flat referral fee, deducted from the gross side commission before the split)"
+    },
+    "confidence": 0.85
+   },
+   {
+    "id": "E-6",
+    "level": "requirements",
+    "category": "propertyTransactionDetails",
+    "tier": 3,
+    "title": "Deal record says financed: true; contract Paragraph 4.1 is an all-cash purchase with no financing addendum",
+    "detail": "Contract 3.2 shows financing of $0 and 4.1 states all cash, not contingent on financing; the Third Party Financing Addendum box in Paragraph 21 is unchecked and the funding request records 'All cash; no financing'. The deal record condition financed is true. The documents are consistent with each other; the deal record flag appears wrong. If the purchase were in fact financed, a financing addendum would be missing.",
+    "suggestedFix": "Confirm the purchase is all cash and set the deal record financed flag to false.",
+    "documentId": "pkg-g1-contract",
+    "region": {
+     "documentId": "pkg-g1-contract",
+     "page": 1,
+     "lineStart": 26,
+     "lineEnd": 27
+    },
+    "quote": "4.1 All cash. Buyer will pay the entire sales price in cash at closing. This contract is NOT contingent on Buyer obtaining financing. Buyer delivered proof of funds with the offer.",
+    "comparedWith": {
+     "documentId": "pkg-g1-funding-request",
+     "page": 1,
+     "lineStart": 13,
+     "lineEnd": 13,
+     "quote": "Financing: All cash; no financing"
+    },
+    "confidence": 0.9
+   },
+   {
+    "id": "E-7",
+    "level": "requirements",
+    "category": "propertyTransactionDetails",
+    "tier": 3,
+    "title": "Deal record says land: false; contract and disclosure describe unimproved land with no structures",
+    "detail": "The contract is an Unimproved Property Contract, Paragraph 2.1 states 'Improvements: NONE' with no dwelling or structures, and the disclosure confirms unimproved land in agricultural use. The deal record condition land is false. The flag drives which land-specific checks (ag rollback, MUD, survey, flood) apply, so it should be corrected.",
+    "suggestedFix": "Set the deal record land flag to true.",
+    "documentId": "pkg-g1-contract",
+    "region": {
+     "documentId": "pkg-g1-contract",
+     "page": 1,
+     "lineStart": 15,
+     "lineEnd": 16
+    },
+    "quote": "2.1 Improvements: NONE. The Property is unimproved land with no dwelling, barn, well, septic system or other structure; no improvements are conveyed because none exist on the land.",
+    "comparedWith": {
+     "documentId": "pkg-g1-disclosure",
+     "page": 1,
+     "lineStart": 10,
+     "lineEnd": 10,
+     "quote": "Type: unimproved land, approximately 12.4 acres, currently in agricultural (hay) use.   Dwelling on the land: NONE."
+    },
+    "confidence": 0.9
+   }
+  ],
+  "checkedClean": [
+   "Contract: property address, buyer/seller names, $310,000 price, December 19, 2026 closing date and brokers in header match the deal record",
+   "Contract: 3.1 + 3.2 = 3.3 ($310,000 + $0 = $310,000) arithmetic correct",
+   "Contract: earnest money $5,000 to Bayou City Title and $250 option fee stated; option period ends November 24, 2026 (10 days after November 14 effective date) consistent; deal record has no earnest money field (not a conflict)",
+   "Contract: title company Bayou City Title matches deal record fundingRequest.titleCompany",
+   "Contract: lead-based paint marked not applicable, consistent with no dwelling",
+   "Contract: buyer and seller initials present on all 3 pages; buyer and seller signatures signed and dated 11/14/2026 matching the EXECUTED line and effective date",
+   "Contract: Paragraph 21 Seller's Disclosure Notice box checked and the notice dated November 1, 2026 is in the package; escrow receipt November 15, 2026 matches cover sheet delivery date",
+   "Contract: no strike-outs, handwritten changes or inserted text observed",
+   "Seller's Disclosure Notice: address, seller, buyer and $310,000 price match the contract; seller signed and dated 11/01/2026, buyer acknowledgment signed 11/14/2026, initials present",
+   "Seller's Disclosure Notice: trailer frame removal in Section 3 consistent with contract 11.1; no structures/well/septic consistent with contract 2.1; ag valuation consistent with contract 2.4",
+   "Listing Broker Cover Sheet: address, parties, effective date, price and closing date match the contract; both broker acknowledgments signed and dated 11/15/2026; broker licenses 0587730 and 9004412 match contract broker block",
+   "Listing Broker Cover Sheet: 3% cooperative compensation offer matches Buyer Rep Agreement 3% fee and funding request 3% rate; deal record coopBroker true consistent",
+   "Buyer Representation Agreement: client Nadia Petrov, broker Summit Realty Group, term October 30, 2026 through April 30, 2027 covers the November 14, 2026 contract; market area includes Fort Bend County; client initials on both pages and Paragraph 8 acknowledgment initialed",
+   "Buyer Representation Agreement: client signature dated 10/30/2026; Information About Brokerage Services delivery noted; sales agent license 0750233 matches cover sheet",
+   "Commission Funding Request: address, parties, price, closing date, title company and side match the contract and deal record; gross $9,300 = 3% of $310,000 correct; Gold plan and 70/30 split match deal record agentPlan and fundingRequest; referral payee and $2,100 match deal record",
+   "Commission Funding Request: agent signed and dated 12/10/2026; transaction coordinator review block blank as expected (to be completed by the office)",
+   "Deal record: hoa, inHouse, pre1978, manufactured, sellerFinanced, shortSale, closingExtended flags consistent with the documents; amendments empty and no amendments in package"
+  ]
+ }
+}

@@ -1,0 +1,215 @@
+{
+ "flow": "F",
+ "package": "pkg-f1",
+ "run": "F-pkg-f1-pkg-f1-amend-2",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-f1-listing-agreement": "0ed0d3d010d4dc95",
+  "pkg-f1-contract": "3a4abf03b7eeefb1",
+  "pkg-f1-disclosure": "9bd28f97509eb728",
+  "pkg-f1-amend-1": "e7aa681bdf49e0a1",
+  "pkg-f1-amend-2": "353755d59f760acc",
+  "pkg-f1-funding-request": "7c7ca0cc73132f13"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "amendmentId": "pkg-f1-amend-2",
+  "terms": [
+   {
+    "term": "closingDate",
+    "label": "Closing date",
+    "from": "January 16, 2027",
+    "fromSource": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 11,
+     "lineEnd": 11,
+     "quote": "The closing date in Paragraph 9 of the contract is changed from January 9, 2027 to January 16, 2027."
+    },
+    "to": "January 12, 2027",
+    "region": {
+     "documentId": "pkg-f1-amend-2",
+     "page": 1,
+     "lineStart": 9,
+     "lineEnd": 9
+    },
+    "quote": "The closing date is changed to January 12, 2027, replacing the date of January 16, 2027 stated in",
+    "confidence": 0.95
+   },
+   {
+    "term": "possession",
+    "label": "Possession",
+    "from": "at closing and funding",
+    "fromSource": {
+     "documentId": "pkg-f1-contract",
+     "page": 2,
+     "lineStart": 22,
+     "lineEnd": 22,
+     "quote": "Seller will deliver possession of the Property to Buyer at closing and funding"
+    },
+    "to": "3 days after closing under a temporary residential lease (handwritten change; Buyer initials blank, so effectiveness under General Term C is in question)",
+    "region": {
+     "documentId": "pkg-f1-amend-2",
+     "page": 1,
+     "lineStart": 13,
+     "lineEnd": 13
+    },
+    "quote": "Paragraph 10 of the contract is changed so that Seller will deliver possession ~~at closing~~ 3 days",
+    "confidence": 0.7
+   }
+  ],
+  "unchanged": [
+   {
+    "term": "price",
+    "label": "Sales price",
+    "note": "Item 1 is unchecked and restates the price as $448,000 set by Amendment No. 1; no change.",
+    "region": {
+     "documentId": "pkg-f1-amend-2",
+     "page": 1,
+     "lineStart": 8,
+     "lineEnd": 8
+    },
+    "quote": "No change; the sales price remains $448,000 as set by Amendment No. 1."
+   },
+   {
+    "term": "financingType",
+    "label": "Financing",
+    "note": "Item 3 FINANCING is unchecked and states no change; loan amount, type and financing deadline are left as they were.",
+    "region": {
+     "documentId": "pkg-f1-amend-2",
+     "page": 1,
+     "lineStart": 11,
+     "lineEnd": 11
+    },
+    "quote": "[ ] 3. FINANCING. No change."
+   },
+   {
+    "term": "loanAmount",
+    "label": "Loan amount",
+    "note": "Covered by item 3 FINANCING, unchecked, no change.",
+    "region": {
+     "documentId": "pkg-f1-amend-2",
+     "page": 1,
+     "lineStart": 11,
+     "lineEnd": 11
+    },
+    "quote": "[ ] 3. FINANCING. No change."
+   },
+   {
+    "term": "other",
+    "label": "Repairs / other",
+    "note": "Item 4 REPAIRS and item 6 OTHER are unchecked; no change.",
+    "region": {
+     "documentId": "pkg-f1-amend-2",
+     "page": 1,
+     "lineStart": 12,
+     "lineEnd": 12
+    },
+    "quote": "[ ] 4. REPAIRS. No change."
+   }
+  ],
+  "notFound": [
+   "option period end date",
+   "inspection deadline",
+   "financing approval deadline (only a general 'FINANCING. No change' statement)",
+   "earnest money / deposit",
+   "seller concessions",
+   "changes to the parties"
+  ],
+  "chain": [
+   {
+    "kind": "supersedes",
+    "detail": "Amendment No. 2 replaces the January 16, 2027 closing date set by Amendment No. 1 with January 12, 2027, and names the superseded value explicitly.",
+    "region": {
+     "documentId": "pkg-f1-amend-2",
+     "page": 1,
+     "lineStart": 9,
+     "lineEnd": 9
+    },
+    "quote": "The closing date is changed to January 12, 2027, replacing the date of January 16, 2027 stated in",
+    "comparedWith": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 11,
+     "lineEnd": 11,
+     "quote": "The closing date in Paragraph 9 of the contract is changed from January 9, 2027 to January 16, 2027."
+    }
+   },
+   {
+    "kind": "supersedes",
+    "detail": "Amendment No. 2 item 5 changes contract Paragraph 10 possession from 'at closing and funding' to 3 days after closing under a temporary residential lease. Amendment No. 1 had left possession unchanged. The change is handwritten and lacks Buyer initials (see execution), so whether it actually supersedes depends on General Term C.",
+    "region": {
+     "documentId": "pkg-f1-amend-2",
+     "page": 1,
+     "lineStart": 13,
+     "lineEnd": 13
+    },
+    "quote": "Paragraph 10 of the contract is changed so that Seller will deliver possession ~~at closing~~ 3 days",
+    "comparedWith": {
+     "documentId": "pkg-f1-contract",
+     "page": 2,
+     "lineStart": 22,
+     "lineEnd": 22,
+     "quote": "Seller will deliver possession of the Property to Buyer at closing and funding"
+    }
+   }
+  ],
+  "execution": [
+   {
+    "id": "F-amend2-exec-1",
+    "level": "error",
+    "category": "missingInitials",
+    "tier": 2,
+    "title": "Handwritten possession change not initialed by Buyer",
+    "detail": "Item 5 strikes 'at closing' and inserts a handwritten '3 days after closing under a temporary residential lease'. The initials line shows '____ / RV': Seller initialed, Buyer did not. General Term C of this amendment says handwritten changes are effective only if initialed by both Buyer and Seller, so the possession change may not be effective as written. Both parties did sign and date the amendment on 12/05/2026 and the page footer carries both initials.",
+    "suggestedFix": "Obtain Buyer (Lucas Ferreira) initials on the handwritten change at item 5, or re-execute item 5 as typed text initialed by both parties.",
+    "documentId": "pkg-f1-amend-2",
+    "region": {
+     "documentId": "pkg-f1-amend-2",
+     "page": 1,
+     "lineStart": 14,
+     "lineEnd": 14
+    },
+    "quote": "after closing under a temporary residential lease (handwritten)   Initials: ____ / RV",
+    "comparedWith": {
+     "documentId": "pkg-f1-amend-2",
+     "page": 1,
+     "lineStart": 22,
+     "lineEnd": 22,
+     "quote": "C. Handwritten changes to this amendment are effective only if initialed by both Buyer and Seller."
+    },
+    "confidence": 0.9
+   }
+  ],
+  "downstream": [
+   {
+    "effect": "reviewDueDate",
+    "detail": "If confirmed, the deal record closing date (currently 2027-01-16) and any review due dates keyed to closing would move to January 12, 2027.",
+    "basedOn": "closingDate"
+   },
+   {
+    "effect": "cda",
+    "detail": "If confirmed, the commission disbursement / funding request closing date should read January 12, 2027; the funding request summary already shows this date, so it would be consistent.",
+    "basedOn": "closingDate"
+   },
+   {
+    "effect": "notice",
+    "detail": "If confirmed, escrow agent Mission Trail Title and the lender would be expected to work to a January 12, 2027 closing; the amendment states a copy was delivered to escrow on December 5, 2026.",
+    "basedOn": "closingDate"
+   },
+   {
+    "effect": "checklist",
+    "detail": "If confirmed, a Temporary Residential Lease (seller's temporary lease, closing through possession date) would be expected as a new required document in the file, and the possession checklist item would change from 'at closing' to 3 days after closing.",
+    "basedOn": "possession"
+   },
+   {
+    "effect": "other",
+    "detail": "Until Buyer initials the handwritten possession change, a person should expect the possession term to be treated as unresolved rather than changed.",
+    "basedOn": "possession"
+   }
+  ]
+ }
+}

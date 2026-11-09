@@ -1,0 +1,214 @@
+{
+ "flow": "H",
+ "package": "pkg-e1",
+ "run": "H-pkg-e1",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-e1-contract": "cf472f32c1e7b97c",
+  "pkg-e1-condo-addendum": "04f8d86d6b236df8",
+  "pkg-e1-disclosure": "e361e6a3894a2b21",
+  "pkg-e1-lead-paint": "295ccc834dc2f0e1",
+  "pkg-e1-buyer-rep": "4340b2c96be99f19",
+  "pkg-e1-financing-addendum": "bdabb61835f9a35d"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "checks": [
+   {
+    "fact": "price",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "$600,000",
+    "source": {
+     "documentId": "pkg-e1-contract",
+     "page": 1,
+     "lineStart": 5,
+     "lineEnd": 5,
+     "quote": "Sales price: $600,000"
+    },
+    "requestValue": "600000",
+    "detail": "The contract header and Paragraph 3.3 both state a sales price of $600,000. The deal record lists no amendments, and no document in the package changes the price.",
+    "suggestedFix": "none",
+    "confidence": 0.95
+   },
+   {
+    "fact": "closingDate",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "on or before December 12, 2026",
+    "source": {
+     "documentId": "pkg-e1-contract",
+     "page": 2,
+     "lineStart": 17,
+     "lineEnd": 17,
+     "quote": "The closing of the sale will be on or before December 12, 2026"
+    },
+    "requestValue": "2026-12-12",
+    "detail": "Contract Paragraph 9 and the header both give December 12, 2026. Paragraph 9 also allows closing within 7 days after title objections are cured if later; no amendment moves the date.",
+    "suggestedFix": "none",
+    "confidence": 0.95
+   },
+   {
+    "fact": "commissionRate",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "3% of the sales price",
+    "source": {
+     "documentId": "pkg-e1-buyer-rep",
+     "page": 1,
+     "lineStart": 21,
+     "lineEnd": 21,
+     "quote": "Client agrees that Broker will be paid a fee equal to 3% of the sales price of any"
+    },
+    "requestValue": "0.03",
+    "detail": "The Buyer Representation Agreement (buyer side) Paragraph 8 promises Summit Realty Group a fee of 3% of the sales price. Paragraph 8.1 says the fee is first sought from the seller or listing broker, with the client paying any shortfall at closing.",
+    "suggestedFix": "none",
+    "confidence": 0.9
+   },
+   {
+    "fact": "referral",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "No referral fee is payable on this engagement.",
+    "source": {
+     "documentId": "pkg-e1-buyer-rep",
+     "page": 2,
+     "lineStart": 4,
+     "lineEnd": 4,
+     "quote": "No referral fee is payable on this engagement."
+    },
+    "requestValue": "none (referral is null on the request)",
+    "detail": "The request carries no referral and the Buyer Representation Agreement Paragraph 10 states no referral fee is payable. No referral agreement is in the package.",
+    "suggestedFix": "none",
+    "confidence": 0.9
+   },
+   {
+    "fact": "titleCompany",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "Bluebonnet Title Co., Austin",
+    "source": {
+     "documentId": "pkg-e1-contract",
+     "page": 3,
+     "lineStart": 37,
+     "lineEnd": 37,
+     "quote": "Escrow agent: Bluebonnet Title Co., Austin"
+    },
+    "requestValue": "Bluebonnet Title Co.",
+    "detail": "The contract names Bluebonnet Title Co. as escrow agent in Paragraphs 5, 6.1, 9.2, 18 and the broker information block, matching the request.",
+    "suggestedFix": "none",
+    "confidence": 0.95
+   },
+   {
+    "fact": "cap",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "3% of the sales price ($600,000)",
+    "source": {
+     "documentId": "pkg-e1-buyer-rep",
+     "page": 1,
+     "lineStart": 21,
+     "lineEnd": 21,
+     "quote": "Client agrees that Broker will be paid a fee equal to 3% of the sales price of any"
+    },
+    "requestValue": "capRemaining 30000; split 70/30",
+    "detail": "The buyer representation agreement promises 3 percent of a $600,000 price to the broker, which is below the remaining cap of 30000 even before the 70/30 split is applied; the agent's share does not appear to exceed the cap.",
+    "suggestedFix": "none",
+    "confidence": 0.8
+   },
+   {
+    "fact": "other",
+    "agrees": false,
+    "severity": "check",
+    "documentValue": "Contract Paragraph 4.1: all cash, no financing contingency; Third Party Financing Addendum box unchecked. Financing Addendum in package: $480,000 conventional loan from Hill Country Mortgage, signed by both parties.",
+    "source": {
+     "documentId": "pkg-e1-contract",
+     "page": 1,
+     "lineStart": 27,
+     "lineEnd": 27,
+     "quote": "All cash. Buyer will pay the entire sales price in cash at closing. This contract is NOT contingent on Buyer"
+    },
+    "requestValue": "not on request (deal record conditions.financed is true)",
+    "detail": "The contract says the purchase is all cash and on page 3 line 26 leaves the Third Party Financing Addendum unchecked as not applicable, yet the package contains a signed Third Party Financing Addendum (pkg-e1-financing-addendum page 1 line 7) for a $480,000 loan, and the deal record marks the deal as financed.",
+    "suggestedFix": "Confirm with the agent whether the purchase is cash or financed and remove or incorporate the financing addendum so the contract and package agree.",
+    "confidence": 0.9
+   },
+   {
+    "fact": "other",
+    "agrees": false,
+    "severity": "check",
+    "documentValue": "Condominium Association Addendum concerns Unit 7B",
+    "source": {
+     "documentId": "pkg-e1-condo-addendum",
+     "page": 1,
+     "lineStart": 2,
+     "lineEnd": 2,
+     "quote": "Addendum to the contract concerning 2200 Barton Creek Blvd, Unit 7B, Austin, TX 78735"
+    },
+    "requestValue": "not on request (deal record address is Unit 7A)",
+    "detail": "The contract, disclosures and buyer representation agreement all describe Unit 7A; the Condominium Association Addendum header reads Unit 7B.",
+    "suggestedFix": "Have the parties correct and re-initial the unit number on the Condominium Association Addendum.",
+    "confidence": 0.9
+   },
+   {
+    "fact": "other",
+    "agrees": false,
+    "severity": "check",
+    "documentValue": "Seller signature and date on the Seller's Disclosure Notice are blank",
+    "source": {
+     "documentId": "pkg-e1-disclosure",
+     "page": 1,
+     "lineStart": 37,
+     "lineEnd": 37,
+     "quote": "Seller signature: ____________   Date: ________"
+    },
+    "requestValue": "not on request",
+    "detail": "Contract Paragraph 7.1 says the Seller's Disclosure Notice is attached, but the notice in the package is unsigned by the seller; only the buyer acknowledgment is signed.",
+    "suggestedFix": "Obtain the seller's signature and date on the Seller's Disclosure Notice before approving.",
+    "confidence": 0.9
+   },
+   {
+    "fact": "other",
+    "agrees": false,
+    "severity": "check",
+    "documentValue": "Contract page 2 seller initials blank; handwritten option-period change initialed by buyer only",
+    "source": {
+     "documentId": "pkg-e1-contract",
+     "page": 3,
+     "lineStart": 19,
+     "lineEnd": 19,
+     "quote": "Option period: ~~10 days~~ 7 days (handwritten) after the effective date.   Initials: MD / ____"
+    },
+    "requestValue": "not on request",
+    "detail": "Paragraph 20.2 has a handwritten change from 10 to 7 days with buyer initials only, and page 2 line 38 shows the seller initials blank, so the contract as executed may not be fully agreed.",
+    "suggestedFix": "Have the seller initial page 2 and the Paragraph 20.2 change, or confirm the executed version on file.",
+    "confidence": 0.85
+   },
+   {
+    "fact": "other",
+    "agrees": false,
+    "severity": "info",
+    "documentValue": "Building constructed in 1971, before 1978; Lead-Based Paint Disclosure attached",
+    "source": {
+     "documentId": "pkg-e1-contract",
+     "page": 2,
+     "lineStart": 6,
+     "lineEnd": 6,
+     "quote": "Lead-based paint: the building was constructed in 1971, before 1978."
+    },
+    "requestValue": "not on request (deal record conditions.pre1978 is false)",
+    "detail": "The contract, Seller's Disclosure Notice and Lead-Based Paint Disclosure all state the building was built in 1971; the deal record flags pre1978 as false. Immaterial to the disbursement.",
+    "suggestedFix": "Correct the pre1978 flag on the deal record.",
+    "confidence": 0.9
+   }
+  ],
+  "notFound": [
+   "agent split or commission plan (70/30, Gold plan) - no document in the package states the agent's split",
+   "cooperative compensation offer or listing agreement stating what the seller or listing broker pays the buyer's broker",
+   "price or closing-date amendment - none in the package and none on the deal record"
+  ]
+ }
+}

@@ -1,0 +1,321 @@
+{
+ "flow": "G",
+ "package": "pkg-h1",
+ "run": "G-pkg-h1",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-h1-contract": "658e9b484a6ba823",
+  "pkg-h1-disclosure": "9a7ad37b8533b548",
+  "pkg-h1-amend-1": "03d9c7ce780bcaff",
+  "pkg-h1-buyer-rep": "e3ba6ba5f15d9257",
+  "pkg-h1-referral-agreement": "38f392865e5aeda6",
+  "pkg-h1-funding-request": "ba2f4bc330ace9b1"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "answers": [
+   {
+    "key": "financed",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-h1-contract",
+      "page": 1,
+      "lineStart": 27,
+      "lineEnd": 28,
+      "quote": "4.1 All cash. Buyer will pay the entire sales price in cash at closing. This contract is NOT contingent on Buyer obtaining financing. Buyer delivered proof of funds with the offer.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-h1-contract",
+      "page": 1,
+      "lineStart": 24,
+      "lineEnd": 24,
+      "quote": "3.2 Sum of all financing described in Paragraph 4: $0",
+      "says": false
+     },
+     {
+      "documentId": "pkg-h1-amend-1",
+      "page": 1,
+      "lineStart": 8,
+      "lineEnd": 8,
+      "quote": "The cash portion in Paragraph 3.1 is reduced by the same $7,500 (all-cash purchase).",
+      "says": false
+     },
+     {
+      "documentId": "pkg-h1-funding-request",
+      "page": 1,
+      "lineStart": 13,
+      "lineEnd": 13,
+      "quote": "Financing: All cash; no financing",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract paragraph 4.1 states an all-cash purchase with $0 financing; the amendment and funding request agree."
+   },
+   {
+    "key": "shortSale",
+    "state": "noEvidence",
+    "value": null,
+    "sources": [],
+    "confidence": 0.8,
+    "note": "No document mentions lender approval of a short payoff or a short sale; contract, disclosure, amendment and brokerage documents were all checked."
+   },
+   {
+    "key": "sellerFinanced",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-h1-contract",
+      "page": 1,
+      "lineStart": 29,
+      "lineEnd": 29,
+      "quote": "4.2 Seller financing: none. Assumption: none.",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract paragraph 4.2 states seller financing is none."
+   },
+   {
+    "key": "hoa",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-h1-contract",
+      "page": 1,
+      "lineStart": 21,
+      "lineEnd": 21,
+      "quote": "2.5 Owners association: The Property is NOT subject to mandatory membership in an owners association.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-h1-disclosure",
+      "page": 1,
+      "lineStart": 29,
+      "lineEnd": 29,
+      "quote": "4.3 Owners association: The Property is NOT subject to a mandatory owners association.",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Both the contract (2.5) and the Seller's Disclosure Notice (4.3) state no mandatory owners association."
+   },
+   {
+    "key": "pre1978",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-h1-contract",
+      "page": 2,
+      "lineStart": 6,
+      "lineEnd": 6,
+      "quote": "7.2 Lead-based paint: the dwelling was constructed in 2016, after 1978; no lead-based paint disclosure is required.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-h1-disclosure",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "Year built: 2016 (per Travis Central Appraisal District).",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract 7.2 and the disclosure both state the dwelling was built in 2016."
+   },
+   {
+    "key": "floodZone",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-h1-disclosure",
+      "page": 1,
+      "lineStart": 27,
+      "lineEnd": 27,
+      "quote": "4.1 Flood zone: The Property is NOT located in a FEMA-designated special flood hazard area (Zone X per the current flood map).",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Seller's Disclosure Notice 4.1 states the property is not in a special flood hazard area (Zone X)."
+   },
+   {
+    "key": "closingExtended",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-h1-amend-1",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "[ ] 2. CLOSING DATE. No change; the closing date remains December 18, 2026.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-h1-amend-1",
+      "page": 1,
+      "lineStart": 4,
+      "lineEnd": 4,
+      "quote": "Original sales price: $680,000          Original closing date: December 18, 2026",
+      "says": false
+     },
+     {
+      "documentId": "pkg-h1-contract",
+      "page": 2,
+      "lineStart": 16,
+      "lineEnd": 16,
+      "quote": "9. CLOSING. The closing of the sale will be on or before December 18, 2026, or within 7 days after objections to title have",
+      "says": false
+     }
+    ],
+    "confidence": 0.85,
+    "note": "Amendment No. 1 changes only the sales price; its closing-date item is unmarked and its text states the closing date remains December 18, 2026, matching the contract."
+   },
+   {
+    "key": "coopBroker",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-h1-contract",
+      "page": 2,
+      "lineStart": 13,
+      "lineEnd": 14,
+      "quote": "8.1 Listing broker Riverbend Realty (Owen Tran) represents Seller. 8.2 Selling broker Summit Realty Group (Austin Central) (Jordan Blake) represents Buyer.",
+      "says": true
+     },
+     {
+      "documentId": "pkg-h1-contract",
+      "page": 1,
+      "lineStart": 6,
+      "lineEnd": 6,
+      "quote": "Listing broker: Riverbend Realty, Owen Tran          Selling broker: Summit Realty Group (Austin Central), Jordan Blake",
+      "says": true
+     },
+     {
+      "documentId": "pkg-h1-funding-request",
+      "page": 1,
+      "lineStart": 12,
+      "lineEnd": 12,
+      "quote": "Cooperating broker: Riverbend Realty (Owen Tran), listing broker",
+      "says": true
+     }
+    ],
+    "confidence": 0.95,
+    "note": "The contract names Riverbend Realty as listing broker and Summit Realty Group as selling broker; the funding request names Riverbend as the cooperating broker."
+   },
+   {
+    "key": "waterDistrict",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-h1-disclosure",
+      "page": 1,
+      "lineStart": 28,
+      "lineEnd": 28,
+      "quote": "4.2 Water or utility district: The Property is NOT located in a municipal utility district (MUD) or any other water district or special utility district; water is supplied by a public utility agency under a standard service agreement.",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Seller's Disclosure Notice 4.2 states the property is not in a MUD or other water or special utility district."
+   },
+   {
+    "key": "manufactured",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-h1-disclosure",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "Type: single-family detached residence, two stories.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-h1-disclosure",
+      "page": 1,
+      "lineStart": 12,
+      "lineEnd": 12,
+      "quote": "Foundation: slab on grade (post-tension).",
+      "says": false
+     },
+     {
+      "documentId": "pkg-h1-contract",
+      "page": 1,
+      "lineStart": 15,
+      "lineEnd": 15,
+      "quote": "2.1 Improvements: the single-family house, attached three-car garage, in-ground pool and equipment, fences, and all",
+      "says": false
+     }
+    ],
+    "confidence": 0.7,
+    "note": "No document says manufactured or mobile home; the disclosure describes a two-story single-family detached residence on a post-tension slab, which indicates a site-built dwelling."
+   },
+   {
+    "key": "land",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-h1-contract",
+      "page": 1,
+      "lineStart": 14,
+      "lineEnd": 15,
+      "quote": "together with all improvements, fixtures and the items listed below (\"Property\"). 2.1 Improvements: the single-family house, attached three-car garage, in-ground pool and equipment, fences, and all",
+      "says": false
+     },
+     {
+      "documentId": "pkg-h1-disclosure",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "Type: single-family detached residence, two stories.",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract paragraph 2.1 lists a single-family house and other improvements; the property is not unimproved land."
+   },
+   {
+    "key": "inHouse",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-h1-contract",
+      "page": 2,
+      "lineStart": 13,
+      "lineEnd": 14,
+      "quote": "8.1 Listing broker Riverbend Realty (Owen Tran) represents Seller. 8.2 Selling broker Summit Realty Group (Austin Central) (Jordan Blake) represents Buyer.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-h1-contract",
+      "page": 3,
+      "lineStart": 34,
+      "lineEnd": 35,
+      "quote": "Listing broker: Riverbend Realty   License: 0612345   Agent: Owen Tran   otran@riverbendrealty.example Selling broker: Summit Realty Group (Austin Central)   License: 9004412   Agent: Jordan Blake   jblake@summitrealtygroup.example",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "The two sides are represented by different brokerages (Riverbend Realty for Seller, Summit Realty Group for Buyer) with different license numbers."
+   }
+  ]
+ }
+}

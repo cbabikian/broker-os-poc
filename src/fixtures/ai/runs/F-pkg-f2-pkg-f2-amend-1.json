@@ -1,0 +1,329 @@
+{
+ "flow": "F",
+ "package": "pkg-f2",
+ "run": "F-pkg-f2-pkg-f2-amend-1",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-f2-contract": "eb3e669b398dcda2",
+  "pkg-f2-financing-addendum": "29d2acf64a5e7783",
+  "pkg-f2-amend-1": "4b80af58ac545bc2",
+  "pkg-f2-disclosure": "73e1f8889469734c"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "amendmentId": "pkg-f2-amend-1",
+  "terms": [
+   {
+    "term": "closingDate",
+    "label": "Closing date",
+    "from": "December 30, 2026",
+    "fromSource": {
+     "documentId": "pkg-f2-contract",
+     "page": 2,
+     "lineStart": 16,
+     "lineEnd": 16,
+     "quote": "The closing of the sale will be on or before December 30, 2026"
+    },
+    "to": "December 19, 2026",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 8,
+     "lineEnd": 8
+    },
+    "quote": "The closing date in Paragraph 9 of the contract is changed from December 30, 2026 to December 19, 2026.",
+    "confidence": 0.97
+   },
+   {
+    "term": "financingType",
+    "label": "Financing type",
+    "from": "Third-party conventional first-lien loan from Alamo Federal Credit Union (Third Party Financing Addendum attached)",
+    "fromSource": {
+     "documentId": "pkg-f2-contract",
+     "page": 1,
+     "lineStart": 27,
+     "lineEnd": 27,
+     "quote": "Buyer will obtain a conventional first-lien loan in the amount of $308,000"
+    },
+    "to": "All cash; financing waived and Third Party Financing Addendum withdrawn",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 10,
+     "lineEnd": 10
+    },
+    "quote": "Paragraph 4 of the contract is changed from third-party conventional financing to ALL CASH.",
+    "confidence": 0.96
+   },
+   {
+    "term": "loanAmount",
+    "label": "Financing amount (Paragraph 3.2)",
+    "from": "$308,000",
+    "fromSource": {
+     "documentId": "pkg-f2-contract",
+     "page": 1,
+     "lineStart": 24,
+     "lineEnd": 24,
+     "quote": "3.2 Sum of all financing described in Paragraph 4: $308,000"
+    },
+    "to": "$0",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 12,
+     "lineEnd": 12
+    },
+    "quote": "the financing amount in Paragraph 3.2 becomes $0.",
+    "confidence": 0.95
+   },
+   {
+    "term": "other",
+    "label": "Cash portion of sales price (Paragraph 3.1)",
+    "from": "$77,000",
+    "fromSource": {
+     "documentId": "pkg-f2-contract",
+     "page": 1,
+     "lineStart": 23,
+     "lineEnd": 23,
+     "quote": "3.1 Cash portion of the sales price payable by Buyer at closing: $77,000"
+    },
+    "to": "$385,000",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 12,
+     "lineEnd": 12
+    },
+    "quote": "cash portion in Paragraph 3.1 becomes $385,000",
+    "confidence": 0.95
+   },
+   {
+    "term": "financingDeadline",
+    "label": "Financing approval deadline / financing contingency",
+    "from": "December 16, 2026 (28 days after the effective date)",
+    "fromSource": {
+     "documentId": "pkg-f2-contract",
+     "page": 1,
+     "lineStart": 29,
+     "lineEnd": 29,
+     "quote": "4.2 Financing approval deadline: December 16, 2026"
+    },
+    "to": "None; contract no longer contingent on Buyer obtaining financing",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 13,
+     "lineEnd": 13
+    },
+    "quote": "This contract is no longer contingent on Buyer obtaining financing.",
+    "confidence": 0.85
+   }
+  ],
+  "unchanged": [
+   {
+    "term": "price",
+    "label": "Sales price",
+    "note": "Item 1 is unchecked and states the sales price remains $385,000, matching the contract and deal record.",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 7,
+     "lineEnd": 7
+    },
+    "quote": "[ ] 1. SALES PRICE. No change; the sales price remains $385,000."
+   },
+   {
+    "term": "possession",
+    "label": "Possession",
+    "note": "Item 5 is unchecked; possession remains at closing and funding as in contract Paragraph 10.",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 15,
+     "lineEnd": 15
+    },
+    "quote": "[ ] 5. POSSESSION. No change; possession remains at closing and funding."
+   },
+   {
+    "term": "other",
+    "label": "Repairs",
+    "note": "Item 4 is unchecked; no repair change.",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 14,
+     "lineEnd": 14
+    },
+    "quote": "[ ] 4. REPAIRS. No change."
+   },
+   {
+    "term": "parties",
+    "label": "Parties",
+    "note": "The amendment restates the same Seller and Buyer as the contract; no party change.",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 2,
+     "lineEnd": 2
+    },
+    "quote": "Concerning the contract between Gregory Hale (Seller) and Isabel Moreno (Buyer) dated November 18, 2026"
+   }
+  ],
+  "notFound": [
+   "earnest money / deposit amount (General Term D refers to any changed earnest money, but no earnest money change is stated)",
+   "option period end date",
+   "inspection deadline",
+   "seller concessions or closing cost credits",
+   "title company or escrow agent change"
+  ],
+  "chain": [
+   {
+    "kind": "supersedes",
+    "detail": "Amendment item 2 replaces the contract Paragraph 9 closing date of December 30, 2026 with December 19, 2026.",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 8,
+     "lineEnd": 8
+    },
+    "quote": "The closing date in Paragraph 9 of the contract is changed from December 30, 2026 to December 19, 2026.",
+    "comparedWith": {
+     "documentId": "pkg-f2-contract",
+     "page": 2,
+     "lineStart": 16,
+     "lineEnd": 16,
+     "quote": "The closing of the sale will be on or before December 30, 2026"
+    }
+   },
+   {
+    "kind": "supersedes",
+    "detail": "Amendment item 3 replaces the contract Paragraph 4 third-party conventional financing with all cash.",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 10,
+     "lineEnd": 10
+    },
+    "quote": "Paragraph 4 of the contract is changed from third-party conventional financing to ALL CASH.",
+    "comparedWith": {
+     "documentId": "pkg-f2-contract",
+     "page": 1,
+     "lineStart": 27,
+     "lineEnd": 27,
+     "quote": "Buyer will obtain a conventional first-lien loan in the amount of $308,000"
+    }
+   },
+   {
+    "kind": "supersedes",
+    "detail": "Amendment item 3 withdraws the Third Party Financing Addendum, which the addendum itself declared part of the contract.",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 11,
+     "lineEnd": 11
+    },
+    "quote": "the Third Party Financing Addendum is withdrawn and is no longer part of the contract.",
+    "comparedWith": {
+     "documentId": "pkg-f2-financing-addendum",
+     "page": 1,
+     "lineStart": 29,
+     "lineEnd": 29,
+     "quote": "7. EFFECT. This addendum is part of the contract and controls over any inconsistent provision of the contract on the"
+    }
+   },
+   {
+    "kind": "supersedes",
+    "detail": "Amendment item 3 replaces contract Paragraph 3.1 cash portion ($77,000) and Paragraph 3.2 financing ($308,000) with $385,000 and $0; the sum still equals the unchanged $385,000 sales price.",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 12,
+     "lineEnd": 12
+    },
+    "quote": "cash portion in Paragraph 3.1 becomes $385,000 and the financing amount in Paragraph 3.2 becomes $0.",
+    "comparedWith": {
+     "documentId": "pkg-f2-contract",
+     "page": 1,
+     "lineStart": 23,
+     "lineEnd": 24,
+     "quote": "$77,000"
+    }
+   },
+   {
+    "kind": "supersedes",
+    "detail": "By removing the financing contingency, the amendment makes the contract Paragraph 4.2 financing approval deadline of December 16, 2026 inapplicable.",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 13,
+     "lineEnd": 13
+    },
+    "quote": "This contract is no longer contingent on Buyer obtaining financing.",
+    "comparedWith": {
+     "documentId": "pkg-f2-contract",
+     "page": 1,
+     "lineStart": 29,
+     "lineEnd": 29,
+     "quote": "4.2 Financing approval deadline: December 16, 2026"
+    }
+   }
+  ],
+  "execution": [
+   {
+    "id": "f2-am1-exec-1",
+    "level": "info",
+    "category": "administrativeProcedural",
+    "tier": 4,
+    "title": "Broker acknowledgment stated but no broker signature or initials",
+    "detail": "General Term F says each broker named below acknowledges the amendment, but the broker block only names the brokers; there is no broker signature, initials or date line. Brokers are not parties, so this does not affect validity between Buyer and Seller.",
+    "suggestedFix": "If office policy requires broker acknowledgment, obtain broker initials or a signed acknowledgment; otherwise note as informational.",
+    "documentId": "pkg-f2-amend-1",
+    "region": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 36,
+     "lineEnd": 36
+    },
+    "quote": "Listing broker: Alamo Heights Properties, Daniel Reyes          Selling broker: Summit Realty Group (San Antonio North), Farah Siddiqui",
+    "comparedWith": {
+     "documentId": "pkg-f2-amend-1",
+     "page": 1,
+     "lineStart": 27,
+     "lineEnd": 27,
+     "quote": "F. Each broker named below acknowledges that this amendment was negotiated through the brokers and that no broker"
+    },
+    "confidence": 0.55
+   }
+  ],
+  "downstream": [
+   {
+    "effect": "reviewDueDate",
+    "detail": "If confirmed, closing-based review dates would key off December 19, 2026 instead of December 30, 2026. The deal record and funding request already show 2026-12-19, so expect no change there.",
+    "basedOn": "closingDate"
+   },
+   {
+    "effect": "checklist",
+    "detail": "If confirmed, the deal record condition financed=true would be expected to flip to false; financing-related checklist items (Third Party Financing Addendum, lender approval, appraisal) would drop and a proof-of-funds item would be expected.",
+    "basedOn": "financingType"
+   },
+   {
+    "effect": "reviewDueDate",
+    "detail": "If confirmed, the December 16, 2026 financing approval deadline would no longer be tracked.",
+    "basedOn": "financingDeadline"
+   },
+   {
+    "effect": "cda",
+    "detail": "If confirmed, the CDA would be expected to stay at $385,000 x 3% since price is unchanged; only the buyer's cash-to-close basis changes from $77,000 to $385,000 with $0 loan.",
+    "basedOn": "loanAmount"
+   },
+   {
+    "effect": "notice",
+    "detail": "If confirmed, the escrow agent would be expected to reflect the December 19, 2026 closing date and all-cash terms on the settlement statement; the amendment records delivery to Mission Trail Title on December 2, 2026.",
+    "basedOn": "closingDate"
+   }
+  ]
+ }
+}

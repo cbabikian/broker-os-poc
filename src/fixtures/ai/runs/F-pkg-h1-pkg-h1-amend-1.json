@@ -1,0 +1,185 @@
+{
+ "flow": "F",
+ "package": "pkg-h1",
+ "run": "F-pkg-h1-pkg-h1-amend-1",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-h1-contract": "658e9b484a6ba823",
+  "pkg-h1-disclosure": "9a7ad37b8533b548",
+  "pkg-h1-amend-1": "03d9c7ce780bcaff",
+  "pkg-h1-buyer-rep": "e3ba6ba5f15d9257",
+  "pkg-h1-referral-agreement": "38f392865e5aeda6",
+  "pkg-h1-funding-request": "ba2f4bc330ace9b1"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "amendmentId": "pkg-h1-amend-1",
+  "terms": [
+   {
+    "term": "price",
+    "label": "Sales price (Paragraph 3.3)",
+    "from": "$680,000",
+    "fromSource": {
+     "documentId": "pkg-h1-contract",
+     "page": 1,
+     "lineStart": 25,
+     "lineEnd": 25,
+     "quote": "3.3 Sales price (sum of 3.1 and 3.2): $680,000"
+    },
+    "to": "$672,500",
+    "region": {
+     "documentId": "pkg-h1-amend-1",
+     "page": 1,
+     "lineStart": 7,
+     "lineEnd": 7
+    },
+    "quote": "[x] 1. SALES PRICE. The sales price in Paragraph 3.3 of the contract is changed from $680,000 to $672,500.",
+    "confidence": 0.97
+   },
+   {
+    "term": "other",
+    "label": "Cash portion of sales price (Paragraph 3.1)",
+    "from": "$680,000",
+    "fromSource": {
+     "documentId": "pkg-h1-contract",
+     "page": 1,
+     "lineStart": 23,
+     "lineEnd": 23,
+     "quote": "3.1 Cash portion of the sales price payable by Buyer at closing: $680,000"
+    },
+    "to": "$672,500 (stated as a reduction of $7,500; the resulting figure is computed, not printed)",
+    "region": {
+     "documentId": "pkg-h1-amend-1",
+     "page": 1,
+     "lineStart": 8,
+     "lineEnd": 8
+    },
+    "quote": "The cash portion in Paragraph 3.1 is reduced by the same $7,500 (all-cash purchase).",
+    "confidence": 0.85
+   }
+  ],
+  "unchanged": [
+   {
+    "term": "closingDate",
+    "label": "Closing date",
+    "note": "Item 2 is unchecked and restates December 18, 2026 as unchanged; matches contract Paragraph 9 and the deal record.",
+    "region": {
+     "documentId": "pkg-h1-amend-1",
+     "page": 1,
+     "lineStart": 10,
+     "lineEnd": 10
+    },
+    "quote": "[ ] 2. CLOSING DATE. No change; the closing date remains December 18, 2026."
+   },
+   {
+    "term": "financingType",
+    "label": "Financing (all cash)",
+    "note": "Item 3 is unchecked; the amendment restates all cash, consistent with contract Paragraph 4.1.",
+    "region": {
+     "documentId": "pkg-h1-amend-1",
+     "page": 1,
+     "lineStart": 11,
+     "lineEnd": 11
+    },
+    "quote": "[ ] 3. FINANCING. No change (all cash)."
+   },
+   {
+    "term": "possession",
+    "label": "Possession",
+    "note": "Item 5 is unchecked; possession remains at closing and funding, consistent with contract Paragraph 10.",
+    "region": {
+     "documentId": "pkg-h1-amend-1",
+     "page": 1,
+     "lineStart": 13,
+     "lineEnd": 13
+    },
+    "quote": "[ ] 5. POSSESSION. No change; possession remains at closing and funding."
+   },
+   {
+    "term": "other",
+    "label": "Repairs",
+    "note": "Item 4 is unchecked; Seller has no repair obligations. The pool heater issue is handled as the price credit in item 1 rather than a repair.",
+    "region": {
+     "documentId": "pkg-h1-amend-1",
+     "page": 1,
+     "lineStart": 12,
+     "lineEnd": 12
+    },
+    "quote": "[ ] 4. REPAIRS. No change; Seller has no repair obligations (see item 1)."
+   }
+  ],
+  "notFound": [
+   "earnest money / deposit (the amendment does not mention the $7,000 earnest money)",
+   "option period end",
+   "inspection deadline",
+   "financing deadline",
+   "loan amount",
+   "seller concessions (the price reduction is framed as a credit for the pool heater repair but is implemented as a sales price change, not a concession)",
+   "parties (no change to Buyer, Seller or brokers)"
+  ],
+  "chain": [
+   {
+    "kind": "supersedes",
+    "detail": "Amendment No. 1 item 1 replaces the contract Paragraph 3.3 sales price of $680,000 with $672,500.",
+    "region": {
+     "documentId": "pkg-h1-amend-1",
+     "page": 1,
+     "lineStart": 7,
+     "lineEnd": 7
+    },
+    "quote": "The sales price in Paragraph 3.3 of the contract is changed from $680,000 to $672,500.",
+    "comparedWith": {
+     "documentId": "pkg-h1-contract",
+     "page": 1,
+     "lineStart": 25,
+     "lineEnd": 25,
+     "quote": "3.3 Sales price (sum of 3.1 and 3.2): $680,000"
+    }
+   },
+   {
+    "kind": "supersedes",
+    "detail": "Amendment No. 1 item 1 reduces the contract Paragraph 3.1 cash portion ($680,000) by $7,500, consistent with General Term E.",
+    "region": {
+     "documentId": "pkg-h1-amend-1",
+     "page": 1,
+     "lineStart": 8,
+     "lineEnd": 8
+    },
+    "quote": "The cash portion in Paragraph 3.1 is reduced by the same $7,500 (all-cash purchase).",
+    "comparedWith": {
+     "documentId": "pkg-h1-contract",
+     "page": 1,
+     "lineStart": 23,
+     "lineEnd": 23,
+     "quote": "3.1 Cash portion of the sales price payable by Buyer at closing: $680,000"
+    }
+   }
+  ],
+  "execution": [],
+  "downstream": [
+   {
+    "effect": "cda",
+    "detail": "If the $672,500 price is confirmed, the 3% side commission would be recomputed to $20,175 (from $20,400 on $680,000) and the 25% referral to Lone Star Relocation to $5,043.75, which matches the deal record referral amount. The Commission Funding Request Summary (pkg-h1-funding-request, page 1, lines 8 and 17) still shows $680,000 and $20,400 and would be expected to need correction.",
+    "basedOn": "price"
+   },
+   {
+    "effect": "checklist",
+    "detail": "Amendment No. 1 (executed 11/30/2026) would be expected to be added to the transaction checklist as a fully executed price amendment; the deal record price of 672500 already reflects it.",
+    "basedOn": "price"
+   },
+   {
+    "effect": "notice",
+    "detail": "General Term D instructs the escrow agent to apply the changed sales price to the settlement statement; a confirmed copy to Bluebonnet Title Co. (noted as delivered November 30, 2026 at line 35) would be expected on file.",
+    "basedOn": "price"
+   },
+   {
+    "effect": "other",
+    "detail": "The cash due from Buyer at closing would be expected to drop to $672,500 less the $7,000 earnest money and $500 option fee credit, since this is an all-cash purchase with no financing change.",
+    "basedOn": "other"
+   }
+  ]
+ }
+}

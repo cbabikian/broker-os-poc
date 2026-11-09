@@ -1,0 +1,254 @@
+{
+ "flow": "G",
+ "package": "pkg-f2",
+ "run": "G-pkg-f2",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-f2-contract": "eb3e669b398dcda2",
+  "pkg-f2-financing-addendum": "29d2acf64a5e7783",
+  "pkg-f2-amend-1": "4b80af58ac545bc2",
+  "pkg-f2-disclosure": "73e1f8889469734c"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "answers": [
+   {
+    "key": "financed",
+    "state": "conflict",
+    "value": null,
+    "sources": [
+     {
+      "documentId": "pkg-f2-contract",
+      "page": 1,
+      "lineStart": 27,
+      "lineEnd": 28,
+      "quote": "4.1 Third-party financing: Buyer will obtain a conventional first-lien loan in the amount of $308,000 (80% of the sales price) from Alamo Federal Credit Union, on the terms stated in the attached Third Party Financing Addendum.",
+      "says": true
+     },
+     {
+      "documentId": "pkg-f2-financing-addendum",
+      "page": 1,
+      "lineStart": 7,
+      "lineEnd": 8,
+      "quote": "1.1 Conventional financing: a first-lien loan in the principal amount of $308,000 (80% of the sales price) from Alamo Federal Credit Union, for a term of 30 years",
+      "says": true
+     },
+     {
+      "documentId": "pkg-f2-amend-1",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 11,
+      "quote": "[x] 3. FINANCING. Paragraph 4 of the contract is changed from third-party conventional financing to ALL CASH. Buyer waives financing; the Third Party Financing Addendum is withdrawn and is no longer part of the contract.",
+      "says": false
+     }
+    ],
+    "confidence": 0.85,
+    "note": "Contract (4.1) and Third Party Financing Addendum state a $308,000 conventional loan; the later Amendment No. 1 (signed 12/02/2026, box 3 marked) changes the deal to ALL CASH and withdraws the financing addendum, so the current terms appear to be all cash."
+   },
+   {
+    "key": "shortSale",
+    "state": "noEvidence",
+    "value": null,
+    "sources": [],
+    "confidence": 0.8,
+    "note": "No document mentions a short sale, short payoff or lender approval of a payoff; contract, addendum, amendment and disclosure were all checked."
+   },
+   {
+    "key": "sellerFinanced",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f2-contract",
+      "page": 1,
+      "lineStart": 30,
+      "lineEnd": 30,
+      "quote": "4.3 Seller financing: none. Assumption: none.",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract paragraph 4.3 states explicitly that there is no seller financing; the amendment moves the deal to all cash and adds none."
+   },
+   {
+    "key": "hoa",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f2-contract",
+      "page": 1,
+      "lineStart": 21,
+      "lineEnd": 21,
+      "quote": "2.5 Owners association: The Property is NOT subject to mandatory membership in an owners association.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-f2-disclosure",
+      "page": 1,
+      "lineStart": 28,
+      "lineEnd": 28,
+      "quote": "4.2 Owners association: The Property is NOT subject to a mandatory owners association; there is no HOA for this subdivision.",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Both the contract (2.5) and the Seller's Disclosure Notice (4.2) state plainly there is no mandatory owners association."
+   },
+   {
+    "key": "pre1978",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f2-contract",
+      "page": 2,
+      "lineStart": 6,
+      "lineEnd": 6,
+      "quote": "7.2 Lead-based paint: the dwelling was constructed in 1998, after 1978; no lead-based paint disclosure is required.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-f2-disclosure",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "Year built: 1998 (per Bexar Appraisal District).",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract 7.2 and the disclosure both state the dwelling was built in 1998."
+   },
+   {
+    "key": "floodZone",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f2-disclosure",
+      "page": 1,
+      "lineStart": 27,
+      "lineEnd": 27,
+      "quote": "4.1 Flood zone: The Property is NOT located in a FEMA-designated special flood hazard area (not in a designated flood zone).",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Seller's Disclosure Notice 4.1 states the property is not in a FEMA special flood hazard area."
+   },
+   {
+    "key": "closingExtended",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f2-amend-1",
+      "page": 1,
+      "lineStart": 8,
+      "lineEnd": 8,
+      "quote": "[x] 2. CLOSING DATE. The closing date in Paragraph 9 of the contract is changed from December 30, 2026 to December 19, 2026.",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Amendment No. 1 changes the closing date, but moves it earlier (Dec 30 to Dec 19, 2026), not later."
+   },
+   {
+    "key": "coopBroker",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-f2-contract",
+      "page": 2,
+      "lineStart": 13,
+      "lineEnd": 14,
+      "quote": "8.1 Listing broker Alamo Heights Properties (Daniel Reyes) represents Seller. 8.2 Selling broker Summit Realty Group (San Antonio North) (Farah Siddiqui) represents Buyer.",
+      "says": true
+     },
+     {
+      "documentId": "pkg-f2-contract",
+      "page": 3,
+      "lineStart": 32,
+      "lineEnd": 33,
+      "quote": "Listing broker: Alamo Heights Properties   License: 0587730   Agent: Daniel Reyes   dreyes@alamoheightsprops.example Selling broker: Summit Realty Group (San Antonio North)   License: 9004412   Agent: Farah Siddiqui   fsiddiqui@summitrealtygroup.example",
+      "says": true
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Two different brokerages with separate licenses are named: Alamo Heights Properties (listing) and Summit Realty Group (selling)."
+   },
+   {
+    "key": "waterDistrict",
+    "state": "noEvidence",
+    "value": null,
+    "sources": [],
+    "confidence": 0.7,
+    "note": "No MUD/water district notice or statement in the package; the disclosure lists San Antonio Water System as the water source but does not state whether the property is in a special district."
+   },
+   {
+    "key": "manufactured",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f2-contract",
+      "page": 1,
+      "lineStart": 15,
+      "lineEnd": 15,
+      "quote": "2.1 Improvements: the single-family house, attached two-car garage, covered patio, fences and all other",
+      "says": false
+     },
+     {
+      "documentId": "pkg-f2-disclosure",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "Type: single-family detached residence, two stories.",
+      "says": false
+     }
+    ],
+    "confidence": 0.8,
+    "note": "Dwelling described as a two-story single-family detached house on a slab foundation; no document calls it manufactured or mobile."
+   },
+   {
+    "key": "land",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f2-contract",
+      "page": 1,
+      "lineStart": 14,
+      "lineEnd": 15,
+      "quote": "together with all improvements, fixtures and the items listed below (\"Property\"). 2.1 Improvements: the single-family house, attached two-car garage, covered patio, fences and all other",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Contract paragraph 2 conveys the lot together with a single-family house and other improvements."
+   },
+   {
+    "key": "inHouse",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f2-contract",
+      "page": 2,
+      "lineStart": 13,
+      "lineEnd": 14,
+      "quote": "8.1 Listing broker Alamo Heights Properties (Daniel Reyes) represents Seller. 8.2 Selling broker Summit Realty Group (San Antonio North) (Farah Siddiqui) represents Buyer.",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Seller and Buyer are represented by different brokerages (Alamo Heights Properties vs Summit Realty Group)."
+   }
+  ]
+ }
+}

@@ -1,0 +1,260 @@
+{
+ "flow": "F",
+ "package": "pkg-f1",
+ "run": "F-pkg-f1-pkg-f1-amend-1",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-f1-listing-agreement": "0ed0d3d010d4dc95",
+  "pkg-f1-contract": "3a4abf03b7eeefb1",
+  "pkg-f1-disclosure": "9bd28f97509eb728",
+  "pkg-f1-amend-1": "e7aa681bdf49e0a1",
+  "pkg-f1-amend-2": "353755d59f760acc",
+  "pkg-f1-funding-request": "7c7ca0cc73132f13"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "amendmentId": "pkg-f1-amend-1",
+  "terms": [
+   {
+    "term": "price",
+    "label": "Sales price",
+    "from": "$455,000",
+    "fromSource": {
+     "documentId": "pkg-f1-contract",
+     "page": 1,
+     "lineStart": 25,
+     "lineEnd": 25,
+     "quote": "3.3 Sales price (sum of 3.1 and 3.2): $455,000"
+    },
+    "to": "$448,000",
+    "region": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 7,
+     "lineEnd": 7
+    },
+    "quote": "The sales price in Paragraph 3.3 of the contract is changed from $455,000 to $448,000.",
+    "confidence": 0.97
+   },
+   {
+    "term": "other",
+    "label": "Cash portion of sales price (Paragraph 3.1)",
+    "from": "$91,000",
+    "fromSource": {
+     "documentId": "pkg-f1-contract",
+     "page": 1,
+     "lineStart": 23,
+     "lineEnd": 23,
+     "quote": "3.1 Cash portion of the sales price payable by Buyer at closing: $91,000"
+    },
+    "to": "Reduced by $7,000 (arithmetically $84,000; the amendment states the reduction, not the resulting figure)",
+    "region": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 8,
+     "lineEnd": 8
+    },
+    "quote": "The cash portion in Paragraph 3.1 is reduced by the same $7,000; the financing amount is unchanged.",
+    "confidence": 0.85
+   },
+   {
+    "term": "closingDate",
+    "label": "Closing date",
+    "from": "January 9, 2027",
+    "fromSource": {
+     "documentId": "pkg-f1-contract",
+     "page": 2,
+     "lineStart": 16,
+     "lineEnd": 16,
+     "quote": "9. CLOSING. The closing of the sale will be on or before January 9, 2027"
+    },
+    "to": "January 16, 2027",
+    "region": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 10,
+     "lineEnd": 10
+    },
+    "quote": "The closing date in Paragraph 9 of the contract is changed from January 9, 2027 to January 16, 2027.",
+    "confidence": 0.97
+   }
+  ],
+  "unchanged": [
+   {
+    "term": "loanAmount",
+    "label": "Financing amount",
+    "note": "Amendment states the financing amount is unchanged; item 3 FINANCING is unchecked ('No change'). Contract Paragraph 4.1 loan of $364,000 stands.",
+    "region": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 8,
+     "lineEnd": 8
+    },
+    "quote": "the financing amount is unchanged."
+   },
+   {
+    "term": "financingType",
+    "label": "Financing",
+    "note": "Item 3 is unchecked and marked No change.",
+    "region": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 12,
+     "lineEnd": 12
+    },
+    "quote": "[ ] 3. FINANCING. No change."
+   },
+   {
+    "term": "possession",
+    "label": "Possession",
+    "note": "Item 5 is unchecked; possession remains at closing and funding, matching contract Paragraph 10.",
+    "region": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 14,
+     "lineEnd": 14
+    },
+    "quote": "[ ] 5. POSSESSION. No change; possession remains at closing and funding."
+   },
+   {
+    "term": "other",
+    "label": "Repairs",
+    "note": "Item 4 is unchecked; the price reduction is stated to be in lieu of repairs and Seller keeps no repair obligations.",
+    "region": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 13,
+     "lineEnd": 13
+    },
+    "quote": "[ ] 4. REPAIRS. No change (Seller has no repair obligations; see item 1)."
+   },
+   {
+    "term": "parties",
+    "label": "Parties",
+    "note": "Amendment names the same Seller (Rosa Villarreal) and Buyer (Lucas Ferreira) as the contract and deal record; no change.",
+    "region": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 2,
+     "lineEnd": 2
+    },
+    "quote": "Concerning the contract between Rosa Villarreal (Seller) and Lucas Ferreira (Buyer) dated November 10, 2026"
+   }
+  ],
+  "notFound": [
+   "earnest money / deposit amount (the amendment mentions earnest money only generically in General Term D and sets no new value)",
+   "option period end date",
+   "inspection deadline",
+   "financing approval deadline (December 19, 2026 in the contract; not mentioned)",
+   "seller concessions or closing-cost credits"
+  ],
+  "chain": [
+   {
+    "kind": "supersedes",
+    "detail": "Amendment No. 1 replaces the contract sales price of $455,000 (Paragraph 3.3) with $448,000.",
+    "region": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 7,
+     "lineEnd": 7
+    },
+    "quote": "The sales price in Paragraph 3.3 of the contract is changed from $455,000 to $448,000.",
+    "comparedWith": {
+     "documentId": "pkg-f1-contract",
+     "page": 1,
+     "lineStart": 25,
+     "lineEnd": 25,
+     "quote": "3.3 Sales price (sum of 3.1 and 3.2): $455,000"
+    }
+   },
+   {
+    "kind": "supersedes",
+    "detail": "Amendment No. 1 replaces the contract cash portion of $91,000 (Paragraph 3.1) by reducing it $7,000, keeping the $364,000 loan unchanged so that 3.1 + 3.2 still equals the new sales price.",
+    "region": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 8,
+     "lineEnd": 8
+    },
+    "quote": "The cash portion in Paragraph 3.1 is reduced by the same $7,000; the financing amount is unchanged.",
+    "comparedWith": {
+     "documentId": "pkg-f1-contract",
+     "page": 1,
+     "lineStart": 23,
+     "lineEnd": 24,
+     "quote": "3.1 Cash portion of the sales price payable by Buyer at closing: $91,000 3.2 Sum of all financing described in Paragraph 4: $364,000"
+    }
+   },
+   {
+    "kind": "supersedes",
+    "detail": "Amendment No. 1 replaces the contract Closing Date of January 9, 2027 (Paragraph 9) with January 16, 2027. The 'from' values the amendment recites ($455,000 and January 9, 2027) match the contract header and body; no contradiction found.",
+    "region": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 10,
+     "lineEnd": 10
+    },
+    "quote": "The closing date in Paragraph 9 of the contract is changed from January 9, 2027 to January 16, 2027.",
+    "comparedWith": {
+     "documentId": "pkg-f1-contract",
+     "page": 2,
+     "lineStart": 16,
+     "lineEnd": 16,
+     "quote": "9. CLOSING. The closing of the sale will be on or before January 9, 2027"
+    }
+   }
+  ],
+  "execution": [
+   {
+    "id": "F-amend1-exec-1",
+    "level": "info",
+    "category": "missingSignature",
+    "tier": 4,
+    "title": "Broker acknowledgment stated but no broker signature lines",
+    "detail": "General Term F says each broker named below acknowledges the amendment, but the broker block only lists the brokers' names with no signature or date lines for either broker. Buyer and Seller signatures, dates and initials are all present and consistent (11/24/2026, LF / RV on both checked items and the page footer), and no handwritten changes or strike-outs appear.",
+    "suggestedFix": "Confirm whether the form expects broker acknowledgment signatures; if so, obtain them from Farah Siddiqui and Daniel Reyes or note that the form does not provide signature lines.",
+    "documentId": "pkg-f1-amend-1",
+    "region": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 35,
+     "lineEnd": 35
+    },
+    "quote": "Listing broker: Summit Realty Group (San Antonio North), Farah Siddiqui          Selling broker: Alamo Heights Properties, Daniel Reyes",
+    "comparedWith": {
+     "documentId": "pkg-f1-amend-1",
+     "page": 1,
+     "lineStart": 26,
+     "lineEnd": 27,
+     "quote": "F. Each broker named below acknowledges that this amendment was negotiated through the brokers and that no broker is a party to the contract."
+    },
+    "confidence": 0.5
+   }
+  ],
+  "downstream": [
+   {
+    "effect": "cda",
+    "detail": "If confirmed, the deal record price (455000) and fundingRequest.requestedPrice (455000) would be expected to update to $448,000, and the 3% side commission would recompute from $448,000 ($13,440 gross; 70/30 split $9,408 / $4,032) instead of from $455,000.",
+    "basedOn": "price"
+   },
+   {
+    "effect": "checklist",
+    "detail": "If confirmed, an executed Amendment No. 1 would be expected on the file checklist and the settlement statement should show a $448,000 sales price with the cash portion reduced by $7,000 and the $364,000 loan unchanged; the lender may need to re-confirm the loan-to-value since the loan is now above 80% of the reduced price.",
+    "basedOn": "price"
+   },
+   {
+    "effect": "reviewDueDate",
+    "detail": "If confirmed, review and closing due dates keyed to January 9, 2027 would move to January 16, 2027; the deal record closingDate already reads 2027-01-16 and conditions.closingExtended is true, consistent with this amendment. Note that a later document in the package (Amendment No. 2) states a further change to January 12, 2027, which is outside this amendment's reading.",
+    "basedOn": "closingDate"
+   },
+   {
+    "effect": "notice",
+    "detail": "If confirmed, the escrow agent (Mission Trail Title) would be expected to have received the amendment (the document records delivery on November 24, 2026) and to apply the new price and closing date per General Term D.",
+    "basedOn": "closingDate"
+   }
+  ]
+ }
+}

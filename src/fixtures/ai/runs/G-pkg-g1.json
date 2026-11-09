@@ -1,0 +1,319 @@
+{
+ "flow": "G",
+ "package": "pkg-g1",
+ "run": "G-pkg-g1",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-g1-contract": "643d384dde7df55a",
+  "pkg-g1-disclosure": "d8906e7a2f0c26c7",
+  "pkg-g1-listing-broker-cover": "b2c1e3d3584b0d34",
+  "pkg-g1-buyer-rep": "a20ee7252446889b",
+  "pkg-g1-funding-request": "30ee93be643b0d47"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "answers": [
+   {
+    "key": "financed",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-g1-contract",
+      "page": 1,
+      "lineStart": 26,
+      "lineEnd": 26,
+      "quote": "4.1 All cash. Buyer will pay the entire sales price in cash at closing. This contract is NOT contingent on Buyer",
+      "says": false
+     },
+     {
+      "documentId": "pkg-g1-contract",
+      "page": 1,
+      "lineStart": 23,
+      "lineEnd": 23,
+      "quote": "3.2 Sum of all financing described in Paragraph 4: $0",
+      "says": false
+     },
+     {
+      "documentId": "pkg-g1-contract",
+      "page": 3,
+      "lineStart": 23,
+      "lineEnd": 23,
+      "quote": "[ ] Third Party Financing Addendum (not applicable; all-cash purchase)",
+      "says": false
+     },
+     {
+      "documentId": "pkg-g1-funding-request",
+      "page": 1,
+      "lineStart": 13,
+      "lineEnd": 13,
+      "quote": "Financing: All cash; no financing",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract Paragraph 4.1 states an all-cash purchase with $0 financing; funding request agrees."
+   },
+   {
+    "key": "shortSale",
+    "state": "noEvidence",
+    "value": null,
+    "sources": [],
+    "confidence": 0.75,
+    "note": "No document mentions lender approval of a short payoff; contract is all cash and has no short sale addendum."
+   },
+   {
+    "key": "sellerFinanced",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-g1-contract",
+      "page": 1,
+      "lineStart": 28,
+      "lineEnd": 28,
+      "quote": "4.2 Seller financing: none. Assumption: none.",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract Paragraph 4.2 states seller financing: none."
+   },
+   {
+    "key": "hoa",
+    "state": "noEvidence",
+    "value": null,
+    "sources": [],
+    "confidence": 0.7,
+    "note": "No document states whether the tract is in a mandatory owners' association; no association addendum is attached."
+   },
+   {
+    "key": "pre1978",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-g1-disclosure",
+      "page": 1,
+      "lineStart": 11,
+      "lineEnd": 11,
+      "quote": "Year built: not applicable (no structures).",
+      "says": false
+     },
+     {
+      "documentId": "pkg-g1-contract",
+      "page": 2,
+      "lineStart": 6,
+      "lineEnd": 6,
+      "quote": "7.2 Lead-based paint: not applicable; there is no dwelling on the Property.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-g1-contract",
+      "page": 3,
+      "lineStart": 24,
+      "lineEnd": 24,
+      "quote": "[ ] Lead-Based Paint Addendum (not applicable; no dwelling)",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "There is no dwelling on the land; contract and disclosure both state lead-based paint / year built are not applicable."
+   },
+   {
+    "key": "floodZone",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-g1-disclosure",
+      "page": 1,
+      "lineStart": 26,
+      "lineEnd": 26,
+      "quote": "4.1 Flood zone: The Property IS located in a FEMA-designated special flood hazard area; the current flood map shows FEMA Zone AE for the eastern portion of the tract.",
+      "says": true
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Seller's Disclosure 4.1 states the property IS in a FEMA special flood hazard area (Zone AE, eastern portion)."
+   },
+   {
+    "key": "closingExtended",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-g1-contract",
+      "page": 2,
+      "lineStart": 15,
+      "lineEnd": 15,
+      "quote": "9. CLOSING. The closing of the sale will be on or before December 19, 2026, or within 7 days after objections to title have",
+      "says": false
+     },
+     {
+      "documentId": "pkg-g1-funding-request",
+      "page": 1,
+      "lineStart": 9,
+      "lineEnd": 9,
+      "quote": "Closing date: December 19, 2026",
+      "says": false
+     }
+    ],
+    "confidence": 0.7,
+    "note": "No amendment is in the package; the funding request prepared 12/10/2026 still shows the original December 19, 2026 closing date."
+   },
+   {
+    "key": "coopBroker",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-g1-listing-broker-cover",
+      "page": 1,
+      "lineStart": 2,
+      "lineEnd": 2,
+      "quote": "From: Alamo Heights Properties (listing broker)          To: Summit Realty Group, Houston Galleria (cooperating broker)",
+      "says": true
+     },
+     {
+      "documentId": "pkg-g1-listing-broker-cover",
+      "page": 1,
+      "lineStart": 17,
+      "lineEnd": 17,
+      "quote": "Cooperating broker: Summit Realty Group (license 9004412), by Elena Marsh, sales agent license 0750233.",
+      "says": true
+     },
+     {
+      "documentId": "pkg-g1-contract",
+      "page": 2,
+      "lineStart": 12,
+      "lineEnd": 13,
+      "quote": "8.1 Listing broker Alamo Heights Properties (Grace Whitfield) represents Seller.",
+      "says": true
+     },
+     {
+      "documentId": "pkg-g1-funding-request",
+      "page": 1,
+      "lineStart": 12,
+      "lineEnd": 12,
+      "quote": "Cooperating broker: Alamo Heights Properties (Grace Whitfield), listing broker",
+      "says": true
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Listing broker Alamo Heights Properties and selling broker Summit Realty Group are different firms; cover sheet documents cooperative compensation."
+   },
+   {
+    "key": "waterDistrict",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-g1-disclosure",
+      "page": 1,
+      "lineStart": 27,
+      "lineEnd": 27,
+      "quote": "4.2 Water or utility district: The Property IS located in a Municipal Utility District (MUD): Fort Bend County MUD No. 142.",
+      "says": true
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Seller's Disclosure 4.2 states the property IS in Fort Bend County MUD No. 142 and the statutory notice was delivered."
+   },
+   {
+    "key": "manufactured",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-g1-contract",
+      "page": 1,
+      "lineStart": 15,
+      "lineEnd": 15,
+      "quote": "2.1 Improvements: NONE. The Property is unimproved land with no dwelling, barn, well, septic system or other",
+      "says": false
+     },
+     {
+      "documentId": "pkg-g1-disclosure",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "Dwelling on the land: NONE.",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "No dwelling of any kind exists on the property, so there is no manufactured or mobile home."
+   },
+   {
+    "key": "land",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-g1-contract",
+      "page": 1,
+      "lineStart": 15,
+      "lineEnd": 15,
+      "quote": "2.1 Improvements: NONE. The Property is unimproved land with no dwelling, barn, well, septic system or other",
+      "says": true
+     },
+     {
+      "documentId": "pkg-g1-disclosure",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "Type: unimproved land, approximately 12.4 acres, currently in agricultural (hay) use.   Dwelling on the land: NONE.",
+      "says": true
+     },
+     {
+      "documentId": "pkg-g1-listing-broker-cover",
+      "page": 1,
+      "lineStart": 20,
+      "lineEnd": 20,
+      "quote": "Approximately 12.4 acres of unimproved land in Fort Bend County with county-road frontage on Brazos Bend Rd.",
+      "says": true
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract, disclosure and cover sheet all describe 12.4 acres of unimproved land with no dwelling; deal record condition says otherwise."
+   },
+   {
+    "key": "inHouse",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-g1-contract",
+      "page": 1,
+      "lineStart": 6,
+      "lineEnd": 6,
+      "quote": "Listing broker: Alamo Heights Properties, Grace Whitfield          Selling broker: Summit Realty Group (Houston Galleria), Elena Marsh",
+      "says": false
+     },
+     {
+      "documentId": "pkg-g1-contract",
+      "page": 2,
+      "lineStart": 12,
+      "lineEnd": 13,
+      "quote": "8.1 Listing broker Alamo Heights Properties (Grace Whitfield) represents Seller.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-g1-listing-broker-cover",
+      "page": 1,
+      "lineStart": 2,
+      "lineEnd": 2,
+      "quote": "From: Alamo Heights Properties (listing broker)          To: Summit Realty Group, Houston Galleria (cooperating broker)",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Seller is represented by Alamo Heights Properties and Buyer by Summit Realty Group, two different brokerages."
+   }
+  ]
+ }
+}

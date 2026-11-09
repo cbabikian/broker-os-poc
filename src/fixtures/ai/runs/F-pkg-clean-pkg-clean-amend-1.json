@@ -1,0 +1,195 @@
+{
+ "flow": "F",
+ "package": "pkg-clean",
+ "run": "F-pkg-clean-pkg-clean-amend-1",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-clean-contract": "d5ff6cd7f3871a17",
+  "pkg-clean-financing-addendum": "ced1df922513f1a2",
+  "pkg-clean-hoa-addendum": "f4d81cb7a1e06b99",
+  "pkg-clean-disclosure": "fc2f5f0f26adfd8e",
+  "pkg-clean-buyer-rep": "d61161ad2e7b1fa4",
+  "pkg-clean-amend-1": "8981d4d3077bf83d",
+  "pkg-clean-funding-request": "cad3f1214a85a485"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "amendmentId": "pkg-clean-amend-1",
+  "terms": [
+   {
+    "term": "closingDate",
+    "label": "Closing date",
+    "from": "December 15, 2026",
+    "fromSource": {
+     "documentId": "pkg-clean-contract",
+     "page": 2,
+     "lineStart": 16,
+     "lineEnd": 16,
+     "quote": "9. CLOSING. The closing of the sale will be on or before December 15, 2026"
+    },
+    "to": "December 22, 2026",
+    "region": {
+     "documentId": "pkg-clean-amend-1",
+     "page": 1,
+     "lineStart": 8,
+     "lineEnd": 8
+    },
+    "quote": "[x] 2. CLOSING DATE. The closing date in Paragraph 9 of the contract is changed from December 15, 2026 to December 22, 2026.",
+    "confidence": 0.97
+   }
+  ],
+  "unchanged": [
+   {
+    "term": "price",
+    "label": "Sales price",
+    "note": "Item 1 is not checked and restates the price as unchanged at $612,000, matching contract Paragraph 3.3 and the deal record.",
+    "region": {
+     "documentId": "pkg-clean-amend-1",
+     "page": 1,
+     "lineStart": 7,
+     "lineEnd": 7
+    },
+    "quote": "[ ] 1. SALES PRICE. The sales price is unchanged at $612,000."
+   },
+   {
+    "term": "financingType",
+    "label": "Financing",
+    "note": "Item 3 is not checked and states no change; conventional loan of $489,600 from Hill Country Mortgage stands.",
+    "region": {
+     "documentId": "pkg-clean-amend-1",
+     "page": 1,
+     "lineStart": 10,
+     "lineEnd": 10
+    },
+    "quote": "[ ] 3. FINANCING. No change."
+   },
+   {
+    "term": "loanAmount",
+    "label": "Loan amount",
+    "note": "Covered by item 3 (Financing, no change); the $489,600 loan amount in contract Paragraph 4.1 is not touched.",
+    "region": {
+     "documentId": "pkg-clean-amend-1",
+     "page": 1,
+     "lineStart": 10,
+     "lineEnd": 10
+    },
+    "quote": "[ ] 3. FINANCING. No change."
+   },
+   {
+    "term": "possession",
+    "label": "Possession",
+    "note": "Item 5 is not checked and restates possession at closing and funding, matching contract Paragraph 10.",
+    "region": {
+     "documentId": "pkg-clean-amend-1",
+     "page": 1,
+     "lineStart": 12,
+     "lineEnd": 12
+    },
+    "quote": "[ ] 5. POSSESSION. No change; possession remains at closing and funding."
+   },
+   {
+    "term": "other",
+    "label": "Repairs",
+    "note": "Item 4 is not checked and states no change to repairs.",
+    "region": {
+     "documentId": "pkg-clean-amend-1",
+     "page": 1,
+     "lineStart": 11,
+     "lineEnd": 11
+    },
+    "quote": "[ ] 4. REPAIRS. No change."
+   },
+   {
+    "term": "parties",
+    "label": "Parties",
+    "note": "The amendment names the same Seller (Thomas Okafor) and Buyer (Maria Delgado) as the contract and deal record; no change to parties.",
+    "region": {
+     "documentId": "pkg-clean-amend-1",
+     "page": 1,
+     "lineStart": 2,
+     "lineEnd": 2
+    },
+    "quote": "Concerning the contract between Thomas Okafor (Seller) and Maria Delgado (Buyer) dated November 3, 2026"
+   }
+  ],
+  "notFound": [
+   "option period end (the amendment says nothing about the termination option or the November 10, 2026 option period)",
+   "inspection deadline",
+   "financing approval deadline (the November 24, 2026 deadline is not mentioned; only 'Financing. No change' appears)",
+   "seller concessions",
+   "earnest money / deposit (General Term D mentions 'earnest money shown above' generically, but no earnest money item is marked or stated)"
+  ],
+  "chain": [
+   {
+    "kind": "supersedes",
+    "detail": "Amendment No. 1 replaces the contract's Paragraph 9 closing date of December 15, 2026 with December 22, 2026. The amendment's stated 'from' value matches the contract, so there is no contradiction. The deal record (closingDate 2026-12-22, closingExtended true) and the funding request summary already reflect the amended date.",
+    "region": {
+     "documentId": "pkg-clean-amend-1",
+     "page": 1,
+     "lineStart": 8,
+     "lineEnd": 8
+    },
+    "quote": "The closing date in Paragraph 9 of the contract is changed from December 15, 2026 to December 22, 2026.",
+    "comparedWith": {
+     "documentId": "pkg-clean-contract",
+     "page": 2,
+     "lineStart": 16,
+     "lineEnd": 16,
+     "quote": "9. CLOSING. The closing of the sale will be on or before December 15, 2026"
+    }
+   }
+  ],
+  "execution": [
+   {
+    "id": "F-amend1-exec-1",
+    "level": "info",
+    "category": "administrativeProcedural",
+    "tier": 4,
+    "title": "Broker acknowledgment stated but no broker signature or initial lines",
+    "detail": "General Term F says each broker named below acknowledges the amendment was negotiated through the brokers, but the broker block at line 33 only names the brokers; there is no broker signature, initial or date. Buyer and Seller are both signed, dated 12/01/2026, and initialed on the checked item and the page footer, so party execution is complete.",
+    "suggestedFix": "Confirm with the office whether broker acknowledgment on amendments is expected to be signed or initialed under the form in use; if not, no action is needed.",
+    "documentId": "pkg-clean-amend-1",
+    "region": {
+     "documentId": "pkg-clean-amend-1",
+     "page": 1,
+     "lineStart": 24,
+     "lineEnd": 25
+    },
+    "quote": "F. Each broker named below acknowledges that this amendment was negotiated through the brokers and that no broker is a party to the contract.",
+    "comparedWith": {
+     "documentId": "pkg-clean-amend-1",
+     "page": 1,
+     "lineStart": 33,
+     "lineEnd": 33,
+     "quote": "Listing broker: Riverbend Realty, Hannah Lindqvist          Selling broker: Summit Realty Group (Austin Central), Jordan Blake"
+    },
+    "confidence": 0.5
+   }
+  ],
+  "downstream": [
+   {
+    "effect": "reviewDueDate",
+    "detail": "If confirmed, the file review and funding target dates would move from the original December 15, 2026 closing to December 22, 2026.",
+    "basedOn": "closingDate"
+   },
+   {
+    "effect": "checklist",
+    "detail": "If confirmed, a closing-extension amendment item would be expected to be present and marked received on the file checklist, with the amendment dated 12/01/2026 as the supporting document.",
+    "basedOn": "closingDate"
+   },
+   {
+    "effect": "cda",
+    "detail": "If confirmed, the commission disbursement would be expected to carry a December 22, 2026 closing date; the funding request summary already shows this date, so no change to commission figures is expected since price and rate are unchanged.",
+    "basedOn": "closingDate"
+   },
+   {
+    "effect": "notice",
+    "detail": "If confirmed, a person should expect the escrow agent (Bluebonnet Title Co.) and the lender to have been notified of the new closing date; the amendment states a copy was delivered to the escrow agent on December 1, 2026.",
+    "basedOn": "closingDate"
+   }
+  ]
+ }
+}

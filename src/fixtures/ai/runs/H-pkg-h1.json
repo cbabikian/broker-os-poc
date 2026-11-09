@@ -1,0 +1,164 @@
+{
+ "flow": "H",
+ "package": "pkg-h1",
+ "run": "H-pkg-h1",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-h1-contract": "658e9b484a6ba823",
+  "pkg-h1-disclosure": "9a7ad37b8533b548",
+  "pkg-h1-amend-1": "03d9c7ce780bcaff",
+  "pkg-h1-buyer-rep": "e3ba6ba5f15d9257",
+  "pkg-h1-referral-agreement": "38f392865e5aeda6",
+  "pkg-h1-funding-request": "ba2f4bc330ace9b1"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "checks": [
+   {
+    "fact": "price",
+    "agrees": false,
+    "severity": "blocks",
+    "documentValue": "$672,500 (Amendment No. 1 changed the contract price from $680,000 to $672,500)",
+    "source": {
+     "documentId": "pkg-h1-amend-1",
+     "page": 1,
+     "lineStart": 7,
+     "lineEnd": 7,
+     "quote": "[x] 1. SALES PRICE. The sales price in Paragraph 3.3 of the contract is changed from $680,000 to $672,500."
+    },
+    "requestValue": "680000",
+    "detail": "The contract states $680,000, but Amendment No. 1 (executed 11/30/2026) reduces the sales price to $672,500. The request and the agent-prepared funding summary still use $680,000, which drives the gross commission.",
+    "suggestedFix": "Change the requested price to the amended $672,500 and recompute the side commission before funding.",
+    "confidence": 0.95
+   },
+   {
+    "fact": "closingDate",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "December 18, 2026",
+    "source": {
+     "documentId": "pkg-h1-contract",
+     "page": 1,
+     "lineStart": 5,
+     "lineEnd": 5,
+     "quote": "Closing date: December 18, 2026"
+    },
+    "requestValue": "2026-12-18",
+    "detail": "Contract Paragraph 9 sets closing on or before December 18, 2026, and Amendment No. 1 leaves item 2 (closing date) unchecked, stating the date remains December 18, 2026.",
+    "suggestedFix": "none",
+    "confidence": 0.95
+   },
+   {
+    "fact": "commissionRate",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "3% of the sales price",
+    "source": {
+     "documentId": "pkg-h1-buyer-rep",
+     "page": 1,
+     "lineStart": 21,
+     "lineEnd": 21,
+     "quote": "8. BROKER'S COMPENSATION. Client agrees that Broker will be paid a fee equal to 3% of the sales price of any"
+    },
+    "requestValue": "0.03",
+    "detail": "The Buyer Representation Agreement promises the buyer side a fee of 3% of the sales price, matching the request's rate; the base should be the amended sales price (see price check).",
+    "suggestedFix": "none",
+    "confidence": 0.9
+   },
+   {
+    "fact": "split",
+    "agrees": false,
+    "severity": "blocks",
+    "documentValue": "80/20 (agent / brokerage), Gold plan, as stated on the agent-prepared funding request summary",
+    "source": {
+     "documentId": "pkg-h1-funding-request",
+     "page": 1,
+     "lineStart": 21,
+     "lineEnd": 21,
+     "quote": "Agent plan on file: Gold          Split (agent / brokerage): 80/20"
+    },
+    "requestValue": "80/20 (fundingRequest.split); agentPlan.split on the deal record is 70/30",
+    "detail": "The only document stating a split is the agent-prepared funding summary, which matches the request at 80/20 but disagrees with the Gold plan split of 70/30 on the deal record. No plan or compensation agreement in the package confirms either value.",
+    "suggestedFix": "Confirm the agent's Gold plan split with the office before funding; correct the request to 70/30 if the plan on file governs.",
+    "confidence": 0.85
+   },
+   {
+    "fact": "referral",
+    "agrees": true,
+    "severity": "check",
+    "documentValue": "Lone Star Relocation; referral fee equal to 25% of the gross commission actually received by Summit Realty Group on the client's side, before any split with its agent",
+    "source": {
+     "documentId": "pkg-h1-referral-agreement",
+     "page": 1,
+     "lineStart": 9,
+     "lineEnd": 10,
+     "quote": "2. REFERRAL FEE. Receiving Broker will pay Referring Broker a referral fee equal to 25% of the gross commission actually received by Receiving Broker on the client's side of any transaction that closes during the term of"
+    },
+    "requestValue": "payee Lone Star Relocation; amount 5043.75",
+    "detail": "The referral agreement names Lone Star Relocation as payee, matching the request. The agreement states a percentage (25% of commission actually received), not a dollar figure, so the request's $5,043.75 can only be confirmed once the gross commission is settled on the amended price; the agent summary states the fee as 25% of a gross based on $680,000.",
+    "suggestedFix": "none",
+    "confidence": 0.85
+   },
+   {
+    "fact": "titleCompany",
+    "agrees": false,
+    "severity": "check",
+    "documentValue": "Bluebonnet Title Co., Austin",
+    "source": {
+     "documentId": "pkg-h1-contract",
+     "page": 3,
+     "lineStart": 36,
+     "lineEnd": 36,
+     "quote": "Escrow agent: Bluebonnet Title Co., Austin"
+    },
+    "requestValue": "Capitol Title & Escrow",
+    "detail": "The contract names Bluebonnet Title Co. as escrow agent (Paragraphs 5, 6.1, 9.2, 18 and the broker information block), and Amendment No. 1 was delivered to Bluebonnet Title Co.; the request names Capitol Title & Escrow.",
+    "suggestedFix": "Confirm the closing title company and correct the request to Bluebonnet Title Co. unless the parties changed escrow agents in writing.",
+    "confidence": 0.95
+   },
+   {
+    "fact": "cap",
+    "agrees": false,
+    "severity": "check",
+    "documentValue": "3% of the sales price (amended price $672,500)",
+    "source": {
+     "documentId": "pkg-h1-buyer-rep",
+     "page": 1,
+     "lineStart": 21,
+     "lineEnd": 21,
+     "quote": "8. BROKER'S COMPENSATION. Client agrees that Broker will be paid a fee equal to 3% of the sales price of any"
+    },
+    "requestValue": "not on request",
+    "detail": "The buyer representation agreement promises 3 percent of the amended $672,500 sales price, and the agent's share of that side commission under either the 70/30 or 80/20 split appears to be far more than the remaining cap of 2400 on the Gold plan.",
+    "suggestedFix": "Have the office confirm the agent's cap status and apply the post-cap plan terms before approving the split.",
+    "confidence": 0.8
+   },
+   {
+    "fact": "other",
+    "agrees": false,
+    "severity": "blocks",
+    "documentValue": "Gross side commission stated as 3% of $680,000 on the agent-prepared summary",
+    "source": {
+     "documentId": "pkg-h1-funding-request",
+     "page": 1,
+     "lineStart": 17,
+     "lineEnd": 17,
+     "quote": "Gross side commission: $20,400 (3% of $680,000)"
+    },
+    "requestValue": "requestedPrice 680000; commissionRate 0.03",
+    "detail": "The funding summary's gross commission is based on the original $680,000 price, which Amendment No. 1 superseded with $672,500; the agent summary also lists Amendment No. 1 as in the file but does not reflect its price change.",
+    "suggestedFix": "Rebase the gross commission, split and referral on the amended sales price before funding.",
+    "confidence": 0.9
+   }
+  ],
+  "notFound": [
+   "independent agent plan or compensation agreement stating the Gold plan split, cap or post-cap terms",
+   "cooperative compensation offer from listing broker Riverbend Realty (3% of sales price) referenced in the funding request summary",
+   "a stated dollar amount for the referral fee (the referral agreement states only 25% of commission actually received)",
+   "any written change of escrow or title company from Bluebonnet Title Co. to Capitol Title & Escrow"
+  ]
+ }
+}

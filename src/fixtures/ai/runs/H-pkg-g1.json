@@ -1,0 +1,214 @@
+{
+ "flow": "H",
+ "package": "pkg-g1",
+ "run": "H-pkg-g1",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-g1-contract": "643d384dde7df55a",
+  "pkg-g1-disclosure": "d8906e7a2f0c26c7",
+  "pkg-g1-listing-broker-cover": "b2c1e3d3584b0d34",
+  "pkg-g1-buyer-rep": "a20ee7252446889b",
+  "pkg-g1-funding-request": "30ee93be643b0d47"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "checks": [
+   {
+    "fact": "price",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "$310,000",
+    "source": {
+     "documentId": "pkg-g1-contract",
+     "page": 1,
+     "lineStart": 24,
+     "lineEnd": 24,
+     "quote": "3.3 Sales price (sum of 3.1 and 3.2): $310,000"
+    },
+    "requestValue": "310000",
+    "detail": "The contract states a sales price of $310,000 and the deal record lists no amendments; the request asks for $310,000.",
+    "suggestedFix": "none",
+    "confidence": 0.95
+   },
+   {
+    "fact": "closingDate",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "on or before December 19, 2026, or within 7 days after objections to title have been cured, whichever is later",
+    "source": {
+     "documentId": "pkg-g1-contract",
+     "page": 2,
+     "lineStart": 15,
+     "lineEnd": 16,
+     "quote": "9. CLOSING. The closing of the sale will be on or before December 19, 2026, or within 7 days after objections to title have    been cured, whichever is later (\"Closing Date\")."
+    },
+    "requestValue": "2026-12-19",
+    "detail": "The contract closing date is December 19, 2026, matching the request; no amendment moves it. The clause allows a later date only if title objections are still being cured.",
+    "suggestedFix": "none",
+    "confidence": 0.9
+   },
+   {
+    "fact": "commissionRate",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "a fee equal to 3% of the sales price",
+    "source": {
+     "documentId": "pkg-g1-buyer-rep",
+     "page": 1,
+     "lineStart": 21,
+     "lineEnd": 22,
+     "quote": "8. BROKER'S COMPENSATION. Client agrees that Broker will be paid a fee equal to 3% of the sales price of any    property acquired by Client during the term (\"Broker's fee\")."
+    },
+    "requestValue": "0.03",
+    "detail": "The buyer representation agreement promises the buyer-side broker 3% of the sales price, and the listing broker cover sheet (Section 2) offers the cooperating broker 3% of the sales price through Bayou City Title. Both match the request's 3%.",
+    "suggestedFix": "none",
+    "confidence": 0.95
+   },
+   {
+    "fact": "split",
+    "agrees": true,
+    "severity": "check",
+    "documentValue": "Agent plan on file: Gold          Split (agent / brokerage): 70/30",
+    "source": {
+     "documentId": "pkg-g1-funding-request",
+     "page": 1,
+     "lineStart": 21,
+     "lineEnd": 21,
+     "quote": "Agent plan on file: Gold          Split (agent / brokerage): 70/30"
+    },
+    "requestValue": "70/30 (agentPlan: Gold, 70/30)",
+    "detail": "The only document stating the split is the agent-prepared Commission Funding Request Summary, which is the request itself; no independent plan or commission agreement in the package states the agent's split.",
+    "suggestedFix": "none",
+    "confidence": 0.7
+   },
+   {
+    "fact": "referral",
+    "agrees": false,
+    "severity": "blocks",
+    "documentValue": "Referral agreement on file: Not attached to this request",
+    "source": {
+     "documentId": "pkg-g1-funding-request",
+     "page": 1,
+     "lineStart": 25,
+     "lineEnd": 27,
+     "quote": "Referral payee: Gulf Coast Referral Network    Referral amount: $2,100 (flat referral fee, deducted from the gross side commission before the split)    Referral agreement on file: Not attached to this request"
+    },
+    "requestValue": "payee Gulf Coast Referral Network, amount 2100",
+    "detail": "The request names Gulf Coast Referral Network for a $2,100 flat fee, but no referral agreement is in the package and the request itself states none is attached. The buyer representation agreement (page 2, paragraph 10) only says the client was referred by an unnamed referral network and that any fee is paid from Broker's fee; it names no payee or amount.",
+    "suggestedFix": "Obtain the signed referral agreement naming Gulf Coast Referral Network and the $2,100 fee before funding, or remove the referral from the request.",
+    "confidence": 0.9
+   },
+   {
+    "fact": "titleCompany",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "Bayou City Title (escrow agent)",
+    "source": {
+     "documentId": "pkg-g1-contract",
+     "page": 1,
+     "lineStart": 29,
+     "lineEnd": 30,
+     "quote": "Buyer must deliver $5,000 as earnest money to    Bayou City Title (escrow agent) at its Houston office."
+    },
+    "requestValue": "Bayou City Title",
+    "detail": "The contract names Bayou City Title as escrow agent and title policy issuer, matching the request.",
+    "suggestedFix": "none",
+    "confidence": 0.95
+   },
+   {
+    "fact": "cap",
+    "agrees": true,
+    "severity": "info",
+    "documentValue": "a fee equal to 3% of the sales price",
+    "source": {
+     "documentId": "pkg-g1-buyer-rep",
+     "page": 1,
+     "lineStart": 21,
+     "lineEnd": 22,
+     "quote": "8. BROKER'S COMPENSATION. Client agrees that Broker will be paid a fee equal to 3% of the sales price of any    property acquired by Client during the term (\"Broker's fee\")."
+    },
+    "requestValue": "not on request (agentPlan.capRemaining: 15000)",
+    "detail": "The buyer representation agreement promises 3 percent of the $310,000 contract price for this side, which does not appear to exceed the remaining cap of 15000; the request's own summary shows the side commission well below that figure.",
+    "suggestedFix": "none",
+    "confidence": 0.85
+   },
+   {
+    "fact": "other",
+    "agrees": false,
+    "severity": "check",
+    "documentValue": "Broker (Summit Realty Group, by Elena Marsh, sales agent) signature: ____________   Date: ________",
+    "source": {
+     "documentId": "pkg-g1-buyer-rep",
+     "page": 2,
+     "lineStart": 24,
+     "lineEnd": 24,
+     "quote": "Broker (Summit Realty Group, by Elena Marsh, sales agent) signature: ____________   Date: ________"
+    },
+    "requestValue": "not on request",
+    "detail": "The buyer representation agreement, which is the source of the 3% buyer-side fee, is signed by the client but the broker signature and date are blank.",
+    "suggestedFix": "Have the broker or agent sign and date the buyer representation agreement before funding.",
+    "confidence": 0.9
+   },
+   {
+    "fact": "other",
+    "agrees": false,
+    "severity": "check",
+    "documentValue": "4.1 All cash. Buyer will pay the entire sales price in cash at closing.",
+    "source": {
+     "documentId": "pkg-g1-contract",
+     "page": 1,
+     "lineStart": 26,
+     "lineEnd": 26,
+     "quote": "4.1 All cash. Buyer will pay the entire sales price in cash at closing."
+    },
+    "requestValue": "not on request (deal record conditions.financed: true)",
+    "detail": "The contract is an all-cash purchase with no financing, and the funding request summary says the same, but the deal record's conditions flag the deal as financed.",
+    "suggestedFix": "Correct the deal record's financed flag to match the all-cash contract.",
+    "confidence": 0.9
+   },
+   {
+    "fact": "other",
+    "agrees": false,
+    "severity": "check",
+    "documentValue": "The Property IS located in a FEMA-designated special flood hazard area; FEMA Zone AE for the eastern portion",
+    "source": {
+     "documentId": "pkg-g1-disclosure",
+     "page": 1,
+     "lineStart": 26,
+     "lineEnd": 26,
+     "quote": "4.1 Flood zone: The Property IS located in a FEMA-designated special flood hazard area; the current flood map shows FEMA Zone AE for the eastern portion of the tract."
+    },
+    "requestValue": "not on request (deal record conditions.floodZone: false)",
+    "detail": "The seller's disclosure states the property is in a FEMA special flood hazard area (Zone AE), but the deal record's conditions say floodZone is false.",
+    "suggestedFix": "Update the deal record's flood zone condition to match the seller's disclosure.",
+    "confidence": 0.9
+   },
+   {
+    "fact": "other",
+    "agrees": false,
+    "severity": "check",
+    "documentValue": "The Property IS located in a Municipal Utility District (MUD): Fort Bend County MUD No. 142",
+    "source": {
+     "documentId": "pkg-g1-disclosure",
+     "page": 1,
+     "lineStart": 27,
+     "lineEnd": 27,
+     "quote": "4.2 Water or utility district: The Property IS located in a Municipal Utility District (MUD): Fort Bend County MUD No. 142."
+    },
+    "requestValue": "not on request (deal record conditions.waterDistrict: false)",
+    "detail": "The seller's disclosure states the property is in Fort Bend County MUD No. 142, but the deal record's conditions say waterDistrict is false. The contract and disclosure also describe unimproved land while the deal record's land condition is false.",
+    "suggestedFix": "Update the deal record's water district and land conditions to match the disclosure and contract.",
+    "confidence": 0.9
+   }
+  ],
+  "notFound": [
+   "referral agreement naming Gulf Coast Referral Network and the $2,100 fee (only the agent-prepared request mentions them)",
+   "independent agent plan or commission agreement stating the Gold plan 70/30 split (only the agent-prepared funding request summary states it)",
+   "amendments to the contract price or closing date (none in the package or deal record)",
+   "listing agreement between the seller and Alamo Heights Properties (only the cover sheet summarizes the listing)"
+  ]
+ }
+}

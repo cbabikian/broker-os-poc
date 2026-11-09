@@ -1,0 +1,362 @@
+{
+ "flow": "G",
+ "package": "pkg-f1",
+ "run": "G-pkg-f1",
+ "model": "claude-fable-5-1 (fresh subagent, no files; stand-in for form-recognition-service)",
+ "promptVersion": "v1",
+ "runAt": "2026-11-09",
+ "docHash": {
+  "pkg-f1-listing-agreement": "0ed0d3d010d4dc95",
+  "pkg-f1-contract": "3a4abf03b7eeefb1",
+  "pkg-f1-disclosure": "9bd28f97509eb728",
+  "pkg-f1-amend-1": "e7aa681bdf49e0a1",
+  "pkg-f1-amend-2": "353755d59f760acc",
+  "pkg-f1-funding-request": "7c7ca0cc73132f13"
+ },
+ "looseMatches": 0,
+ "dropped": [],
+ "output": {
+  "answers": [
+   {
+    "key": "financed",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-f1-contract",
+      "page": 1,
+      "lineStart": 27,
+      "lineEnd": 27,
+      "quote": "4.1 Third-party financing: Buyer will obtain a conventional first-lien loan in the amount of $364,000 (80% of the",
+      "says": true
+     },
+     {
+      "documentId": "pkg-f1-contract",
+      "page": 1,
+      "lineStart": 24,
+      "lineEnd": 24,
+      "quote": "3.2 Sum of all financing described in Paragraph 4: $364,000",
+      "says": true
+     },
+     {
+      "documentId": "pkg-f1-funding-request",
+      "page": 1,
+      "lineStart": 13,
+      "lineEnd": 13,
+      "quote": "Financing: Conventional loan, Alamo Federal Credit Union, $364,000",
+      "says": true
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract Paragraph 4.1 states a $364,000 conventional third-party loan from Alamo Federal Credit Union; funding request agrees."
+   },
+   {
+    "key": "shortSale",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f1-contract",
+      "page": 3,
+      "lineStart": 28,
+      "lineEnd": 28,
+      "quote": "23. LIENS AND PAYOFF. Seller represents that the sales price is sufficient to pay all liens against the Property at closing and that no lender approval of a short payoff is required.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-f1-listing-agreement",
+      "page": 1,
+      "lineStart": 24,
+      "lineEnd": 24,
+      "quote": "price at the listing price is sufficient to pay all liens in full; this is NOT a short sale and no lender",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract Paragraph 23 and listing agreement 5.1 both state no lender approval of a short payoff is required."
+   },
+   {
+    "key": "sellerFinanced",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f1-contract",
+      "page": 1,
+      "lineStart": 33,
+      "lineEnd": 33,
+      "quote": "4.3 Seller financing: none. Assumption: none.",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract Paragraph 4.3 states seller financing: none."
+   },
+   {
+    "key": "hoa",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f1-contract",
+      "page": 1,
+      "lineStart": 21,
+      "lineEnd": 21,
+      "quote": "2.5 Owners association: The Property is NOT subject to mandatory membership in an owners association.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-f1-disclosure",
+      "page": 1,
+      "lineStart": 29,
+      "lineEnd": 29,
+      "quote": "4.3 Owners association: The Property is NOT subject to a mandatory owners association.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-f1-listing-agreement",
+      "page": 1,
+      "lineStart": 11,
+      "lineEnd": 11,
+      "quote": "3.1 Seller states that the Property is NOT subject to a mandatory owners association.",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract 2.5, Seller's Disclosure 4.3 and listing agreement 3.1 all state no mandatory owners association."
+   },
+   {
+    "key": "pre1978",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f1-contract",
+      "page": 2,
+      "lineStart": 6,
+      "lineEnd": 6,
+      "quote": "7.2 Lead-based paint: the dwelling was constructed in 2004, after 1978; no lead-based paint disclosure is required.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-f1-disclosure",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "Year built: 2004 (per Bexar Appraisal District).",
+      "says": false
+     },
+     {
+      "documentId": "pkg-f1-listing-agreement",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "3. PROPERTY. The Property is a single-family residence built in 2004 with the land described above and all fixtures.",
+      "says": false
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract 7.2, disclosure and listing agreement all state the dwelling was built in 2004."
+   },
+   {
+    "key": "floodZone",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f1-disclosure",
+      "page": 1,
+      "lineStart": 27,
+      "lineEnd": 27,
+      "quote": "4.1 Flood zone: The Property is NOT located in a FEMA-designated special flood hazard area (Zone X per the current flood map).",
+      "says": false
+     },
+     {
+      "documentId": "pkg-f1-listing-agreement",
+      "page": 1,
+      "lineStart": 12,
+      "lineEnd": 12,
+      "quote": "3.2 Seller states that the Property is NOT located in a FEMA-designated special flood hazard area (Zone X).",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Seller's Disclosure 4.1 and listing agreement 3.2 state the property is not in a special flood hazard area (Zone X)."
+   },
+   {
+    "key": "closingExtended",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-f1-amend-1",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "[x] 2. CLOSING DATE. The closing date in Paragraph 9 of the contract is changed from January 9, 2027 to January 16, 2027.",
+      "says": true
+     },
+     {
+      "documentId": "pkg-f1-amend-2",
+      "page": 1,
+      "lineStart": 9,
+      "lineEnd": 9,
+      "quote": "[x] 2. CLOSING DATE. The closing date is changed to January 12, 2027, replacing the date of January 16, 2027 stated in",
+      "says": true
+     },
+     {
+      "documentId": "pkg-f1-contract",
+      "page": 1,
+      "lineStart": 5,
+      "lineEnd": 5,
+      "quote": "Closing date: January 9, 2027",
+      "says": true
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Original contract closing January 9, 2027; Amendment 1 moved it to January 16, Amendment 2 to January 12, 2027, still later than the original."
+   },
+   {
+    "key": "coopBroker",
+    "state": "proposed",
+    "value": true,
+    "sources": [
+     {
+      "documentId": "pkg-f1-contract",
+      "page": 2,
+      "lineStart": 14,
+      "lineEnd": 14,
+      "quote": "8.2 Selling broker Alamo Heights Properties (Daniel Reyes) represents Buyer.",
+      "says": true
+     },
+     {
+      "documentId": "pkg-f1-listing-agreement",
+      "page": 1,
+      "lineStart": 17,
+      "lineEnd": 17,
+      "quote": "4.1 Cooperating brokers: Broker will offer 3% of the sales price to a cooperating broker who represents the buyer,",
+      "says": true
+     },
+     {
+      "documentId": "pkg-f1-funding-request",
+      "page": 1,
+      "lineStart": 12,
+      "lineEnd": 12,
+      "quote": "Cooperating broker: Alamo Heights Properties (Daniel Reyes), buyer's broker",
+      "says": true
+     }
+    ],
+    "confidence": 0.95,
+    "note": "Contract 8.2 names Alamo Heights Properties as selling broker for Buyer; funding request lists it as cooperating broker."
+   },
+   {
+    "key": "waterDistrict",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f1-disclosure",
+      "page": 1,
+      "lineStart": 28,
+      "lineEnd": 28,
+      "quote": "4.2 Water or utility district: The Property is NOT located in a municipal utility district (MUD) or any other water district or special utility district.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-f1-listing-agreement",
+      "page": 1,
+      "lineStart": 13,
+      "lineEnd": 13,
+      "quote": "3.3 Seller states that the Property is NOT located in a municipal utility district or other water district.",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Seller's Disclosure 4.2 and listing agreement 3.3 state the property is not in a MUD or other water district."
+   },
+   {
+    "key": "manufactured",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f1-listing-agreement",
+      "page": 1,
+      "lineStart": 14,
+      "lineEnd": 14,
+      "quote": "3.4 Seller states that the Property is NOT a manufactured home and that no manufactured housing unit is on the land.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-f1-disclosure",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "Type: single-family detached residence, one story.",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Listing agreement 3.4 states the property is not a manufactured home; disclosure describes a single-family detached residence."
+   },
+   {
+    "key": "land",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f1-contract",
+      "page": 1,
+      "lineStart": 15,
+      "lineEnd": 15,
+      "quote": "2.1 Improvements: the single-family house, attached garage, covered patio, fences and all other permanently",
+      "says": false
+     },
+     {
+      "documentId": "pkg-f1-listing-agreement",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "quote": "3. PROPERTY. The Property is a single-family residence built in 2004 with the land described above and all fixtures.",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Contract 2.1 and listing agreement 3 describe a single-family house on the land, so not unimproved land."
+   },
+   {
+    "key": "inHouse",
+    "state": "proposed",
+    "value": false,
+    "sources": [
+     {
+      "documentId": "pkg-f1-contract",
+      "page": 2,
+      "lineStart": 13,
+      "lineEnd": 13,
+      "quote": "8.1 Listing broker Summit Realty Group (San Antonio North) (Farah Siddiqui) represents Seller.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-f1-contract",
+      "page": 2,
+      "lineStart": 14,
+      "lineEnd": 14,
+      "quote": "8.2 Selling broker Alamo Heights Properties (Daniel Reyes) represents Buyer.",
+      "says": false
+     },
+     {
+      "documentId": "pkg-f1-contract",
+      "page": 1,
+      "lineStart": 6,
+      "lineEnd": 6,
+      "quote": "Listing broker: Summit Realty Group (San Antonio North), Farah Siddiqui          Selling broker: Alamo Heights Properties, Daniel Reyes",
+      "says": false
+     }
+    ],
+    "confidence": 0.9,
+    "note": "Contract 8.1/8.2 name different brokerages for Seller (Summit Realty Group) and Buyer (Alamo Heights Properties)."
+   }
+  ]
+ }
+}
