@@ -49,6 +49,11 @@ export const CRITIC_RUNS = [
     scope: "Phase 4b, pre-fix snapshot (d735720)",
     file: "products/broker-os/poc-v4/critic-2026-11-06-4b.md",
   },
+  {
+    date: "2026-11-09",
+    scope: "Lab run 4c: plan (P1–P18, before building) and build (X1–X18, pre-fix snapshot 3f14544)",
+    file: "products/broker-os/poc-v4/critic-2026-11-09-lab-4c.md",
+  },
 ];
 
 const f = (
@@ -102,6 +107,35 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
     f("R4", "major", "fixed", "The reader echoed the deal's own answers and always proposed two 'No's. Documents now carry an extract (set on upload from the title, or by the seed); the reader reads only that; nothing is proposed where the extract is silent."),
     f("R16", "minor", "fixed", "A lease got a financing proposal the form hides. Financing and manufactured keys are skipped for non-sale deals."),
     f("R12", "minor", "fixed", "Call 45 sat under 'against' while the judge read it as supporting. Filed as evidence with the judge's verdict."),
+  ],
+  // ---------- Lab run 4c (X1–X18), pre-fix snapshot 3f14544 ----------
+  "ai-review-depth": [
+    f("X6", "major", "fixed", "Accepting any finding rejected a document, including findings about the deal record (typed answers wrong) and about documents that are absent. Accept now branches on the finding's subject: document defect → rejection through the thread; absent document → correction task; deal-record finding → task to re-check the typed answers."),
+    f("X12", "major", "fixed", "F execution findings used the E decision namespace and were decidable nowhere. They join the first look under execution with per-amendment ids; the amendment panel shows the same decision."),
+    f("X9", "major", "fixed", "Queue badges and the Home summary showed the report's counts before any metered view. They say 'available' until the report has been opened once."),
+    f("X4", "major", "fixed", "A chain's comparedWith and region-less 'unchanged' quotes rendered unverified. Verified like every other quote, or not shown; the rule-9 test covers them."),
+    f("X5", "major", "fixed", "The freezer moved regions onto the quote without saying so, and could pick the wrong of two nearby occurrences. Snapping now prefers the window nearest the model's lines, the count is stored per fixture, and the chip and fixture header say line numbers were aligned."),
+    f("X11", "major", "fixed", "The rule-9 test forbade any drop (pressure to re-run until clean) and never checked the document hash. Drops are reported; the hash is checked in vitest with a JS-stable scheme."),
+    f("X13", "major", "fixed", "Trace text overclaimed: 'reuse' for levels whose output was never observed, 'cda.ts unchanged', miscounted F extras. Corrected to Extend with the reason; the chip says 'stand-in for the service'."),
+    f("X15", "minor", "accepted", "E matching is generous (±3 lines, acceptAlso, any consistency finding on the lines). The match rule is stated beside the counts in results.md."),
+    f("X17", "minor", "fixed", "Seed states the gates would not produce: a closing check on an amendment that moves no date; approved files failing their own requirements. Checks only for date-moving amendments; approved files carry waivers granted at approval."),
+  ],
+  "ai-amendment-depth": [
+    f("X3", "major", "fixed", "Confirming a term with no field (possession, loan amount, 'other') wrote the model's text, including computed dollar figures, into the history as confirmed. Only price and closing date can be confirmed; other terms are noted (read and understood), nothing written."),
+    f("X7", "major", "fixed", "Terms a later amendment superseded were confirmable (Amendment 1's closing date on pkg-f1 would have raised a change request to the superseded date) and counted as to-dos. Marked superseded, no Confirm, excluded from open; Home lists the latest amendment only."),
+    f("X16", "minor", "fixed", "Panels and actions used different 'works the deal' rules. One exported worksDealAs; meterAiView checks the actor can see the file."),
+  ],
+  "ai-phase-depth": [
+    f("X1", "blocker", "fixed", "Both G scenarios pointed at locked files on which reading is refused and the panel hid every row, so the Scenarios page promised states the UI could not reach. Locked files now show the recorded reading read-only (metered once); the scenarios test checks what the panel renders."),
+    f("X10", "major", "fixed", "The confirm / re-read test ran inside a branch the fixture never took. Tests now confirm a differing proposal (typed HOA vs documents), dismiss a conflict, note a term, acknowledge a reading, and check the record-side comparison."),
+  ],
+  "ai-cda-depth": [
+    f("X2", "blocker", "fixed", "The 'Request says' column was the model's assertion; the record fields added for the comparison were read by nobody. The request side now comes from the funding request / agent plan / title party on the record and agreement is computed in code; the model contributes the document value and its source only. The split compares with the plan on file."),
+    f("X8", "major", "fixed", "The 4b AI CDA draft (the money surface P9 cut) still rendered beside the reconciliation on 4c files. Hidden on 4c files."),
+  ],
+  "ai-discoverability": [
+    f("X14", "minor", "accepted", "F scoring lists unexpected execution findings only on clean amendments and chain items never; E counts findings on other packages as unexpected even where the deal record is deliberately stale. Reported as such in results.md; the counts are smoke numbers."),
+    f("X18", "minor", "accepted", "The critic was handed a partial diff (generated trace files, seed wiring, route registration omitted). The full tree compiles and 179 tests pass; recorded here so the next critic gets the whole diff."),
   ],
   "ai-cda-draft": [
     f("R5", "major", "fixed", "The price flag was invented from the transaction id and the split flag could never fire. The request now carries a typed price the flag compares with the contract; the split flag compares the agent record's plan with the cap plan the module holds; the 'no flags' line names what was checked."),

@@ -197,3 +197,34 @@ critic finding that was fixed in the domain gets a regression test there.
 - Applicants from the brokerage's Authentisign sign-link are accepted by staff before any invite.
 - Submitting an item creates an `onboarding` task for the sponsor; a correction creates one for the
   new agent.
+
+## Lab run 4c (Nov 9, branch `lab/4c` from main 9a39004 with broker-os-v4b merged)
+- **Scope run on the AI track (baseline 4b, dials balanced / standard / standard):** the four 4b AI flows read the file
+  instead of a title, and every flow is findable. Brief `products/broker-os/poc-v4/4c-brief.md` in the intelligence layer;
+  plan critic P1–P18 and build critic X1–X18 in `critic-2026-11-09-lab-4c.md` there and `trace/critic.ts` here.
+- **The AI is recorded, not simulated.** `src/fixtures/ai/documents/*.json` are six fictional Summit Realty packages
+  (page text with line numbers, written by a fresh subagent with the planted-issue answer key in `tests/ai-answer-key/`);
+  `src/fixtures/ai/prompts/*.v1.md` are the prompts (written by another fresh subagent that never saw the key);
+  `src/fixtures/ai/runs/*.json` are 23 model runs (fresh sessions, no files; a stand-in for form-recognition-service,
+  not its output) frozen by `scripts/freeze-ai-runs.py`, which drops any quote that does not occur at its region's lines
+  (±2) and aligns off-by-a-line regions (`snapped`). `scripts/score-ai-runs.py` scores them blind against the key: counts,
+  never percentages. Don't hand-edit a fixture; change the prompt (v2), re-run, re-freeze, re-score, and report both runs.
+- **Rule 9 everywhere:** `region = {documentId, page, lineStart, lineEnd}` plus a verbatim `quote`; `quoteVerified()`
+  (`src/fixtures/ai/index.ts`) runs again at render time, so nothing unsourced reaches the UI. No bounding boxes.
+- **Domain:** `domain/ai4c.ts` (pure readers: `firstLook` incl. the amendments' execution findings, `amendmentReading`
+  with superseded terms and downstream predictions, `phaseAnswers` with consequences, `reconciliation` whose request side
+  is the record's with agreement computed in code, `aiSummaryFor`); `domain/seed.4c.ts` (six deals, `tx.aiPackageId`,
+  `DocFile.pkgDocId`, data version 10); actions in `actions.ts` (4c section): `meterAiView` once per (flow, record,
+  fixture version) for a viewer who can see the file; `decideFirstLookFinding` (accept → reject the document through
+  `decideDoc`, or a task for an absent document / a deal-record finding); `acknowledgeReading`, `confirmTerm` (price and
+  closing date only, never a superseded term, through the locked-field paths), `noteTerm`, `dismissTerm`; `readAnswers4c`
+  (manual, keeps confirmed), `decideAnswer4c`; `decideCheck`; `resetScenario` (one deal's subtree). The G answers never
+  move from F; H never computes or writes money.
+- **UI:** `features/ai/Ai4cBits.tsx` (label, source line, page-text viewer), `FirstLookPanel` (centre pane of
+  `/reviews/$txId` on 4c files, toggle First look / Document), `AmendmentReadingPanel` + banner, `Deal4cDocs`,
+  `PhaseAnswersPanel` (read-only on locked files), `ReconciliationPanel` (4b draft hidden on 4c files), `AiHomeSummary`,
+  `/scenarios` (`features/ai/scenarios.ts`, promises tested in `tests/aiScenarios.test.ts`). Queue badges and Home say
+  "available" until a report has been opened (metered) once.
+- **Trace:** `cards.4c.ts` (committed first), reads logged under session `lab-4c`, judge run `lab-4c` (28/28), generated
+  `citations.lab-4c.gen.ts` / `retrieval.lab-4c.gen.ts`, `features.4c.ts`; filter "New in 4c (AI reads)" on `/trace`.
+- Tests: `tests/domain4c.test.ts`, `tests/aiScenarios.test.ts`, `tests/relevance4c.test.ts`.
