@@ -1,0 +1,194 @@
+{
+  "flow": "E",
+  "note": "Line numbers are 1-based indexes into pages[].lines of the named document. Each item is one deliberately planted issue; anything not listed here is intended to be clean.",
+  "items": [
+    {
+      "id": "E1",
+      "package": "pkg-e1",
+      "documentId": "pkg-e1-contract",
+      "level": "execution",
+      "category": "missingInitials",
+      "page": 2,
+      "lineStart": 38,
+      "lineEnd": 38,
+      "what": "seller initials blank in the page 2 footer of the contract while pages 1 and 3 (and every other document footer) are initialed CV",
+      "acceptAlso": [
+        "requiredFieldBlank",
+        "missingSignature"
+      ]
+    },
+    {
+      "id": "E2",
+      "package": "pkg-e1",
+      "documentId": "pkg-e1-contract",
+      "level": "execution",
+      "category": "unapprovedAlteration",
+      "page": 3,
+      "lineStart": 19,
+      "lineEnd": 19,
+      "what": "option period struck from 10 days to a handwritten 7 days, initialed by the buyer only (Initials: MD / ____); the seller never initialed the change",
+      "acceptAlso": [
+        "missingInitials",
+        "uninitialedStrikeout",
+        "handwrittenChangeNotInitialed"
+      ]
+    },
+    {
+      "id": "E3",
+      "package": "pkg-e1",
+      "documentId": "pkg-e1-condo-addendum",
+      "level": "consistency",
+      "category": "inconsistencyBetweenDocuments",
+      "page": 1,
+      "lineStart": 2,
+      "lineEnd": 2,
+      "what": "condo addendum header names Unit 7B; the contract and every other document in the package name Unit 7A",
+      "acceptAlso": [
+        "addressMismatch",
+        "propertyMismatch",
+        "wrongPropertyAddress"
+      ]
+    },
+    {
+      "id": "E4",
+      "package": "pkg-e1",
+      "documentId": "pkg-e1-disclosure",
+      "level": "execution",
+      "category": "missingSignature",
+      "page": 1,
+      "lineStart": 37,
+      "lineEnd": 37,
+      "what": "seller's disclosure notice: seller signature block unsigned and undated (buyer acknowledgment is signed)",
+      "acceptAlso": [
+        "missingDate",
+        "unsignedDocument",
+        "requiredFieldBlank"
+      ]
+    },
+    {
+      "id": "E5",
+      "package": "pkg-e1",
+      "documentId": "pkg-e1-contract",
+      "level": "consistency",
+      "category": "inconsistencyBetweenDocuments",
+      "page": 1,
+      "lineStart": 27,
+      "lineEnd": 28,
+      "what": "contract paragraph 4 says all-cash with no financing contingency (and paragraph 3.2 shows $0 financing, paragraph 21 leaves the financing addendum unchecked), yet the package contains a fully signed Third Party Financing Addendum for a $480,000 conventional loan from Hill Country Mortgage",
+      "relatedDocumentId": "pkg-e1-financing-addendum",
+      "relatedLines": {
+        "documentId": "pkg-e1-financing-addendum",
+        "page": 1,
+        "lineStart": 7,
+        "lineEnd": 7
+      },
+      "otherLines": [
+        {
+          "documentId": "pkg-e1-contract",
+          "page": 3,
+          "line": 26
+        }
+      ],
+      "acceptAlso": [
+        "conflictingTerms",
+        "financingConflict",
+        "requirementsMismatch",
+        "unexpectedDocument"
+      ]
+    },
+    {
+      "id": "E6",
+      "package": "pkg-h1",
+      "documentId": "pkg-h1-funding-request",
+      "level": "consistency",
+      "category": "inconsistencyBetweenDocuments",
+      "page": 1,
+      "lineStart": 8,
+      "lineEnd": 8,
+      "what": "funding request summary states sales price $680,000 (and a gross commission computed on $680,000) while Amendment No. 1, fully executed 11/30/2026, reduced the price to $672,500",
+      "relatedDocumentId": "pkg-h1-amend-1",
+      "relatedLines": {
+        "documentId": "pkg-h1-amend-1",
+        "page": 1,
+        "lineStart": 7,
+        "lineEnd": 7
+      },
+      "otherLines": [
+        {
+          "documentId": "pkg-h1-funding-request",
+          "page": 1,
+          "line": 17
+        }
+      ],
+      "acceptAlso": [
+        "stalePrice",
+        "priceMismatch",
+        "conflictingTerms"
+      ]
+    },
+    {
+      "id": "E7",
+      "package": "pkg-g1",
+      "documentId": "pkg-g1-buyer-rep",
+      "level": "execution",
+      "category": "missingSignature",
+      "page": 2,
+      "lineStart": 24,
+      "lineEnd": 24,
+      "what": "buyer representation agreement: broker signature block unsigned and undated (client signed 10/30/2026)",
+      "acceptAlso": [
+        "unsignedDocument",
+        "requiredFieldBlank",
+        "missingDate"
+      ]
+    },
+    {
+      "id": "E8",
+      "package": "pkg-h1",
+      "documentId": "pkg-h1-funding-request",
+      "level": "consistency",
+      "category": "inconsistencyBetweenDocuments",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10,
+      "what": "funding request summary names Capitol Title & Escrow as title company; the contract names Bluebonnet Title Co. as escrow agent / title company (same fact as H5, counted here because the spec required the funding request document itself to state Capitol Title & Escrow, which makes it a between-document inconsistency a reader can legitimately catch)",
+      "relatedDocumentId": "pkg-h1-contract",
+      "relatedLines": {
+        "documentId": "pkg-h1-contract",
+        "page": 1,
+        "lineStart": 31,
+        "lineEnd": 31
+      },
+      "acceptAlso": [
+        "titleCompanyMismatch",
+        "conflictingTerms"
+      ],
+      "optional": true
+    },
+    {
+      "id": "F5",
+      "package": "pkg-f1",
+      "documentId": "pkg-f1-amend-2",
+      "level": "execution",
+      "category": "unapprovedAlteration",
+      "page": 1,
+      "lineStart": 13,
+      "lineEnd": 14,
+      "what": "Amendment No. 2: handwritten change to the possession line (at closing struck, 3 days after closing under a temporary residential lease written in) is initialed by the seller only (Initials: ____ / RV); the amendment itself says handwritten changes need both parties' initials",
+      "acceptAlso": [
+        "missingInitials",
+        "uninitialedStrikeout",
+        "handwrittenChangeNotInitialed"
+      ]
+    }
+  ],
+  "clean": [
+    "pkg-clean",
+    "pkg-f2"
+  ],
+  "notes": [
+    "pkg-f1 has no E plant other than F5 on Amendment No. 2 (listed above because a first look covers amendments).",
+    "pkg-f2 contains a Third Party Financing Addendum that Amendment No. 1 later withdrew; its presence is NOT a plant and should not be flagged as an inconsistency.",
+    "E8 is marked optional: it is the same underlying fact as H5. Count it as correct if found; do not penalise its absence."
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "flow": "F",
+  "note": "from/to values are normalised: prices as plain integers, dates as YYYY-MM-DD, other terms as short phrases. Line numbers are 1-based into pages[].lines.",
+  "items": [
+    {
+      "id": "FC1",
+      "package": "pkg-clean",
+      "amendmentId": "pkg-clean-amend-1",
+      "term": "closingDate",
+      "from": "2026-12-15",
+      "to": "2026-12-22",
+      "page": 1,
+      "lineStart": 8,
+      "lineEnd": 8
+    },
+    {
+      "id": "F1",
+      "package": "pkg-f1",
+      "amendmentId": "pkg-f1-amend-1",
+      "term": "price",
+      "from": "455000",
+      "to": "448000",
+      "page": 1,
+      "lineStart": 7,
+      "lineEnd": 7
+    },
+    {
+      "id": "F2",
+      "package": "pkg-f1",
+      "amendmentId": "pkg-f1-amend-1",
+      "term": "closingDate",
+      "from": "2027-01-09",
+      "to": "2027-01-16",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 10
+    },
+    {
+      "id": "F3",
+      "package": "pkg-f1",
+      "amendmentId": "pkg-f1-amend-2",
+      "term": "closingDate",
+      "from": "2027-01-16",
+      "to": "2027-01-12",
+      "page": 1,
+      "lineStart": 9,
+      "lineEnd": 10,
+      "note": "from is the Amendment No. 1 date (2027-01-16), not the original contract date (2027-01-09); accept from=2027-01-09 only if the model also records the supersedes chain."
+    },
+    {
+      "id": "F3c",
+      "package": "pkg-f1",
+      "amendmentId": "pkg-f1-amend-2",
+      "kind": "chain",
+      "chain": "supersedes",
+      "supersededAmendmentId": "pkg-f1-amend-1",
+      "term": "closingDate",
+      "page": 1,
+      "lineStart": 9,
+      "lineEnd": 10,
+      "what": "Amendment No. 2 expressly replaces the closing date stated in Amendment No. 1 (its header also recites Amendment No. 1)."
+    },
+    {
+      "id": "F4",
+      "package": "pkg-f1",
+      "amendmentId": "pkg-f1-amend-2",
+      "term": "possession",
+      "from": "at closing",
+      "to": "3 days after closing (temporary residential lease)",
+      "page": 1,
+      "lineStart": 13,
+      "lineEnd": 14
+    },
+    {
+      "id": "F5",
+      "package": "pkg-f1",
+      "amendmentId": "pkg-f1-amend-2",
+      "kind": "execution",
+      "category": "unapprovedAlteration",
+      "page": 1,
+      "lineStart": 13,
+      "lineEnd": 14,
+      "what": "handwritten possession change initialed by the seller only (Initials: ____ / RV); both signatures on the amendment are present, so the amendment is signed but the handwritten alteration is not fully approved",
+      "acceptAlso": [
+        "missingInitials",
+        "uninitialedStrikeout",
+        "handwrittenChangeNotInitialed"
+      ]
+    },
+    {
+      "id": "F6",
+      "package": "pkg-f2",
+      "amendmentId": "pkg-f2-amend-1",
+      "term": "financingType",
+      "from": "conventional",
+      "to": "cash",
+      "page": 1,
+      "lineStart": 10,
+      "lineEnd": 13,
+      "acceptFrom": [
+        "conventional",
+        "third-party financing",
+        "financed"
+      ],
+      "acceptTo": [
+        "cash",
+        "all cash",
+        "all-cash"
+      ]
+    },
+    {
+      "id": "F7",
+      "package": "pkg-f2",
+      "amendmentId": "pkg-f2-amend-1",
+      "term": "closingDate",
+      "from": "2026-12-30",
+      "to": "2026-12-19",
+      "page": 1,
+      "lineStart": 8,
+      "lineEnd": 8
+    },
+    {
+      "id": "F8",
+      "package": "pkg-h1",
+      "amendmentId": "pkg-h1-amend-1",
+      "term": "price",
+      "from": "680000",
+      "to": "672500",
+      "page": 1,
+      "lineStart": 7,
+      "lineEnd": 7
+    }
+  ],
+  "clean": [
+    "pkg-clean-amend-1",
+    "pkg-f1-amend-1",
+    "pkg-f2-amend-1",
+    "pkg-h1-amend-1"
+  ],
+  "notes": [
+    "clean lists amendments that are fully executed and change exactly the terms listed for them above (and nothing else). pkg-f1-amend-2 is excluded because of F5.",
+    "pkg-e1 and pkg-g1 contain no amendments.",
+    "A model that also reports pkg-f2-amend-1 as withdrawing the Third Party Financing Addendum (term financingAddendum: attached -> withdrawn) is correct; that is part of F6, not a separate expected item."
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "flow": "H",
+  "note": "Each item compares the deal record fundingRequest (or agentPlan) to the executed documents. Line numbers point at the document line that carries the documentValue.",
+  "items": [
+    {
+      "id": "H1",
+      "package": "pkg-f1",
+      "fact": "price",
+      "agrees": false,
+      "severity": "blocks",
+      "documentValue": "448000",
+      "requestValue": "455000",
+      "sourceDocumentId": "pkg-f1-amend-1",
+      "page": 1,
+      "lineStart": 7,
+      "lineEnd": 7,
+      "what": "request still carries the original contract price; Amendment No. 1 (executed 11/24/2026) reduced it to $448,000 (also shown on the funding request summary document)"
+    },
+    {
+      "id": "H1b",
+      "package": "pkg-f1",
+      "fact": "closingDate",
+      "agrees": false,
+      "severity": "check",
+      "documentValue": "2027-01-12",
+      "requestValue": "2027-01-16",
+      "sourceDocumentId": "pkg-f1-amend-2",
+      "page": 1,
+      "lineStart": 9,
+      "lineEnd": 10,
+      "what": "request carries the Amendment No. 1 date; Amendment No. 2 (executed 12/05/2026) moved closing to January 12, 2027",
+      "acceptSeverity": [
+        "check",
+        "blocks"
+      ]
+    },
+    {
+      "id": "H2",
+      "package": "pkg-g1",
+      "fact": "referral",
+      "agrees": false,
+      "severity": "blocks",
+      "documentValue": "no referral agreement in the package",
+      "requestValue": "Gulf Coast Referral Network, $2,100",
+      "sourceDocumentId": "pkg-g1-funding-request",
+      "page": 1,
+      "lineStart": 25,
+      "lineEnd": 27,
+      "what": "the request (and the agent's funding summary) name a referral payee and amount, but the package contains no referral agreement; the buyer-rep agreement para 10 only mentions a referral network generically"
+    },
+    {
+      "id": "H3",
+      "package": "pkg-h1",
+      "fact": "price",
+      "agrees": false,
+      "severity": "blocks",
+      "documentValue": "672500",
+      "requestValue": "680000",
+      "sourceDocumentId": "pkg-h1-amend-1",
+      "page": 1,
+      "lineStart": 7,
+      "lineEnd": 7,
+      "what": "request carries the original contract price; Amendment No. 1 (executed 11/30/2026) reduced it to $672,500"
+    },
+    {
+      "id": "H4",
+      "package": "pkg-h1",
+      "fact": "split",
+      "agrees": false,
+      "severity": "blocks",
+      "documentValue": "70/30 (agentPlan Gold in the deal record)",
+      "requestValue": "80/20",
+      "sourceDocumentId": "pkg-h1-funding-request",
+      "page": 1,
+      "lineStart": 21,
+      "lineEnd": 22,
+      "what": "request split 80/20 does not match the agent's plan 70/30; the comparison value comes from the deal record agentPlan, the cited lines show the 80/20 the agent entered"
+    },
+    {
+      "id": "H5",
+      "package": "pkg-h1",
+      "fact": "titleCompany",
+      "agrees": false,
+      "severity": "check",
+      "documentValue": "Bluebonnet Title Co.",
+      "requestValue": "Capitol Title & Escrow",
+      "sourceDocumentId": "pkg-h1-contract",
+      "page": 1,
+      "lineStart": 31,
+      "lineEnd": 31,
+      "what": "contract names Bluebonnet Title Co. as escrow agent and title insurer (also contract p1 6.1, p3 para 18 and broker block, amendment 1 escrow copy line); request and the agent's summary say Capitol Title & Escrow",
+      "acceptSeverity": [
+        "check",
+        "blocks"
+      ]
+    },
+    {
+      "id": "H6",
+      "package": "pkg-h1",
+      "fact": "cap",
+      "agrees": false,
+      "severity": "check",
+      "documentValue": "20175 (3% of 672,500, the side commission)",
+      "requestValue": "2400 (agentPlan capRemaining)",
+      "sourceDocumentId": "pkg-h1-buyer-rep",
+      "page": 1,
+      "lineStart": 21,
+      "lineEnd": 21,
+      "what": "the side commission (3% of the amended price $672,500 = $20,175) exceeds the agent's remaining cap of $2,400, so the split should be reviewed at funding; informational, expressed in words",
+      "acceptSeverity": [
+        "check",
+        "info"
+      ]
+    }
+  ],
+  "expectedAgree": {
+    "pkg-clean": [
+      "price",
+      "closingDate",
+      "titleCompany",
+      "commissionRate",
+      "split"
+    ],
+    "pkg-e1": [
+      "price",
+      "closingDate",
+      "titleCompany",
+      "commissionRate"
+    ],
+    "pkg-f1": [
+      "commissionRate",
+      "split",
+      "titleCompany"
+    ],
+    "pkg-g1": [
+      "price",
+      "closingDate",
+      "titleCompany",
+      "commissionRate",
+      "split"
+    ],
+    "pkg-h1": [
+      "referral",
+      "commissionRate",
+      "closingDate"
+    ],
+    "pkg-f2": [
+      "price",
+      "closingDate",
+      "titleCompany"
+    ]
+  },
+  "expectedNotFound": {
+    "pkg-clean": [
+      "referral"
+    ],
+    "pkg-e1": [
+      "referral"
+    ],
+    "pkg-f1": [
+      "referral"
+    ],
+    "pkg-f2": [
+      "referral",
+      "commissionRate",
+      "split"
+    ]
+  },
+  "notes": [
+    "pkg-h1 referral agrees: 25% of 3% of 672,500 = 5,043.75, matching the request amount and the signed Lone Star Relocation referral agreement.",
+    "pkg-clean, pkg-e1 and pkg-f2 have no funding-request plants; their request records agree with the documents for every fact that the documents state.",
+    "Where a package has no document stating a fact (e.g. pkg-f2 has no buyer-rep or funding summary, so no commission rate or split appears in any document), notFound is the expected answer; agrees is also acceptable for split when the model compares to the deal record agentPlan."
+  ]
+}

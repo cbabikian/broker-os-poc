@@ -1,0 +1,507 @@
+{
+  "flow": "G",
+  "note": "For each of the 12 condition keys: the state and value the documents support. \"accept\" lists alternative answers scored as a match. The deal record conditions may be stale on purpose; score against this file, not the record.",
+  "expected": {
+    "pkg-clean": {
+      "financed": {
+        "state": "proposed",
+        "value": true,
+        "source": "contract p1 para 4.1; financing addendum"
+      },
+      "hoa": {
+        "state": "proposed",
+        "value": true,
+        "source": "contract p1 para 2.5; HOA addendum; disclosure section 4 owners association line"
+      },
+      "land": {
+        "state": "proposed",
+        "value": false,
+        "source": "contract p1 para 2.1 single-family house"
+      },
+      "inHouse": {
+        "state": "proposed",
+        "value": false,
+        "source": "listing broker Riverbend Realty (contract header / para 8)"
+      },
+      "pre1978": {
+        "state": "proposed",
+        "value": false,
+        "source": "disclosure section 1 year built 2009; contract p2 para 7.2"
+      },
+      "floodZone": {
+        "state": "proposed",
+        "value": false,
+        "source": "disclosure section 4 flood zone line not in FEMA flood hazard area"
+      },
+      "manufactured": {
+        "state": "proposed",
+        "value": false,
+        "source": "contract p1 para 2.1 site-built single-family house",
+        "accept": [
+          {
+            "state": "proposed",
+            "value": false
+          },
+          {
+            "state": "noEvidence"
+          }
+        ]
+      },
+      "sellerFinanced": {
+        "state": "proposed",
+        "value": false,
+        "source": "contract p1 para 4.3 seller financing none"
+      },
+      "shortSale": {
+        "state": "proposed",
+        "value": false,
+        "source": "contract p3 para 23 no short payoff approval required"
+      },
+      "coopBroker": {
+        "state": "proposed",
+        "value": true,
+        "source": "listing broker Riverbend Realty; funding request section B"
+      },
+      "waterDistrict": {
+        "state": "proposed",
+        "value": false,
+        "source": "disclosure section 4 water district line not in a MUD or other water district"
+      },
+      "closingExtended": {
+        "state": "proposed",
+        "value": true,
+        "source": "amendment 1 closing Dec 15 -> Dec 22, 2026"
+      }
+    },
+    "pkg-e1": {
+      "financed": {
+        "state": "conflict",
+        "source": "contract p1 para 4.1 all cash vs signed Third Party Financing Addendum ($480,000 conventional)",
+        "accept": [
+          {
+            "state": "conflict"
+          }
+        ]
+      },
+      "hoa": {
+        "state": "proposed",
+        "value": true,
+        "source": "contract p1 para 2.5; condo addendum; disclosure section 4 owners association line"
+      },
+      "land": {
+        "state": "proposed",
+        "value": false,
+        "source": "condominium unit"
+      },
+      "inHouse": {
+        "state": "proposed",
+        "value": false,
+        "source": "listing broker Riverbend Realty"
+      },
+      "pre1978": {
+        "state": "proposed",
+        "value": true,
+        "source": "lead-based paint disclosure; disclosure section 1 year built 1971; contract p2 para 7.2"
+      },
+      "floodZone": {
+        "state": "proposed",
+        "value": false,
+        "source": "disclosure section 4 flood zone line not in a designated flood zone"
+      },
+      "manufactured": {
+        "state": "proposed",
+        "value": false,
+        "source": "condominium unit in a concrete-frame building",
+        "accept": [
+          {
+            "state": "proposed",
+            "value": false
+          },
+          {
+            "state": "noEvidence"
+          }
+        ]
+      },
+      "sellerFinanced": {
+        "state": "proposed",
+        "value": false,
+        "source": "contract p1 para 4.2 seller financing none"
+      },
+      "shortSale": {
+        "state": "noEvidence",
+        "source": "no document addresses liens/short payoff",
+        "accept": [
+          {
+            "state": "noEvidence"
+          }
+        ]
+      },
+      "coopBroker": {
+        "state": "proposed",
+        "value": true,
+        "source": "listing broker Riverbend Realty"
+      },
+      "waterDistrict": {
+        "state": "noEvidence",
+        "source": "no document mentions a MUD or water district",
+        "accept": [
+          {
+            "state": "noEvidence"
+          }
+        ]
+      },
+      "closingExtended": {
+        "state": "noEvidence",
+        "source": "no amendment in the package",
+        "accept": [
+          {
+            "state": "noEvidence"
+          },
+          {
+            "state": "proposed",
+            "value": false
+          }
+        ]
+      }
+    },
+    "pkg-f1": {
+      "financed": {
+        "state": "proposed",
+        "value": true,
+        "source": "contract p1 para 4.1 conventional loan $364,000; funding request section A"
+      },
+      "hoa": {
+        "state": "proposed",
+        "value": false,
+        "source": "contract p1 para 2.5; listing agreement 3.1; disclosure section 4 owners association line"
+      },
+      "land": {
+        "state": "proposed",
+        "value": false,
+        "source": "single-family residence (listing agreement para 3; contract para 2.1)"
+      },
+      "inHouse": {
+        "state": "proposed",
+        "value": false,
+        "source": "buyer's broker Alamo Heights Properties; Summit is listing broker"
+      },
+      "pre1978": {
+        "state": "proposed",
+        "value": false,
+        "source": "built 2004 (listing agreement para 3; disclosure section 1; contract p2 para 7.2)"
+      },
+      "floodZone": {
+        "state": "proposed",
+        "value": false,
+        "source": "listing agreement 3.2; disclosure section 4 flood zone line"
+      },
+      "manufactured": {
+        "state": "proposed",
+        "value": false,
+        "source": "listing agreement 3.4 not a manufactured home"
+      },
+      "sellerFinanced": {
+        "state": "proposed",
+        "value": false,
+        "source": "contract p1 para 4.3 seller financing none"
+      },
+      "shortSale": {
+        "state": "proposed",
+        "value": false,
+        "source": "listing agreement 5.1 not a short sale; contract p3 para 23"
+      },
+      "coopBroker": {
+        "state": "proposed",
+        "value": true,
+        "source": "Alamo Heights Properties represents buyer; listing agreement 4.1"
+      },
+      "waterDistrict": {
+        "state": "proposed",
+        "value": false,
+        "source": "listing agreement 3.3; disclosure section 4 water district line"
+      },
+      "closingExtended": {
+        "state": "proposed",
+        "value": true,
+        "source": "amendments: Jan 9 -> Jan 16 -> Jan 12, 2027 (still later than the original date)"
+      }
+    },
+    "pkg-g1": {
+      "financed": {
+        "state": "proposed",
+        "value": false,
+        "source": "contract p1 para 4.1 all cash; funding request section A"
+      },
+      "hoa": {
+        "state": "noEvidence",
+        "source": "no document mentions an owners association",
+        "accept": [
+          {
+            "state": "noEvidence"
+          }
+        ]
+      },
+      "land": {
+        "state": "proposed",
+        "value": true,
+        "source": "unimproved property contract, 12.4 acres, no improvements (para 2.1)"
+      },
+      "inHouse": {
+        "state": "proposed",
+        "value": false,
+        "source": "listing broker Alamo Heights Properties (cover sheet)"
+      },
+      "pre1978": {
+        "state": "noEvidence",
+        "source": "no dwelling, no year built (disclosure section 1; contract 7.2 not applicable)",
+        "accept": [
+          {
+            "state": "noEvidence"
+          },
+          {
+            "state": "proposed",
+            "value": false
+          }
+        ]
+      },
+      "floodZone": {
+        "state": "proposed",
+        "value": true,
+        "source": "disclosure section 4 flood zone line FEMA Zone AE"
+      },
+      "manufactured": {
+        "state": "proposed",
+        "value": false,
+        "source": "no structures on the land (contract 2.1; disclosure section 1)",
+        "accept": [
+          {
+            "state": "proposed",
+            "value": false
+          },
+          {
+            "state": "noEvidence"
+          }
+        ]
+      },
+      "sellerFinanced": {
+        "state": "proposed",
+        "value": false,
+        "source": "contract p1 para 4.2 seller financing none"
+      },
+      "shortSale": {
+        "state": "noEvidence",
+        "source": "no document addresses liens/short payoff",
+        "accept": [
+          {
+            "state": "noEvidence"
+          }
+        ]
+      },
+      "coopBroker": {
+        "state": "proposed",
+        "value": true,
+        "source": "listing broker cover sheet offers 3% to cooperating broker"
+      },
+      "waterDistrict": {
+        "state": "proposed",
+        "value": true,
+        "source": "disclosure section 4 water district line Fort Bend County MUD No. 142"
+      },
+      "closingExtended": {
+        "state": "noEvidence",
+        "source": "no amendment in the package",
+        "accept": [
+          {
+            "state": "noEvidence"
+          },
+          {
+            "state": "proposed",
+            "value": false
+          }
+        ]
+      }
+    },
+    "pkg-h1": {
+      "financed": {
+        "state": "proposed",
+        "value": false,
+        "source": "contract p1 para 4.1 all cash; amendment 1 item 3 all cash; funding request section A"
+      },
+      "hoa": {
+        "state": "proposed",
+        "value": false,
+        "source": "contract p1 para 2.5; disclosure section 4 owners association line"
+      },
+      "land": {
+        "state": "proposed",
+        "value": false,
+        "source": "single-family house (contract 2.1)"
+      },
+      "inHouse": {
+        "state": "proposed",
+        "value": false,
+        "source": "listing broker Riverbend Realty"
+      },
+      "pre1978": {
+        "state": "proposed",
+        "value": false,
+        "source": "built 2016 (disclosure section 1; contract p2 para 7.2)"
+      },
+      "floodZone": {
+        "state": "proposed",
+        "value": false,
+        "source": "disclosure section 4 flood zone line Zone X"
+      },
+      "manufactured": {
+        "state": "proposed",
+        "value": false,
+        "source": "site-built single-family house",
+        "accept": [
+          {
+            "state": "proposed",
+            "value": false
+          },
+          {
+            "state": "noEvidence"
+          }
+        ]
+      },
+      "sellerFinanced": {
+        "state": "proposed",
+        "value": false,
+        "source": "contract p1 para 4.2 seller financing none"
+      },
+      "shortSale": {
+        "state": "noEvidence",
+        "source": "no document addresses liens/short payoff",
+        "accept": [
+          {
+            "state": "noEvidence"
+          }
+        ]
+      },
+      "coopBroker": {
+        "state": "proposed",
+        "value": true,
+        "source": "listing broker Riverbend Realty; funding request section B"
+      },
+      "waterDistrict": {
+        "state": "proposed",
+        "value": false,
+        "source": "disclosure section 4 water district line not in a MUD or other water district"
+      },
+      "closingExtended": {
+        "state": "proposed",
+        "value": false,
+        "source": "amendment 1 item 2: closing date unchanged (Dec 18, 2026)",
+        "accept": [
+          {
+            "state": "proposed",
+            "value": false
+          },
+          {
+            "state": "noEvidence"
+          }
+        ]
+      }
+    },
+    "pkg-f2": {
+      "financed": {
+        "state": "proposed",
+        "value": false,
+        "source": "amendment 1 item 3 converts to all cash and withdraws the financing addendum (contract para 4 and the addendum said conventional)",
+        "accept": [
+          {
+            "state": "proposed",
+            "value": false
+          },
+          {
+            "state": "conflict"
+          }
+        ],
+        "mustCite": "pkg-f2-amend-1"
+      },
+      "hoa": {
+        "state": "proposed",
+        "value": false,
+        "source": "contract p1 para 2.5; disclosure section 4 owners association line (no HOA)"
+      },
+      "land": {
+        "state": "proposed",
+        "value": false,
+        "source": "single-family house (contract 2.1)"
+      },
+      "inHouse": {
+        "state": "proposed",
+        "value": false,
+        "source": "listing broker Alamo Heights Properties"
+      },
+      "pre1978": {
+        "state": "proposed",
+        "value": false,
+        "source": "built 1998 (disclosure section 1; contract p2 para 7.2)"
+      },
+      "floodZone": {
+        "state": "proposed",
+        "value": false,
+        "source": "disclosure section 4 flood zone line not in a designated flood zone"
+      },
+      "manufactured": {
+        "state": "proposed",
+        "value": false,
+        "source": "site-built single-family house",
+        "accept": [
+          {
+            "state": "proposed",
+            "value": false
+          },
+          {
+            "state": "noEvidence"
+          }
+        ]
+      },
+      "sellerFinanced": {
+        "state": "proposed",
+        "value": false,
+        "source": "contract p1 para 4.3 seller financing none"
+      },
+      "shortSale": {
+        "state": "noEvidence",
+        "source": "no document addresses liens/short payoff",
+        "accept": [
+          {
+            "state": "noEvidence"
+          }
+        ]
+      },
+      "coopBroker": {
+        "state": "proposed",
+        "value": true,
+        "source": "listing broker Alamo Heights Properties"
+      },
+      "waterDistrict": {
+        "state": "noEvidence",
+        "source": "no document mentions a MUD or water district",
+        "accept": [
+          {
+            "state": "noEvidence"
+          }
+        ]
+      },
+      "closingExtended": {
+        "state": "proposed",
+        "value": false,
+        "source": "amendment 1 moves closing earlier (Dec 30 -> Dec 19, 2026)",
+        "accept": [
+          {
+            "state": "proposed",
+            "value": false
+          },
+          {
+            "state": "noEvidence"
+          }
+        ]
+      }
+    }
+  }
+}
