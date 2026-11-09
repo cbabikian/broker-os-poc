@@ -25,6 +25,7 @@ import {
 import { ackNotice, nextStage } from "@/domain/actions";
 import { daysFrom, officeOf, personOf, relDay, shortDate, STAGE_LABEL } from "@/domain/format";
 import { brokerOSOn, can, ROLE_LABEL, visibleTransactions } from "@/domain/permissions";
+import { AiHomeSummary } from "@/features/ai/AiHomeSummary";
 import { audienceOf } from "@/domain/queue";
 import { computeRequirements, PHASE_LABEL, requirementSummary } from "@/domain/requirements";
 import { useActor, useData, useSession } from "@/domain/store";
@@ -73,6 +74,9 @@ function Home() {
       {client === "brokerage" && strict && <SponsoredSlot />}
 
       <SecondPassBanner />
+
+      {/* 4c (I): what the AI has for this person, with the place each item applies. */}
+      {client === "brokerage" && strict && <AiHomeSummary />}
 
       {!staffView && <AgentHome />}
       {staffView && actor.role === "reviewer" && <ReviewerHome strict={strict} />}

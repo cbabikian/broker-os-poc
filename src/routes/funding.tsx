@@ -20,6 +20,9 @@ import { FundingRequestButton } from "@/features/funding/FundingRequestButton";
 import { TraceTag } from "@/trace/TraceUI";
 import { CapEffect, CapLedgerView } from "@/features/funding/CapLedger";
 import { AiCdaDraftPanel } from "@/features/funding/AiCdaDraft";
+import { ReconciliationPanel } from "@/features/ai/ReconciliationPanel";
+import { isAiFile } from "@/domain/ai4c";
+import { useNavigate } from "@tanstack/react-router";
 import { cda } from "@/domain/cda";
 import { daysFrom, money, personOf, relDay, STAGE_LABEL } from "@/domain/format";
 import { brokerOSOn, can, canIn, coversOffice } from "@/domain/permissions";
@@ -34,6 +37,7 @@ export const Route = createFileRoute("/funding")({
 function FundingPage() {
   const data = useData();
   const actor = useActor();
+  const navigate = useNavigate();
   const { client } = useSession();
   const [view, setView] = useState<"pipeline" | "cap">("pipeline");
   if (!brokerOSOn(data, client))
@@ -242,6 +246,15 @@ function FundingPage() {
                     </p>
                   )}
                   {next === "funding" && <CapEffect tx={t} agent={agent} />}
+                  {next === "funding" && t.funding && isAiFile(t) && (
+                    <div className="mt-2" id={t.id}>
+                      <ReconciliationPanel
+                        tx={t}
+                        canFund={canIn(actor, "stage.funding", t.officeId)}
+                        onFocus={(_r, pkgDocId) => navigate({ to: "/transactions/$txId", params: { txId: t.id }, search: { tab: "documents", doc: pkgDocId } })}
+                      />
+                    </div>
+                  )}
                   {next === "funding" && t.funding && (
                     <div className="mt-2">
                       <AiCdaDraftPanel tx={t} canPost={canIn(actor, "stage.funding", t.officeId)} />

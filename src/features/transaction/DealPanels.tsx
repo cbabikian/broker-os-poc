@@ -24,7 +24,7 @@ import { AiPriceCard, AiTag } from "@/features/ai/AiBits";
 import { cn } from "@/lib/utils";
 
 /** Workspace-style guided intake: yes/no answers switch conditional requirements on. */
-export function DealQuestions({ tx, editable }: { tx: Transaction; editable: boolean }) {
+export function DealQuestions({ tx, editable, ai4c }: { tx: Transaction; editable: boolean; ai4c?: boolean }) {
   const qs = DEAL_QUESTIONS.filter(
     (q) =>
       tx.type === "sale" ||
@@ -48,12 +48,12 @@ export function DealQuestions({ tx, editable }: { tx: Transaction; editable: boo
         which answer added it.
       </p>
       {/* 4b (G): answers proposed from the documents on the file; the agent confirms each one. */}
-      {editable && !data.licenses.aiReview && (
+      {editable && !ai4c && !data.licenses.aiReview && (
         <div className="mb-3">
           <AiPriceCard what="Answers read from your documents" />
         </div>
       )}
-      {editable && data.licenses.aiReview && (
+      {editable && !ai4c && data.licenses.aiReview && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Btn size="sm" variant="outline" disabled={!docsOnFile} onClick={() => aiProposeAnswers(tx.id)}>
             <Sparkles className="size-3" /> Read answers from the documents (1 call)

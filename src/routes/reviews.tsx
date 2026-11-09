@@ -21,6 +21,7 @@ import { brokerOSOn, can } from "@/domain/permissions";
 import { computeRequirements, requirementSummary } from "@/domain/requirements";
 import { useActor, useData, useSession } from "@/domain/store";
 import { actionableFor } from "@/domain/queue";
+import { firstLook } from "@/domain/ai4c";
 import type { ReviewLane } from "@/domain/types";
 import { NewDocsQueue, newDocRows, recentCutoff } from "@/features/review/NewDocsQueue";
 import { RejectionsQueue, ReviewRightsPanel } from "@/features/review/Rejections";
@@ -375,6 +376,19 @@ function ReviewsPage() {
                                     <Sparkles className="size-3" /> {ai}
                                   </Chip>
                                 )}
+                                {/* 4c: the first look's open findings, where the reviewer picks the next file. */}
+                                {data.licenses.aiReview && (() => {
+                                  const fl = firstLook(data, t);
+                                  return fl && fl.open > 0 ? (
+                                    <Chip tone={fl.blocks ? "urgent" : "brand"}>
+                                      <Sparkles className="size-3" /> First look: {fl.blocks} block · {fl.toCheck} check
+                                    </Chip>
+                                  ) : fl ? (
+                                    <Chip tone="ok">
+                                      <Sparkles className="size-3" /> First look clean
+                                    </Chip>
+                                  ) : null;
+                                })()}
                                 {t.status === "fell_through" && (
                                   <Chip tone="urgent">Fell through</Chip>
                                 )}

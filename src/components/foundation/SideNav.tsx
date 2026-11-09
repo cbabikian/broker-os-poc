@@ -183,6 +183,7 @@ function useEntries(): Entry[] {
     { kind: "item", label: "Boost", icon: Rocket, to: placeholder("connected/boost") },
     { kind: "item", label: "Spacio", icon: DoorOpen, to: placeholder("connected/spacio") },
     { kind: "section", label: "Prototype" },
+    { kind: "item", label: "Scenarios", icon: Sparkles, to: "/scenarios" },
     { kind: "item", label: "Evidence trace", icon: FileSearch, to: "/trace" },
   );
   return entries;

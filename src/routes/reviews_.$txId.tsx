@@ -33,6 +33,11 @@ import { useActor, useData, useSession } from "@/domain/store";
 import type { DocFile } from "@/domain/types";
 import { DocThread, LinkedDealCard, REASON_LABEL } from "@/features/transaction/Phase3Panels";
 import { AiPreReviewPanel } from "@/features/review/AiPreReviewPanel";
+import { FirstLookPanel } from "@/features/ai/FirstLookPanel";
+import { AmendmentReadingPanel } from "@/features/ai/AmendmentReadingPanel";
+import { PkgDocViewer } from "@/features/ai/Ai4cBits";
+import { amendmentsOf, firstLook, isAiFile } from "@/domain/ai4c";
+import type { AiRegion } from "@/domain/types";
 import type { RejectReason } from "@/domain/types";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +65,8 @@ function ReviewFile() {
   );
   const [note, setNote] = useState("");
   const [reason, setReason] = useState<RejectReason | "">("");
+  // 4c: the line range the reviewer last clicked in the first-look report; the viewer scrolls to it.
+  const [focus, setFocus] = useState<AiRegion | undefined>(undefined);
 
   if (!tx)
     return (
@@ -73,6 +80,16 @@ function ReviewFile() {
   const orphan = orphans.find((d) => `doc:${d.id}` === selected);
   const current = orphan ? undefined : (reqs.find((r) => r.rule.id === selected) ?? firstToReview);
   const doc = orphan ?? current?.docs.at(-1);
+  // 4c files: documents carry their page text; a finding click opens its document at its lines.
+  const ai4c = isAiFile(tx);
+  const fl = ai4c ? firstLook(data, tx) : undefined;
+  const highlights: AiRegion[] = fl ? fl.findings.filter((f) => !f.decision).flatMap((f) => [f.region, ...(f.comparedWith ? [f.comparedWith] : [])]) : [];
+  const focusOn = (r: AiRegion, pkgDocId: string) => {
+    const target = data.documents.find((d) => d.txId === tx.id && d.pkgDocId === pkgDocId);
+    if (target) setSelected(target.ruleId ?? `doc:${target.id}`);
+    setFocus(r);
+  };
+  const amendments = ai4c ? amendmentsOf(data, tx) : [];
   // 4a (C, critic Q3): review rights are checked for this file's office, so a per-office grant lights up here only.
   const canReview = canIn(actor, "doc.review", tx.officeId) && tx.lane === "pending_review";
   // Phase 3 (M4): documents can be reviewed as they arrive, before the file is submitted.
@@ -210,7 +227,9 @@ function ReviewFile() {
             {current && <ReqChip status={current.status} />}
           </div>
           <div className="flex-1 overflow-y-auto bg-secondary/50 p-6">
-            {doc ? (
+            {doc && ai4c && doc.pkgDocId ? (
+              <PkgDocViewer pkgId={tx.aiPackageId} doc={doc} highlights={highlights} focus={focus} />
+            ) : doc ? (
               <DocPreview doc={doc} />
             ) : current?.exemption ? (
               <EmptyState
@@ -310,6 +329,11 @@ function ReviewFile() {
 
         {/* Right rail: AI + file decision */}
         <aside className="space-y-4">
+          {/* 4c: the first look comes first on the rail; click a finding to open its lines on the page. */}
+          {strict && ai4c && <FirstLookPanel tx={tx} canReview={canDecideDoc} onFocus={focusOn} />}
+          {strict && ai4c && doc?.pkgDocId && amendments.some((a) => a.id === doc.id) && (
+            <AmendmentReadingPanel tx={tx} amendmentDocId={doc.pkgDocId} onFocus={focusOn} />
+          )}
           {doc && (
             <div className="surface-card p-4">
               <DocThread doc={doc} tx={tx} />
@@ -325,7 +349,7 @@ function ReviewFile() {
               . <TraceTag id="reviewer-roles" />
             </p>
           )}
-          {strict && doc && !doc.generated && <AiPreReviewPanel doc={doc} canReview={canDecideDoc} />}
+          {strict && doc && !doc.generated && !ai4c && <AiPreReviewPanel doc={doc} canReview={canDecideDoc} />}
           <FileDecision
             reqs={reqs}
             canReview={canReview}

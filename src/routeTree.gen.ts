@@ -19,6 +19,7 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PromosRouteImport } from './routes/promos'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ReviewsRouteImport } from './routes/reviews'
+import { Route as ScenariosRouteImport } from './routes/scenarios'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as TraceRouteImport } from './routes/trace'
 import { Route as TransactionsRouteImport } from './routes/transactions'
@@ -120,6 +121,11 @@ const ReportsRoute = ReportsRouteImport.update({
 const ReviewsRoute = ReviewsRouteImport.update({
   id: '/reviews',
   path: '/reviews',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScenariosRoute = ScenariosRouteImport.update({
+  id: '/scenarios',
+  path: '/scenarios',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TasksRoute = TasksRouteImport.update({
@@ -394,6 +400,7 @@ export interface FileRoutesByFullPath {
   '/promos': typeof PromosRoute
   '/reports': typeof ReportsRoute
   '/reviews': typeof ReviewsRoute
+  '/scenarios': typeof ScenariosRoute
   '/tasks': typeof TasksRoute
   '/trace': typeof TraceRoute
   '/transactions': typeof TransactionsRoute
@@ -458,6 +465,7 @@ export interface FileRoutesByTo {
   '/promos': typeof PromosRoute
   '/reports': typeof ReportsRoute
   '/reviews': typeof ReviewsRoute
+  '/scenarios': typeof ScenariosRoute
   '/tasks': typeof TasksRoute
   '/trace': typeof TraceRoute
   '/transactions': typeof TransactionsRoute
@@ -523,6 +531,7 @@ export interface FileRoutesById {
   '/promos': typeof PromosRoute
   '/reports': typeof ReportsRoute
   '/reviews': typeof ReviewsRoute
+  '/scenarios': typeof ScenariosRoute
   '/tasks': typeof TasksRoute
   '/trace': typeof TraceRoute
   '/transactions': typeof TransactionsRoute
@@ -589,6 +598,7 @@ export interface FileRouteTypes {
     | '/promos'
     | '/reports'
     | '/reviews'
+    | '/scenarios'
     | '/tasks'
     | '/trace'
     | '/transactions'
@@ -653,6 +663,7 @@ export interface FileRouteTypes {
     | '/promos'
     | '/reports'
     | '/reviews'
+    | '/scenarios'
     | '/tasks'
     | '/trace'
     | '/transactions'
@@ -717,6 +728,7 @@ export interface FileRouteTypes {
     | '/promos'
     | '/reports'
     | '/reviews'
+    | '/scenarios'
     | '/tasks'
     | '/trace'
     | '/transactions'
@@ -782,6 +794,7 @@ export interface RootRouteChildren {
   PromosRoute: typeof PromosRoute
   ReportsRoute: typeof ReportsRoute
   ReviewsRoute: typeof ReviewsRoute
+  ScenariosRoute: typeof ScenariosRoute
   TasksRoute: typeof TasksRoute
   TraceRoute: typeof TraceRoute
   TransactionsRoute: typeof TransactionsRoute
@@ -906,6 +919,13 @@ declare module '@tanstack/react-router' {
       path: '/reviews'
       fullPath: '/reviews'
       preLoaderRoute: typeof ReviewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/scenarios': {
+      id: '/scenarios'
+      path: '/scenarios'
+      fullPath: '/scenarios'
+      preLoaderRoute: typeof ScenariosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tasks': {
@@ -1286,6 +1306,7 @@ const rootRouteChildren: RootRouteChildren = {
   PromosRoute: PromosRoute,
   ReportsRoute: ReportsRoute,
   ReviewsRoute: ReviewsRoute,
+  ScenariosRoute: ScenariosRoute,
   TasksRoute: TasksRoute,
   TraceRoute: TraceRoute,
   TransactionsRoute: TransactionsRoute,

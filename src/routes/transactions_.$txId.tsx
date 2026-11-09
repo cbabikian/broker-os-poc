@@ -26,7 +26,11 @@ import {
 } from "@/domain/requirements";
 import { TX_STATE_DEFAULTS } from "@/domain/rules.tx";
 import { useActor, useData, useSession } from "@/domain/store";
-import type { Transaction } from "@/domain/types";
+import type { AiRegion, Transaction } from "@/domain/types";
+import { isAiFile } from "@/domain/ai4c";
+import { AmendmentReadBanner } from "@/features/ai/AmendmentReadingPanel";
+import { Deal4cDocs } from "@/features/ai/Deal4cDocs";
+import { PhaseAnswersPanel } from "@/features/ai/PhaseAnswersPanel";
 import { AmendmentDialog, uploadAmendment } from "@/features/transaction/AmendmentDialog";
 import { RequirementList } from "@/features/transaction/RequirementList";
 import { SubmissionWizard } from "@/features/transaction/SubmissionWizard";
@@ -53,8 +57,10 @@ import { cn } from "@/lib/utils";
 
 type Tab = "overview" | "documents" | "details" | "checklist" | "history";
 export const Route = createFileRoute("/transactions_/$txId")({
-  validateSearch: (s: Record<string, unknown>): { tab?: string } =>
-    s["tab"] ? { tab: String(s["tab"]) } : {},
+  validateSearch: (s: Record<string, unknown>): { tab?: string; doc?: string } => ({
+    ...(s["tab"] ? { tab: String(s["tab"]) } : {}),
+    ...(s["doc"] ? { doc: String(s["doc"]) } : {}),
+  }),
   head: () => ({ meta: [{ title: "Transaction | Transact" }] }),
   component: TransactionRecord,
 });
@@ -68,6 +74,14 @@ function TransactionRecord() {
   const tx = data.transactions.find((t) => t.id === txId);
   const [tab, setTab] = useState<Tab>((search.tab as Tab) ?? "overview");
   const [wizard, setWizard] = useState(false);
+  // 4c: which fixture document the Documents tab shows, and the line range to scroll to.
+  const [doc4c, setDoc4c] = useState<string | undefined>(search.doc);
+  const [focus4c, setFocus4c] = useState<AiRegion | undefined>(undefined);
+  const focusOn4c = (r: AiRegion, pkgDocId: string) => {
+    setDoc4c(pkgDocId);
+    setFocus4c(r);
+    setTab("documents");
+  };
   const [amend, setAmend] = useState(false);
   // Lab H3: for the deal's agent the full requirement list is one click away, not the first thing on the page.
   const [showList, setShowListState] = useState(() => {
@@ -242,7 +256,8 @@ function TransactionRecord() {
       </div>
 
       <FileStatusBanner tx={tx} />
-      {strict && <ClosingCheckBanner tx={tx} onAnswer={() => setAmend(true)} />}
+      {strict && !isAiFile(tx) && <ClosingCheckBanner tx={tx} onAnswer={() => setAmend(true)} />}
+      {strict && isAiFile(tx) && <AmendmentReadBanner tx={tx} onOpen={() => setTab("documents")} />}
       {strict && tx.status === "active" && <GateBanner tx={tx} />}
       {strict && <AnswerCheckBanner tx={tx} />}
       <NextActionCard
@@ -402,6 +417,11 @@ function TransactionRecord() {
         </div>
       )}
 
+      {tab === "documents" && isAiFile(tx) && strict && (
+        <div className="mb-4">
+          <Deal4cDocs tx={tx} selected={doc4c} onSelect={setDoc4c} focus={focus4c} onFocus={focusOn4c} />
+        </div>
+      )}
       {tab === "documents" && (
         <Card
           title={
@@ -453,8 +473,9 @@ function TransactionRecord() {
       )}
 
       {tab === "details" && strict && (
-        <div className="mb-4">
-          <DealQuestions tx={tx} editable={editable} />
+        <div className="mb-4 space-y-4">
+          {isAiFile(tx) && <PhaseAnswersPanel tx={tx} editable={editable} strict={strict} onFocus={focusOn4c} />}
+          <DealQuestions tx={tx} editable={editable} ai4c={isAiFile(tx)} />
         </div>
       )}
       {tab === "details" && (
