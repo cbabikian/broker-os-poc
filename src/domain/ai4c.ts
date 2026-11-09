@@ -185,15 +185,22 @@ export function amendmentReading(data: AppData, tx: Transaction, amendmentDocId:
       if (t.term === "closingDate") {
         const iso = toIsoDate(t.to);
         writes = true;
-        effect = tx.locked
-          ? `Change request to compliance: closing date ${tx.closingDate?.slice(0, 10) ?? "—"} → ${iso ?? t.to} (the field is locked after submission).`
-          : `Closing date ${tx.closingDate?.slice(0, 10) ?? "—"} → ${iso ?? t.to}; the review due date and calendar follow.`;
+        const fromIso = toIsoDate(t.from) ?? tx.closingDate?.slice(0, 10) ?? "—";
+        effect =
+          iso && fromIso === iso
+            ? `The file already holds ${iso}; confirming records the amendment as the source and changes no field.`
+            : tx.locked
+              ? `Change request to compliance: closing date ${fromIso} → ${iso ?? t.to} (the field is locked after submission).`
+              : `Closing date ${fromIso} → ${iso ?? t.to}; the review due date and calendar follow.`;
       } else if (t.term === "price") {
         const n = toMoney(t.to);
         writes = true;
-        effect = tx.locked
-          ? `Change request to compliance: price ${fmtMoney(tx.price)} → ${n ? fmtMoney(n) : t.to} (locked field).`
-          : `Price ${fmtMoney(tx.price)} → ${n ? fmtMoney(n) : t.to}; the funding request and CDA figures follow.`;
+        effect =
+          n && n === tx.price
+            ? `The file already holds ${fmtMoney(n)}; confirming records the amendment as the source and changes no field.`
+            : tx.locked
+              ? `Change request to compliance: price ${fmtMoney(tx.price)} → ${n ? fmtMoney(n) : t.to} (locked field).`
+              : `Price ${fmtMoney(tx.price)} → ${n ? fmtMoney(n) : t.to}; the funding request and CDA figures follow.`;
       } else if (t.term === "financingType") {
         effect = "Recorded when confirmed; the financing phase answer is re-read as a separate proposal for the agent (it is not changed here).";
       }
@@ -300,8 +307,10 @@ export function phaseAnswers(data: AppData, tx: Transaction, strict: boolean): A
   });
 }
 
+/** "To confirm" counts only proposals that differ from what the file says; an agreeing reading needs no action. */
 export const answerCounts = (items: AnswerItem[]) => ({
-  proposed: items.filter((a) => a.state === "proposed").length,
+  proposed: items.filter((a) => a.state === "proposed" && a.value !== null && Boolean(a.current) !== a.value).length,
+  agrees: items.filter((a) => a.state === "proposed" && a.value !== null && Boolean(a.current) === a.value).length,
   conflicts: items.filter((a) => a.state === "conflict").length,
   noEvidence: items.filter((a) => a.state === "noEvidence").length,
   confirmed: items.filter((a) => a.state === "confirmed").length,
@@ -372,12 +381,26 @@ export function aiSummaryFor(data: AppData, actor: Person, visible: Transaction[
     for (const am of amendmentsOf(data, tx)) {
       const r = am.pkgDocId ? amendmentReading(data, tx, am.pkgDocId) : undefined;
       if (r && r.open && (tx.agentId === actor.id || reviewer))
-        out.push({ txId: tx.id, address: tx.address, kind: "F", text: `Amendment read: ${r.terms.length} change${r.terms.length === 1 ? "" : "s"}, ${r.open} to confirm`, to: `/transactions/${tx.id}?tab=details` });
+        out.push({
+          txId: tx.id,
+          address: tx.address,
+          kind: "F",
+          text: `${am.name.replace(/\.pdf$/, "").replace(/_/g, " ")} read: ${r.terms.length} change${r.terms.length === 1 ? "" : "s"}, ${r.open} to confirm`,
+          to: `/transactions/${tx.id}?tab=documents`,
+        });
     }
-    if (tx.agentId === actor.id || actor.role === "tc") {
+    if ((tx.agentId === actor.id || actor.role === "tc") && !tx.locked) {
       const c = answerCounts(phaseAnswers(data, tx, strict));
       if (c.proposed + c.conflicts)
-        out.push({ txId: tx.id, address: tx.address, kind: "G", text: `${c.proposed} answer${c.proposed === 1 ? "" : "s"} to confirm${c.conflicts ? `, ${c.conflicts} conflict` : ""}`, to: `/transactions/${tx.id}?tab=details` });
+        out.push({
+          txId: tx.id,
+          address: tx.address,
+          kind: "G",
+          text: tx.aiAnswers4c
+            ? `${c.proposed} answer${c.proposed === 1 ? "" : "s"} to confirm${c.conflicts ? `, ${c.conflicts} conflict` : ""}`
+            : `Documents not read yet: one call would propose ${c.proposed} answer${c.proposed === 1 ? "" : "s"}${c.conflicts ? ` and show ${c.conflicts} conflict` : ""}`,
+          to: `/transactions/${tx.id}?tab=details`,
+        });
     }
     if (actor.role === "office_manager" || actor.role === "broker") {
       const rc = tx.funding && !tx.funding.postedAt ? reconciliation(data, tx) : undefined;

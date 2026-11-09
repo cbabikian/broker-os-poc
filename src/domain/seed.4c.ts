@@ -42,7 +42,7 @@ const parties = (p: Pkg): Party[] => {
   }
   const title = p.documents.find((d) => d.kind === "contract")?.pages.flatMap((pg) => pg.lines).find((l) => /(title company|escrow agent):/i.test(l));
   const titleName = title ? title.split(/(?:title company|escrow agent):/i)[1]?.split(/[;,(]/)[0]?.trim() : undefined;
-  if (titleName) out.push({ role: "Title", name: titleName });
+  if (titleName) out.push({ role: "Title", name: titleName, company: `GF# 26-4C${p.id.slice(-2).toUpperCase()}` });
   return out;
 };
 

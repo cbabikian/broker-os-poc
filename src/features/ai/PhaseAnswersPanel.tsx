@@ -47,6 +47,7 @@ export function PhaseAnswersPanel({
         {read ? (
           <>
             <Chip tone={counts.proposed ? "brand" : "muted"}>{counts.proposed} to confirm</Chip>
+            <Chip tone="muted">{counts.agrees} agree with the file</Chip>
             <Chip tone={counts.conflicts ? "urgent" : "muted"}>{counts.conflicts} conflict{counts.conflicts === 1 ? "" : "s"}</Chip>
             <Chip tone="muted">{counts.noEvidence} with no evidence</Chip>
             <Chip tone="ok">{counts.confirmed} confirmed</Chip>
@@ -65,7 +66,7 @@ export function PhaseAnswersPanel({
       </div>
       {!read && (
         <p className="mt-2 text-xs text-muted-foreground">
-          The reading proposes an answer per question with the lines it came from; where the documents disagree it shows both; where nothing speaks to a question it says so. You confirm each one.
+          One metered call reads the whole package and proposes an answer per question with the lines it came from; where the documents disagree it shows both; where nothing speaks to a question it says so. You confirm each one.
         </p>
       )}
       {read && (

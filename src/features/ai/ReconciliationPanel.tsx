@@ -51,7 +51,7 @@ export function ReconciliationPanel({ tx, canFund, onFocus }: { tx: Transaction;
           <span className="text-muted-foreground">Documents say:</span> <span className="font-semibold">{c.documentValue}</span>
         </p>
         <p>
-          <span className="text-muted-foreground">Request says:</span> <span className="font-semibold">{c.requestValue}</span>
+          <span className="text-muted-foreground">Request says:</span> <span className="font-semibold">{/^\d{4,}(\.\d+)?$/.test(c.requestValue) ? `$${Number(c.requestValue).toLocaleString("en-US")}` : c.requestValue}</span>
         </p>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">{c.detail}</p>
@@ -97,7 +97,7 @@ export function ReconciliationPanel({ tx, canFund, onFocus }: { tx: Transaction;
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
         <Chip tone={rc.openBlocks ? "urgent" : "ok"}>{rc.openBlocks} block funding</Chip>
-        <Chip tone={rc.disagree.length ? "warn" : "muted"}>{rc.disagree.length} disagree</Chip>
+        <Chip tone={rc.disagree.length - rc.disagree.filter((c) => c.blocks).length ? "warn" : "muted"}>{rc.disagree.length - rc.disagree.filter((c) => c.blocks).length} to check</Chip>
         <Chip tone="ok">{rc.agree.length} agree</Chip>
         {rc.notFound.length > 0 && <Chip tone="muted">{rc.notFound.length} not in the documents</Chip>}
       </div>
