@@ -13,6 +13,7 @@
   "pkg-g1-funding-request": "30ee93be643b0d47"
  },
  "looseMatches": 0,
+ "snapped": 0,
  "dropped": [],
  "output": {
   "checks": [

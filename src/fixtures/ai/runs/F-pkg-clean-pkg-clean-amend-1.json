@@ -15,6 +15,7 @@
   "pkg-clean-funding-request": "cad3f1214a85a485"
  },
  "looseMatches": 0,
+ "snapped": 0,
  "dropped": [],
  "output": {
   "amendmentId": "pkg-clean-amend-1",

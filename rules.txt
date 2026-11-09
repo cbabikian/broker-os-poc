@@ -1,0 +1,91 @@
+tx-035 | Buyer's Representation Agreement | Contract | start | required_now
+tx-036 | Information about Brokerage Services | Contract | start | required_now
+tx-034 | One-Time Showing Agreement | Contract | start | recommended
+tx-019 | Addendum for Property Subj. to Mand. Membership in Owners' Assoc. | Addendum | contract | required_now
+tx-022 | Information about Brokerage Services for Co-op Client | Contract | contract | required_now
+tx-024 | Intermediary Notice | Contract | contract | required_now
+tx-025 | Residential Contract | Contract | contract | required_now
+tx-027 | Seller's Disclosure Notice (Signed by all parties) | Contract | contract | required_now
+tx-029 | Third Party Financing Addendum | Addendum | contract | required_now
+br-001 | Summit Wire Fraud Advisory (signed) | Collateral | contract | required_now
+br-lab-survey | Survey or T-47 on file (Summit) | Collateral | contract | required_now
+tx-031 | Site Survey | Collateral | contract | recommended
+tx-032 | T-47 Residential Real Property Affidavit | Collateral | contract | recommended
+tx-m07 | Lender pre-approval letter | Collateral | contract | recommended
+br-003 | Commission Disbursement Authorization | Funding | pre_closing | required_later
+tx-033 | Closing Disclosure / HUD-1 Settlement | Contract | post_closing | required_later
+----
+tx-001 | Addendum Regarding Lead-Based Paint | Addendum
+tx-002 | Information about Brokerage Services for Co-op Client | Contract
+tx-003 | Intermediary Notice | Contract
+tx-004 | Residential Lease Agreement | Contract
+tx-005 | Agreement between Brokers for Residential Lease | Contract
+tx-006 | Tenant's Representation Agreement | Contract
+tx-007 | Information about Brokerage Services | Contract
+tx-008 | Listing Agreement (Exclusive Right to Lease) | Contract
+tx-009 | Termination of Listing Agreement | Contract
+tx-010 | Addendum Regarding Lead-Based Paint | Addendum
+tx-011 | Information about Brokerage Services for Co-op Client | Contract
+tx-012 | Intermediary Notice | Contract
+tx-013 | Residential Lease Agreement | Contract
+tx-014 | Agreement between Brokers for Residential Lease | Contract
+tx-015 | One-Time Showing Agreement | Contract
+tx-016 | Information about Brokerage Services | Contract
+tx-017 | Tenant's Representation Agreement | Contract
+tx-018 | Termination of Representation Agreement | Contract
+tx-019 | Addendum for Property Subj. to Mand. Membership in Owners' Assoc. | Addendum
+tx-020 | Addendum for Seller's Disclosure of Information on Lead-Based Paint (Signed by all parties) | Addendum
+tx-021 | Amendment to Extend Closing Date | Amendment
+tx-022 | Information about Brokerage Services for Co-op Client | Contract
+tx-023 | Information about Special Flood Hazard Areas | Contract
+tx-024 | Intermediary Notice | Contract
+tx-025 | Residential Contract | Contract
+tx-026 | Seller Financing Addendum | Addendum
+tx-027 | Seller's Disclosure Notice (Signed by all parties) | Contract
+tx-028 | Short Sale Addendum | Addendum
+tx-029 | Third Party Financing Addendum | Addendum
+tx-030 | Notice to Purchaser of Real Property in a Water District | Contract
+tx-031 | Site Survey | Collateral
+tx-032 | T-47 Residential Real Property Affidavit | Collateral
+tx-033 | Closing Disclosure / HUD-1 Settlement | Contract
+tx-034 | One-Time Showing Agreement | Contract
+tx-035 | Buyer's Representation Agreement | Contract
+tx-036 | Information about Brokerage Services | Contract
+tx-037 | Notice of Buyer's Termination of Contract | Contract
+tx-038 | Release of Earnest Money | Contract
+tx-039 | Termination of Representation Agreement | Contract
+tx-040 | Addendum for Property Subj. to Mand. Membership in Owners' Assoc. | Addendum
+tx-041 | Addendum for Seller's Disclosure of Information on Lead-Based Paint (Signed by all parties) | Addendum
+tx-042 | Amendment to Extend Closing Date | Amendment
+tx-043 | Information about Brokerage Services for Co-op Client | Contract
+tx-044 | Information about Special Flood Hazard Areas | Contract
+tx-045 | Intermediary Notice | Contract
+tx-046 | Residential Contract | Contract
+tx-047 | Seller Financing Addendum | Addendum
+tx-048 | Seller's Disclosure Notice (Signed by all parties) | Contract
+tx-049 | Short Sale Addendum | Addendum
+tx-050 | Third Party Financing Addendum | Addendum
+tx-051 | Buyer's Representation Agreement | Contract
+tx-052 | Notice to Purchaser of Real Property in a Water District | Contract
+tx-053 | Site Survey | Collateral
+tx-054 | T-47 Residential Real Property Affidavit | Collateral
+tx-055 | Closing Disclosure / HUD-1 Settlement | Contract
+tx-056 | Information about Brokerage Services | Contract
+tx-057 | Listing Agreement (Exclusive Right to Sell) | Contract
+tx-058 | Seller's Disclosure Notice (Listing) | Contract
+tx-059 | Notice of Buyer's Termination of Contract | Contract
+tx-060 | Release of Earnest Money | Contract
+tx-061 | Termination of Listing Agreement | Contract
+tx-m01 | Unimproved Property Contract | Contract
+tx-m02 | Unimproved Property Contract | Contract
+tx-m03 | Addendum for Sale of Manufactured Home / Statement of Ownership | Addendum
+tx-m04 | Addendum for Sale of Manufactured Home / Statement of Ownership | Addendum
+tx-m05 | Intermediary Relationship Notice (signed by both parties) | Contract
+tx-m06 | Intermediary Relationship Notice (signed by both parties) | Contract
+tx-m07 | Lender pre-approval letter | Collateral
+br-001 | Summit Wire Fraud Advisory (signed) | Collateral
+br-002 | Summit Wire Fraud Advisory (signed) | Collateral
+br-003 | Commission Disbursement Authorization | Funding
+br-004 | Commission Disbursement Authorization | Funding
+br-hou-flood | Flood insurance quote on file (Houston Galleria) | Collateral
+br-lab-survey | Survey or T-47 on file (Summit) | Collateral

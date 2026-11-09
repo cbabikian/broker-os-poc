@@ -14,6 +14,7 @@
   "pkg-f1-funding-request": "7c7ca0cc73132f13"
  },
  "looseMatches": 0,
+ "snapped": 0,
  "dropped": [],
  "output": {
   "checks": [

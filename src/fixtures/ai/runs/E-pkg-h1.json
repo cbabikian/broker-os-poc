@@ -14,6 +14,7 @@
   "pkg-h1-funding-request": "ba2f4bc330ace9b1"
  },
  "looseMatches": 0,
+ "snapped": 0,
  "dropped": [],
  "output": {
   "summary": "2 findings block funding review (funding request uses pre-amendment price and wrong commission base); 3 more to check (title company mismatch, agent split vs plan on file, cosmetic duplication in legal description).",

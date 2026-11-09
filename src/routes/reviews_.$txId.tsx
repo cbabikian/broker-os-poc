@@ -67,6 +67,8 @@ function ReviewFile() {
   const [reason, setReason] = useState<RejectReason | "">("");
   // 4c: the line range the reviewer last clicked in the first-look report; the viewer scrolls to it.
   const [focus, setFocus] = useState<AiRegion | undefined>(undefined);
+  // 4c files open on the first-look report; clicking a finding switches the centre to the document at its lines.
+  const [view, setView] = useState<"report" | "document">("report");
 
   if (!tx)
     return (
@@ -88,6 +90,7 @@ function ReviewFile() {
     const target = data.documents.find((d) => d.txId === tx.id && d.pkgDocId === pkgDocId);
     if (target) setSelected(target.ruleId ?? `doc:${target.id}`);
     setFocus(r);
+    setView("document");
   };
   const amendments = ai4c ? amendmentsOf(data, tx) : [];
   // 4a (C, critic Q3): review rights are checked for this file's office, so a per-office grant lights up here only.
@@ -220,14 +223,35 @@ function ReviewFile() {
         {/* Document */}
         <section className="surface-card flex min-h-[600px] flex-col">
           <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
+            {ai4c && (
+              <div className="flex rounded-full border border-border p-0.5 text-xs">
+                {(["report", "document"] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setView(v)}
+                    className={cn("rounded-full px-3 py-0.5 font-medium", view === v ? "bg-foreground text-background" : "text-muted-foreground")}
+                  >
+                    {v === "report" ? "First look" : "Document"}
+                  </button>
+                ))}
+              </div>
+            )}
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">
-              {orphan ? "Other document" : (current?.rule.title ?? "—")}
+              {ai4c && view === "report" ? "First look at the whole file" : orphan ? "Other document" : (current?.rule.title ?? "—")}
             </p>
-            {doc && <span className="text-xs text-muted-foreground">{doc.name}</span>}
-            {current && <ReqChip status={current.status} />}
+            {doc && !(ai4c && view === "report") && <span className="text-xs text-muted-foreground">{doc.name}</span>}
+            {current && !(ai4c && view === "report") && <ReqChip status={current.status} />}
           </div>
           <div className="flex-1 overflow-y-auto bg-secondary/50 p-6">
-            {doc && ai4c && doc.pkgDocId ? (
+            {ai4c && view === "report" ? (
+              <div className="mx-auto max-w-[760px] space-y-4">
+                <FirstLookPanel tx={tx} canReview={canDecideDoc} onFocus={focusOn} />
+                {amendments.map((a) =>
+                  a.pkgDocId ? <AmendmentReadingPanel key={a.id} tx={tx} amendmentDocId={a.pkgDocId} onFocus={focusOn} /> : null,
+                )}
+              </div>
+            ) : doc && ai4c && doc.pkgDocId ? (
               <PkgDocViewer pkgId={tx.aiPackageId} doc={doc} highlights={highlights} focus={focus} />
             ) : doc ? (
               <DocPreview doc={doc} />
@@ -329,10 +353,11 @@ function ReviewFile() {
 
         {/* Right rail: AI + file decision */}
         <aside className="space-y-4">
-          {/* 4c: the first look comes first on the rail; click a finding to open its lines on the page. */}
-          {strict && ai4c && <FirstLookPanel tx={tx} canReview={canDecideDoc} onFocus={focusOn} />}
-          {strict && ai4c && doc?.pkgDocId && amendments.some((a) => a.id === doc.id) && (
-            <AmendmentReadingPanel tx={tx} amendmentDocId={doc.pkgDocId} onFocus={focusOn} />
+          {/* 4c: the first look lives in the centre pane (First look / Document toggle); a short pointer here. */}
+          {strict && ai4c && fl && view === "document" && (
+            <button type="button" onClick={() => setView("report")} className="surface-card w-full p-3 text-left text-xs hover:bg-secondary/40">
+              <span className="font-semibold">First look:</span> {fl.blocks} block · {fl.toCheck} to check · {fl.findings.length - fl.open} decided — back to the report
+            </button>
           )}
           {doc && (
             <div className="surface-card p-4">

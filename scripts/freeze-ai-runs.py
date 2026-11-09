@@ -37,6 +37,31 @@ def dochash(d):
 def norm(s):
     return re.sub(r"\s+", " ", s or "").strip().lower()
 
+def snap(pid, reg, quote):
+    """Move a region to the smallest line window (within +-2 of what the model said) that holds the quote.
+    A mechanical correction of the model's line arithmetic, never of its words; counted in `snapped`."""
+    d = doc(pid, reg.get("documentId"))
+    pg = next((p for p in d["pages"] if p["n"] == reg.get("page")), None) if d else None
+    if not pg:
+        return False
+    ls, le = reg.get("lineStart"), reg.get("lineEnd")
+    if not isinstance(ls, int) or not isinstance(le, int):
+        return False
+    q = norm(quote)
+    if q in norm(" ".join(pg["lines"][max(1, ls) - 1:le])):
+        return False
+    lo, hi = max(1, ls - 2), min(len(pg["lines"]), le + 2)
+    best = None
+    for a in range(lo, hi + 1):
+        for b in range(a, hi + 1):
+            if q in norm(" ".join(pg["lines"][a - 1:b])) and (best is None or (b - a) < (best[1] - best[0])):
+                best = (a, b)
+    if best:
+        reg["lineStart"], reg["lineEnd"] = best
+        return True
+    return False
+
+
 def quote_ok(pid, reg, quote):
     if not isinstance(reg, dict) or not quote:
         return False, "missing region/quote"
@@ -67,14 +92,16 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.json"))):
     except Exception as e:
         print("PARSE FAIL", name, e); continue
     pid = re.match(r"[EFGH]-(pkg-[a-z0-9]+)", name).group(1)
-    dropped = []; loose = 0
+    dropped = []; loose = 0; snapped = 0
 
     def check(items, regkey="region", label="items"):
-        global loose
+        global loose, snapped
         keep = []
         for it in items:
             reg = it.get(regkey)
             quote = reg.get("quote") if (regkey == "source" and isinstance(reg, dict)) else it.get("quote")
+            if isinstance(reg, dict) and snap(pid, reg, quote):
+                snapped += 1
             ok, why = quote_ok(pid, reg, quote)
             if ok:
                 if why: loose += 1
@@ -87,19 +114,33 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.json"))):
         out["findings"] = check(out.get("findings", []), label="findings")
         for it in out["findings"]:
             cw = it.get("comparedWith")
+            if cw and snap(pid, cw, cw.get("quote")):
+                snapped += 1
             if cw and not quote_ok(pid, cw, cw.get("quote"))[0]:
                 it["comparedWith"] = None; dropped.append({"where": "comparedWith", "id": it["id"], "why": "quote not at lines"})
     elif flow == "F":
         out["terms"] = check(out.get("terms", []), label="terms")
         for t in out["terms"]:
             fs = t.get("fromSource")
+            if isinstance(fs, dict) and "documentId" in fs and snap(pid, fs, fs.get("quote")):
+                snapped += 1
             if isinstance(fs, dict) and "documentId" in fs and not quote_ok(pid, fs, fs.get("quote"))[0]:
                 t["fromSource"] = {"unverified": True}; dropped.append({"where": "fromSource", "id": t.get("term"), "why": "quote not at lines"})
         out["execution"] = check(out.get("execution", []), label="execution")
         out["chain"] = check(out.get("chain", []), label="chain")
+        for c in out["chain"]:
+            cw = c.get("comparedWith")
+            if isinstance(cw, dict) and snap(pid, cw, cw.get("quote")):
+                snapped += 1
+        for u in out.get("unchanged", []):
+            if isinstance(u.get("region"), dict) and snap(pid, u["region"], u.get("quote")):
+                snapped += 1
         out["unchanged"] = [u for u in out.get("unchanged", []) if not u.get("region") or quote_ok(pid, u["region"], u.get("quote"))[0]]
     elif flow == "G":
         for a in out.get("answers", []):
+            for src in a.get("sources", []):
+                if snap(pid, src, src.get("quote")):
+                    snapped += 1
             good = [s for s in a.get("sources", []) if quote_ok(pid, s, s.get("quote"))[0]]
             if len(good) < len(a.get("sources", [])):
                 dropped.append({"where": "sources", "id": a["key"], "why": f"{len(a['sources']) - len(good)} source(s) quote not at lines"})
@@ -111,9 +152,9 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.json"))):
         out["checks"] = check(out.get("checks", []), regkey="source", label="checks")
 
     fx = {"flow": flow, "package": pid, "run": name, "model": MODEL, "promptVersion": PROMPT, "runAt": DATE,
-          "docHash": {d["id"]: dochash(d) for d in pk[pid]["documents"]}, "looseMatches": loose, "dropped": dropped, "output": out}
+          "docHash": {d["id"]: dochash(d) for d in pk[pid]["documents"]}, "looseMatches": loose, "snapped": snapped, "dropped": dropped, "output": out}
     json.dump(fx, open(os.path.join(OUT, name + ".json"), "w", encoding="utf-8"), indent=1)
     cnt = (len(out.get("findings", [])) if flow == "E" else len(out.get("terms", [])) if flow == "F"
            else sum(1 for a in out["answers"] if a["state"] != "noEvidence") if flow == "G" else len(out.get("checks", [])))
     summary.append((name, cnt, len(dropped), loose))
-    print(f"{name:40} kept {cnt:3}  dropped {len(dropped)}  loose {loose}", [f"{d['where']}:{d['id']}:{d['why']}" for d in dropped][:3])
+    print(f"{name:40} kept {cnt:3}  dropped {len(dropped)}  snapped {snapped}", [f"{d['where']}:{d['id']}:{d['why']}" for d in dropped][:3])

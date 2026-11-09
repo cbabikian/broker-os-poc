@@ -104,12 +104,12 @@ export function PkgDocViewer({
     <div className="mx-auto max-w-[680px] space-y-6">
       {pdoc.pages.map((page) => (
         <div key={page.n} className="rounded-sm bg-white px-8 py-6 text-neutral-800 shadow-md">
-          <p className="mb-3 flex items-baseline justify-between text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-            <span>
+          <div className="mb-3 text-[10px] text-neutral-400">
+            <p className="font-semibold uppercase tracking-wider">
               {pdoc.title} · page {page.n} of {pdoc.pages.length}
-            </span>
-            <span className="normal-case tracking-normal">{doc.name}</span>
-          </p>
+            </p>
+            <p>{doc.name}</p>
+          </div>
           <ol className="space-y-px font-mono text-[11.5px] leading-[1.45]">
             {page.lines.map((line, i) => {
               const n = i + 1;

@@ -14,6 +14,7 @@
   "pkg-e1-financing-addendum": "bdabb61835f9a35d"
  },
  "looseMatches": 0,
+ "snapped": 1,
  "dropped": [],
  "output": {
   "answers": [
@@ -290,8 +291,8 @@
      {
       "documentId": "pkg-e1-contract",
       "page": 3,
-      "lineStart": 36,
-      "lineEnd": 37,
+      "lineStart": 35,
+      "lineEnd": 36,
       "quote": "Listing broker: Riverbend Realty   License: 0612345   Agent: Hannah Lindqvist   hlindqvist@riverbendrealty.example Selling broker: Summit Realty Group (Austin Central)   License: 9004412   Agent: Jordan Blake   jblake@summitrealtygroup.example",
       "says": false
      }

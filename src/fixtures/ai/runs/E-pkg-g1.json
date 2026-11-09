@@ -13,6 +13,7 @@
   "pkg-g1-funding-request": "30ee93be643b0d47"
  },
  "looseMatches": 0,
+ "snapped": 0,
  "dropped": [],
  "output": {
   "summary": "2 items block review or funding: the Buyer Representation Agreement is unsigned by the broker, and the MUD statutory notice the disclosure says was delivered is not in the package. 5 items to check: flood-zone (Zone AE) handling, missing referral agreement, referral/split arithmetic in the funding request, and deal-record flags (financed, land, floodZone, waterDistrict) that disagree with the documents.",

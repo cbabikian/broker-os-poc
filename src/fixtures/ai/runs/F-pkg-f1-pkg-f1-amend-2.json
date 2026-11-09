@@ -14,6 +14,7 @@
   "pkg-f1-funding-request": "7c7ca0cc73132f13"
  },
  "looseMatches": 0,
+ "snapped": 2,
  "dropped": [],
  "output": {
   "amendmentId": "pkg-f1-amend-2",
@@ -25,8 +26,8 @@
     "fromSource": {
      "documentId": "pkg-f1-amend-1",
      "page": 1,
-     "lineStart": 11,
-     "lineEnd": 11,
+     "lineStart": 10,
+     "lineEnd": 10,
      "quote": "The closing date in Paragraph 9 of the contract is changed from January 9, 2027 to January 16, 2027."
     },
     "to": "January 12, 2027",
@@ -133,8 +134,8 @@
     "comparedWith": {
      "documentId": "pkg-f1-amend-1",
      "page": 1,
-     "lineStart": 11,
-     "lineEnd": 11,
+     "lineStart": 10,
+     "lineEnd": 10,
      "quote": "The closing date in Paragraph 9 of the contract is changed from January 9, 2027 to January 16, 2027."
     }
    },

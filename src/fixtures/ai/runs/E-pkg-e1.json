@@ -14,6 +14,7 @@
   "pkg-e1-financing-addendum": "bdabb61835f9a35d"
  },
  "looseMatches": 0,
+ "snapped": 1,
  "dropped": [],
  "output": {
   "summary": "2 findings block closing or funding: the contract says all-cash while a signed Third Party Financing Addendum is in the package, and the Seller's Disclosure Notice is unsigned by Seller.\n4 items must be fixed before approval and 1 should be checked: seller initials missing on contract page 2, uninitialed handwritten option-period change, financing addendum box unchecked, Unit 7B on the Condominium Addendum, and the deal record's pre-1978 flag.",
@@ -73,8 +74,8 @@
     "comparedWith": {
      "documentId": "pkg-e1-financing-addendum",
      "page": 1,
-     "lineStart": 8,
-     "lineEnd": 8,
+     "lineStart": 7,
+     "lineEnd": 7,
      "quote": "1.1 Conventional financing: a first-lien loan in the principal amount of $480,000 (80% of the sales price)"
     },
     "confidence": 0.95

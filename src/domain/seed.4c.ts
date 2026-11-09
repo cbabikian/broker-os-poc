@@ -11,7 +11,8 @@
  * The deal record each package carries (what the brokerage "holds") is copied as-is, stale values included.
  * Data version 10.
  */
-import { PACKAGES, type Pkg } from "../fixtures/ai";
+import { PACKAGES, type Pkg, type PkgDocument } from "../fixtures/ai";
+import { computeRequirements } from "./requirements";
 import type { AppData, DocFile, Party, StageState, Transaction } from "./types";
 
 const at = (now: string, offset: number, hour = 12) => {
@@ -42,6 +43,23 @@ const parties = (p: Pkg): Party[] => {
   const titleName = title ? title.split(/title company:/i)[1]?.split(/[;,(]/)[0]?.trim() : undefined;
   if (titleName) out.push({ role: "Title", name: titleName });
   return out;
+};
+
+/** Which checklist rule a fixture document fills, by its kind and title (null = loose document, e.g. a referral agreement). */
+const RULE_FOR: Array<[RegExp, (d: PkgDocument) => boolean]> = [
+  [/^Residential Contract/, (d) => d.kind === "contract"],
+  [/Buyer's Representation/, (d) => d.kind === "buyer_rep"],
+  [/^Listing Agreement/, (d) => d.kind === "listing_agreement"],
+  [/Lead-Based Paint/, (d) => /lead/i.test(d.title)],
+  [/Seller's Disclosure/, (d) => d.kind === "disclosure" && !/lead/i.test(d.title)],
+  [/Owners' Assoc/, (d) => d.kind === "addendum" && /condo|owners|hoa|association/i.test(d.title)],
+  [/Third Party Financing/, (d) => d.kind === "addendum" && /financ/i.test(d.title)],
+  [/^Amendment/, (d) => d.kind === "amendment"],
+];
+const ruleFor = (tx: Transaction, data: AppData, doc: PkgDocument): string | null => {
+  const rules = computeRequirements(tx, data, true).map((r) => r.rule);
+  for (const [rx, pick] of RULE_FOR) if (pick(doc)) return rules.find((r) => rx.test(r.title))?.id ?? null;
+  return null;
 };
 
 const docName = (title: string) => `${title.replace(/\(.*?\)/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "")}.pdf`;
@@ -139,7 +157,7 @@ export function enrichPhase4c(d: AppData): AppData {
       const file: DocFile = {
         id: `doc-4c-${doc.id}`,
         txId: id,
-        ruleId: null,
+        ruleId: generated ? null : ruleFor(tx, d, doc),
         name: docName(doc.title),
         uploadedBy: agentId,
         uploadedAt,

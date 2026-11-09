@@ -12,6 +12,7 @@
   "pkg-f2-disclosure": "73e1f8889469734c"
  },
  "looseMatches": 0,
+ "snapped": 0,
  "dropped": [],
  "output": {
   "summary": "0 items block review; all four documents are fully executed and internally consistent.\n3 items to check: deal record still marks the deal as financed after Amendment No. 1 made it all cash, proof of funds referenced but not in package, and no broker compensation agreement supporting the 3% funding request.",

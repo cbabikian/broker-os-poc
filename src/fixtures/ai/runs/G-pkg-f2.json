@@ -12,6 +12,7 @@
   "pkg-f2-disclosure": "73e1f8889469734c"
  },
  "looseMatches": 0,
+ "snapped": 1,
  "dropped": [],
  "output": {
   "answers": [
@@ -173,8 +174,8 @@
      {
       "documentId": "pkg-f2-contract",
       "page": 3,
-      "lineStart": 32,
-      "lineEnd": 33,
+      "lineStart": 34,
+      "lineEnd": 35,
       "quote": "Listing broker: Alamo Heights Properties   License: 0587730   Agent: Daniel Reyes   dreyes@alamoheightsprops.example Selling broker: Summit Realty Group (San Antonio North)   License: 9004412   Agent: Farah Siddiqui   fsiddiqui@summitrealtygroup.example",
       "says": true
      }

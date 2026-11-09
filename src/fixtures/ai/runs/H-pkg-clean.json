@@ -14,7 +14,8 @@
   "pkg-clean-amend-1": "8981d4d3077bf83d",
   "pkg-clean-funding-request": "cad3f1214a85a485"
  },
- "looseMatches": 1,
+ "looseMatches": 0,
+ "snapped": 1,
  "dropped": [],
  "output": {
   "checks": [
@@ -77,8 +78,8 @@
     "source": {
      "documentId": "pkg-clean-contract",
      "page": 2,
-     "lineStart": 14,
-     "lineEnd": 14,
+     "lineStart": 16,
+     "lineEnd": 16,
      "quote": "9. CLOSING. The closing of the sale will be on or before December 15, 2026"
     },
     "requestValue": "2026-12-22",
