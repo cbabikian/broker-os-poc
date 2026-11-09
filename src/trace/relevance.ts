@@ -54,7 +54,7 @@ export const CAN_GROUND: Record<MaterialKind, ClaimType[]> = {
 };
 
 export interface RelevanceResult {
-  status: Exclude<EvidenceStatus, "hypothesis" | "contradicted">;
+  status: EvidenceStatus;
   /** Distinct origins whose sources can ground the card's claim type. */
   origins: string[];
   /** Declared status claims more than the rules allow. */
@@ -102,6 +102,29 @@ export function assessRelevance(f: FeatureTrace): RelevanceResult | null {
   const contra = judged
     ? [...f.evidence, ...(f.against ?? [])].filter((c) => c.judge?.direction === "contradicts")
     : (f.against ?? []);
+  // 4b (critic R3): with nothing supporting, the judge's contradictions decide the label, under the same bar as
+  // grounding: they must be the card's claim type, from material that can ground it, and (for prevalence or
+  // commercial claims) from two independent origins. Below that bar the claim is a hypothesis: sources bear
+  // on the question, nobody has said it. "Design choice" stays for claims no on-card source touches at all.
+  if (status === "design choice" && judged) {
+    const onCard = [...f.evidence, ...(f.against ?? [])].filter((c) => (c.judge?.relevance ?? 0) >= 2);
+    const strong = contra.filter(
+      (c) => (c.claimType ?? want) === want && CAN_GROUND[kindOf(c.source, c.kind)].includes(want) && (c.judge?.relevance ?? 0) >= 2,
+    );
+    const contraOrigins = [...new Set(strong.map((c) => SOURCE_ORIGIN[c.source]))];
+    const bar = want === "prevalence" || want === "commercial" ? 2 : 1;
+    if (contraOrigins.length >= bar) {
+      status = "contradicted";
+      notes.push(`No citation supports the decision and ${strong.length} on-card citation(s) from ${contraOrigins.length} origin(s) contradict it (${strong.map((c) => `${c.source}${c.loc ? " " + c.loc : ""}`).join("; ")}).`);
+    } else if (onCard.length) {
+      status = "hypothesis";
+      notes.push(
+        contra.length
+          ? `No citation supports the decision; ${contra.length} contradict it from ${contraOrigins.length || 1} origin (below the ${bar}-origin bar for a ${want} claim). No customer source either way.`
+          : `${onCard.length} on-card citation(s) show the job, none supports or contradicts the decision.`,
+      );
+    }
+  }
   if (status === "grounded" && contra.length) {
     status = "partial";
     notes.push(

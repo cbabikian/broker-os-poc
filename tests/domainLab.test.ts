@@ -34,7 +34,7 @@ beforeEach(() => {
 
 describe("lab seed", () => {
   it("carries data version 8 (critic P16) and a row in every new view", () => {
-    expect(data().version).toBe(8);
+    expect(data().version).toBeGreaterThanOrEqual(8); // lab set 8; lab/4c (4b merged) sets 9
     expect(dueRows(data()).length).toBeGreaterThan(0);
     expect(reviewerLoad(data()).some((r) => r.open > 0)).toBe(true);
     expect(suggestStandingWaivers(data()).length).toBeGreaterThan(0);

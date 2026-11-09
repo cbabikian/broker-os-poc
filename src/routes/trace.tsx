@@ -10,7 +10,7 @@ import { FEATURES } from "@/trace/features";
 import { CLASS_LABEL, CLASS_TONE, FeatureDetail, STATUS_LABEL, STATUS_TONE } from "@/trace/TraceUI";
 import type { BuildClass, EvidenceStatus } from "@/trace/types";
 import { LearningView } from "@/trace/LearningView";
-import { isHypothesis, phaseOf, tracedIn4a } from "@/trace/phases";
+import { isHypothesis, phaseOf, tracedIn4a, tracedIn4b, tracedUnderRules } from "@/trace/phases";
 
 const SIGNAL_TONE: Record<string, "ok" | "urgent" | "warn" | "muted"> = {
   "win driver": "ok",
@@ -32,7 +32,7 @@ function TracePage() {
   const [view, setView] = useState<"features" | "learning">(
     search.tab === "learning" ? "learning" : "features",
   );
-  const [phase, setPhase] = useState<"all" | "1" | "2" | "3" | "4a" | "new4a" | "lab">("all");
+  const [phase, setPhase] = useState<"all" | "1" | "2" | "3" | "4a" | "new4a" | "lab" | "4b">("all");
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<string | null>(null);
   const rows = useMemo(
@@ -41,7 +41,7 @@ function TracePage() {
         (f) =>
           (filter === "all" || f.status === filter) &&
           (phase === "all" ||
-            (phase === "4a" ? tracedIn4a(f) : phase === "new4a" ? Boolean(f.newIn4a) : phase === "lab" ? isHypothesis(f) : String(phaseOf(f)) === phase)),
+            (phase === "4a" ? tracedIn4a(f) : phase === "new4a" ? Boolean(f.newIn4a) : phase === "lab" ? isHypothesis(f) : phase === "4b" ? tracedIn4b(f) : String(phaseOf(f)) === phase)),
       ),
     [filter, phase],
   );
@@ -52,7 +52,7 @@ function TracePage() {
   const caps = CAPABILITIES.filter((c) => used.has(c.id)).sort((a, b) => a.strength - b.strength);
   const critic = Object.values(CRITIC_BY_FEATURE).flat();
   const judged = FEATURES.flatMap((f) => [...f.evidence, ...(f.against ?? [])]).filter((c) => c.judge);
-  const reads = FEATURES.filter((f) => tracedIn4a(f) || isHypothesis(f)).flatMap((f) => f.retrieval ?? []);
+  const reads = FEATURES.filter((f) => tracedUnderRules(f) || isHypothesis(f)).flatMap((f) => f.retrieval ?? []);
   const proven = reads.filter((r) => r.order !== "unknown").length;
 
   return (
@@ -126,6 +126,7 @@ function TracePage() {
                 { value: "4a", label: "Traced in 4a", count: FEATURES.filter(tracedIn4a).length },
                 { value: "new4a", label: "New in 4a", count: FEATURES.filter((f) => f.newIn4a).length },
                 { value: "lab", label: "Hypotheses (lab)", count: FEATURES.filter(isHypothesis).length },
+                { value: "4b", label: "New in 4b (AI)", count: FEATURES.filter(tracedIn4b).length },
               ]}
             />
           </div>
@@ -151,6 +152,7 @@ function TracePage() {
                       </span>
                       <Chip tone={phaseOf(f) >= 3 ? "brand" : "muted"}>P{phaseOf(f)}</Chip>
                       {f.newIn4a && <Chip tone="brand">New in 4a</Chip>}
+                      {f.newIn4b && <Chip tone="brand">New in 4b</Chip>}
                       {f.designChoice && <Chip tone="info">Design choice</Chip>}
                       {f.proposed && <Chip tone="warn">Proposed</Chip>}
                       {f.hypothesis && <Chip tone="brand">Lab hypothesis</Chip>}

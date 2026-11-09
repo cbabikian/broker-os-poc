@@ -49,7 +49,9 @@ describe("lab 4a-exploratory trace (hypothesis quota)", () => {
   it("status is hypothesis by construction, and the rules' own verdict is recorded", () => {
     for (const f of FEATURES_LAB) {
       expect(f.statusChange?.to).toBe("hypothesis");
-      expect(f.statusChange?.reason).toMatch(/Rules alone would say (grounded|partial|design choice)/);
+      // lab/4c: 4b's R3 rule (merged) labels a claim with on-card citations but no supporting source "hypothesis"
+      // instead of "design choice", so review-load's rules-alone verdict moved with the merge, not with a dial.
+      expect(f.statusChange?.reason).toMatch(/Rules alone would say (grounded|partial|design choice|hypothesis)/);
       expect(assessRelevance(f)).not.toBeNull();
     }
   });

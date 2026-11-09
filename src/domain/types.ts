@@ -130,6 +130,8 @@ export interface BrokerageSettings {
   reviewLeadDays?: number;
   /** H4 (hypothesis): standing waivers that exempt a required item on every matching deal, with a record. */
   standingWaivers?: StandingWaiver[];
+  /** 4b (E): run the AI pre-review when a document lands (needs the aiReview licence). Default on. */
+  aiOnUpload?: boolean;
 }
 
 /** Lab H1. */
@@ -263,6 +265,94 @@ export interface DocFile {
   agentWatermark?: boolean;
   /** AI review (separate charged add-on). */
   ai?: { status: "reviewed" | "in_progress" | "unsupported"; findings: AIFinding[] };
+  /** 4b (E): simulated AI pre-review run when the document landed (or when a reviewer asked). */
+  aiPre?: AiPreReview;
+  /**
+   * 4b (G): what the (simulated) AI can read from this document: the lines a real extraction would return.
+   * Set when the document lands (from its title) or by the seed; the phase-answer reader reads only this,
+   * never the deal's own answers (critic R4).
+   */
+  extract?: DocExtract;
+}
+export type DocExtract = Partial<Record<ConditionKey, { value: boolean; line: string; page: number }>>;
+
+// ---------- 4b: AI inside the flows (simulated; every call metered under the aiReview licence) ----------
+export type AiKind = "prereview" | "amendment" | "phase_answers" | "cda_draft";
+/** One metered AI call (D6: charged per file; the meter is the product, the model is simulated). */
+export interface AiCall {
+  id: string;
+  kind: AiKind;
+  at: string;
+  by: string;
+  txId: string;
+  docId?: string;
+}
+export interface AiFindingItem {
+  id: string;
+  title: string;
+  detail: string;
+  page: number;
+  box: { x: number; y: number; w: number; h: number };
+}
+/**
+ * 4b (E): the AI's pre-review of one document. `verdict` is the suggested decision; the reviewer accepts it
+ * (one click, recorded as "AI-suggested, accepted by …") or decides by hand. Nothing changes without a person.
+ */
+export interface AiPreReview {
+  at: string;
+  simulated: true;
+  summary: string;
+  verdict: "clear" | "reject";
+  reason?: RejectReason;
+  findings: AiFindingItem[];
+  /** How the reviewer used the suggestion. */
+  outcome?: { by: string; at: string; how: "accepted" | "overridden" };
+}
+/** 4b (F): what the AI read from an uploaded amendment, proposed as a change the agent / admin confirms. */
+export interface AiAmendmentProposal {
+  docId: string;
+  at: string;
+  closingDate?: string;
+  price?: number;
+  /** The line it read it from (simulated extraction), with the page. */
+  sourceLine: string;
+  page: number;
+  state: "proposed" | "confirmed" | "dismissed";
+  decidedBy?: string;
+}
+/** 4b (G): a phase answer proposed from an uploaded document; the agent confirms or dismisses it. */
+export interface AiAnswerProposal {
+  key: ConditionKey;
+  value: boolean;
+  docId: string;
+  docName: string;
+  sourceLine: string;
+  page: number;
+  state: "proposed" | "confirmed" | "dismissed";
+}
+export type AiAnomalyKind =
+  "split_plan" | "cap_remainder" | "referral_no_party" | "price_mismatch" | "missing_title";
+export interface AiAnomaly {
+  id: string;
+  kind: AiAnomalyKind;
+  title: string;
+  detail: string;
+  severity: "warn" | "block";
+  /** Checked and cleared by the funding admin; the flag stays on the record (critic R8). */
+  cleared?: { by: string; at: string };
+}
+/** 4b (H): a drafted CDA with anomaly flags; the admin approves it (which posts through postCDA) or discards it. */
+export interface AiCdaDraft {
+  at: string;
+  simulated: true;
+  gross: number;
+  lines: Array<{ label: string; amount: number; to: string }>;
+  agentNet: number;
+  /** Who the CDA names, read from the file's parties. */
+  parties: Array<{ role: string; name: string }>;
+  anomalies: AiAnomaly[];
+  state: "draft" | "approved" | "discarded";
+  decidedBy?: string;
 }
 
 export interface AIFinding {
@@ -365,6 +455,12 @@ export interface Transaction {
   releasedTo?: string;
   /** Lab H2 (hypothesis): the reviewer this submission was assigned to (least open files in the office at submission). */
   reviewerId?: string;
+  /** 4b (F): the AI's reading of the latest amendment, until someone confirms or dismisses it. */
+  aiAmendment?: AiAmendmentProposal;
+  /** 4b (G): phase answers proposed from documents. */
+  aiAnswers?: AiAnswerProposal[];
+  /** 4b (H): the drafted CDA waiting for the admin. */
+  aiCdaDraft?: AiCdaDraft;
 }
 
 /** Broker checklist item: a thing to do, not a document to upload (Melissa WS @24:09–29:17). */
@@ -418,6 +514,8 @@ export interface FundingRequest {
   agentNote?: string;
   /** Recipe follows the funding type: table-funded CDA goes to title before closing. */
   recipe: FundingType;
+  /** 4b (H): the sale price as typed on the request; the CDA draft flags it when it differs from the contract. */
+  requestedPrice?: number;
   /** Where the approved CDA was posted. */
   postedTo?: "backoffice" | "quickbooks";
   postedAt?: string;
@@ -487,6 +585,8 @@ export interface AppData {
   settings: BrokerageSettings;
   licenses: Licenses;
   aiReviewsUsed: number;
+  /** 4b: every AI call, for the meter (D6). */
+  aiCalls?: AiCall[];
   recruits: Recruit[];
   /** Applicants who signed the brokerage's public Authentisign sign-link. */
   applicants: Applicant[];

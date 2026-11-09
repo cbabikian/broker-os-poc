@@ -163,9 +163,15 @@ export interface FeatureTrace {
   /** Set when the relevance rules changed the declared status (src/trace/relevance.ts). */
   statusChange?: StatusChange;
   /** Which trace process produced this entry: "4a" = card before retrieval, logged reads, judged citations. */
-  traceRun?: "p3" | "4a" | "lab-4a-exploratory";
+  traceRun?: "p3" | "4a" | "lab-4a-exploratory" | "4b" | "lab-4c";
   /** Part 2 of the 4a brief (A–D): tagged so the phase 3 comparison stays clean. */
   newIn4a?: boolean;
+  /** 4b (E–H and the two D6 evidence questions): AI inside the flows, simulated and metered. */
+  newIn4b?: boolean;
+  /** 4b: the output is a simulated model (deterministic from seeded fields); the UI says so on every AI output. */
+  simulated?: string;
+  /** 4b: which 4a / phase 3 features this flow deepens. */
+  deepens?: string[];
   /**
    * Declared a design choice up front (4a brief): no customer workflow source exists, so the status is set to
    * "design choice" whatever stakeholder testimony says. The text is the reason shown in the trace.

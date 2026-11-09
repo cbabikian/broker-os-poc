@@ -5,7 +5,6 @@
 
 --run picks the judge run directory and the output files (citations.<run>.gen.ts / retrieval.<run>.gen.ts, exports
 CITATIONS_<RUN> / RETRIEVAL_<RUN>); --session is written into the header. Default run 4a, session fable-4a.
-
 Writes src/trace/citations.4a.gen.ts (paraphrase + locator per citation, with the citation judge's verdicts)
 and src/trace/retrieval.4a.gen.ts (read order per citation from the append-only read log, session fable-4a).
 No customer text leaves the intelligence layer: excerpts stay in learning/relevance/runs/4a/excerpts.json.
@@ -32,7 +31,8 @@ def ts(v): return json.dumps(v, ensure_ascii=False)
 # Rule 4: the POC carries no customer names. Locators name the speaker's role instead (excerpts.json keeps the
 # full locator, git-ignored).
 NAMES = {"Kelli Lawler": "operations lead", "Janice": "onboarding admin", "Eric Reed": "Workspace customer", "Jessica": "team member",
-         "Kathy": "controller", "Chris": "managing director", "Roderick": "reviewer", "Cory": "broker-owner", "Real": "customer"}
+         "Kathy": "controller", "Chris": "managing director", "Roderick": "reviewer", "Cory": "broker-owner"}
+import re
 def role_loc(loc):
     # Whole words only ("Real" must not turn "Realty" into "customerty").
     for n, r in NAMES.items(): loc = re.sub(rf"\b{re.escape(n)}\b", r, loc)

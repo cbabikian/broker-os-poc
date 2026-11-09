@@ -32,7 +32,12 @@ export function ClosingCheckBanner({ tx, onAnswer }: { tx: Transaction; onAnswer
     <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-warn/40 bg-warn-soft px-4 py-3 text-sm">
       <CalendarClock className="size-5 text-warn" />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">Did the amendment change the closing date?</p>
+        <p className="font-semibold">
+          Did the amendment change the closing date?
+          {tx.aiAmendment?.state === "proposed" && tx.aiAmendment.docId === tx.closingCheck.docId && (
+            <span className="ml-2 font-normal text-brand">AI read a new date ({shortDate(tx.aiAmendment.closingDate)}) · confirm it</span>
+          )}
+        </p>
         <p className="text-xs text-muted-foreground">
           Uploaded {relDay(data.now, tx.closingCheck.at)}. Closing still shows{" "}
           {shortDate(tx.closingDate)}

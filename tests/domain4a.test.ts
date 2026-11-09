@@ -374,7 +374,7 @@ describe("4a critic fixes (Q1–Q19)", () => {
       return d.review === "on_file" && t?.officeId === "hou" && !d.ai;
     })!;
     const used = data().aiReviewsUsed;
-    A.runAIReview(houDoc.id);
+    A.aiPreReviewDoc(houDoc.id); // 4b: the metered pre-review replaces runAIReview
     expect(data().aiReviewsUsed).toBe(used);
   });
 

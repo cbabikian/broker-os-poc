@@ -85,3 +85,11 @@ export function medianResolutionHours(rows: RejectionRow[]): number | null {
   const mid = Math.floor(done.length / 2);
   return done.length % 2 ? done[mid]! : Math.round((done[mid - 1]! + done[mid]!) / 2);
 }
+
+/** 4b (E): with the AI licence on, AI-cleared documents come first so clean paper is cleared in volume. */
+export function aiClearedFirst<T extends { d: { aiPre?: { verdict: string; outcome?: unknown } } }>(rows: T[], on: boolean): T[] {
+  if (!on) return rows;
+  // A clear verdict the reviewer set aside ("I'll decide myself") is no longer cleared (critic R17).
+  const rank = (r: T) => (!r.d.aiPre ? 1 : r.d.aiPre.verdict === "clear" && !r.d.aiPre.outcome ? 0 : 2);
+  return [...rows].sort((a, b) => rank(a) - rank(b));
+}

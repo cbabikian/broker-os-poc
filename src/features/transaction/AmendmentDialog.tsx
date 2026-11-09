@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { CalendarClock } from "lucide-react";
 import {
   Dialog,
@@ -8,7 +9,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Btn } from "@/components/kit";
-import { confirmClosingDate, setCondition, uploadDoc } from "@/domain/actions";
+import { confirmClosingDate, decideAiAmendment, setCondition, uploadDoc } from "@/domain/actions";
+import { money } from "@/domain/format";
+import { useData } from "@/domain/store";
+import { AiTag } from "@/features/ai/AiBits";
+import { TraceTag } from "@/trace/TraceUI";
 import { shortDate } from "@/domain/format";
 import type { Transaction } from "@/domain/types";
 
@@ -27,10 +32,15 @@ export function AmendmentDialog({
 }) {
   const [stage, setStage] = useState<"ask" | "date">("ask");
   const [date, setDate] = useState(tx.closingDate?.slice(0, 10) ?? "");
+  const data = useData();
   const close = () => {
     onOpenChange(false);
     setStage("ask");
   };
+  // 4b (F): the AI read the amendment; the agent confirms what it read instead of retyping the date (LKV asks
+  // for extraction from amendments; the PUC customer's yes/no prompt is the floor, this is the ceiling).
+  const ai = tx.aiAmendment?.state === "proposed" && tx.aiAmendment.docId === tx.closingCheck?.docId ? tx.aiAmendment : undefined;
+  const amendDoc = ai && data.documents.find((d) => d.id === ai.docId);
   return (
     <Dialog open={open} onOpenChange={(v) => (v ? onOpenChange(true) : close())}>
       <DialogContent className="max-w-md">
@@ -46,6 +56,53 @@ export function AmendmentDialog({
                 : "Enter the new closing date. Dates, the calendar and the review queue update immediately."}
           </DialogDescription>
         </DialogHeader>
+        {stage === "ask" && ai && (
+          <div className="rounded-xl border border-brand/30 bg-brand-soft/40 p-3 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <AiTag />
+              <TraceTag id="ai-amendment" />
+            </div>
+            <p className="mt-2">
+              Read from <span className="font-medium">{amendDoc?.name ?? "the amendment"}</span>, page {ai.page}:
+            </p>
+            <p className="mt-1 rounded-lg bg-surface px-2 py-1.5 font-mono text-xs">{ai.sourceLine}</p>
+            <ul className="mt-2 space-y-0.5 text-xs">
+              {ai.closingDate && (
+                <li>
+                  Closing date: {shortDate(tx.closingDate)} → <span className="font-semibold">{shortDate(ai.closingDate)}</span>
+                </li>
+              )}
+              {ai.price !== undefined && (
+                <li>
+                  Sales price: {money(tx.price)} → <span className="font-semibold">{money(ai.price)}</span>
+                  {tx.locked ? " (locked: goes to compliance as a change request)" : ""}
+                </li>
+              )}
+            </ul>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Btn
+                size="sm"
+                onClick={() => {
+                  if (decideAiAmendment(tx.id, true)) {
+                    toast(tx.locked ? "Sent to compliance as a change request" : "Closing date updated from the amendment");
+                    close();
+                  } else
+                    toast(
+                      tx.locked
+                        ? "Only the agent or a TC can raise the change on a locked file; the broker decides it in Reviews"
+                        : "Couldn't apply: you don't work this file",
+                    );
+                }}
+              >
+                Confirm what it read
+              </Btn>
+              <Btn size="sm" variant="ghost" onClick={() => decideAiAmendment(tx.id, false)}>
+                Not right, I'll answer
+              </Btn>
+            </div>
+            <p className="mt-1 text-[11px] text-muted-foreground">Nothing changes until you confirm; dashboards update after.</p>
+          </div>
+        )}
         {stage === "date" && (
           <input
             type="date"
