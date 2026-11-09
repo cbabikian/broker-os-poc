@@ -81,7 +81,7 @@ describe("4c E: the first look is decided by a reviewer, never by the AI", () =>
   it("the deal's agent cannot decide a finding; the reviewer accepting one rejects the document through the thread with AI provenance", () => {
     const t = tx("tx-4c-pkg-e1");
     const f = firstLook(data(), t)!.findings.find((x) => x.category === "missingInitials")!;
-    as("jordan");
+    as("agent-12");
     expect(A.decideFirstLookFinding(t.id, f.id, "accepted")).toBe(false);
     as("priya");
     expect(A.decideFirstLookFinding(t.id, f.id, "accepted", "send it back")).toBe(true);
@@ -116,7 +116,7 @@ describe("4c F: the amendment is read whole; confirming goes through the deal's 
   });
 
   it("on a locked file, confirming the closing date raises a change request and never writes the deal directly; the G answers do not move", () => {
-    as("farah");
+    as("agent-4");
     const t = tx("tx-4c-pkg-f1");
     const answersBefore = JSON.stringify(t.conditions);
     expect(A.confirmTerm(t.id, "pkg-f1-amend-2", "closingDate")).toBe(true);
@@ -132,13 +132,13 @@ describe("4c F: the amendment is read whole; confirming goes through the deal's 
   it("a stranger cannot confirm; a term with no field is recorded on the history only", () => {
     as("tomas"); // Houston reviewer, not on this San Antonio deal
     expect(A.confirmTerm("tx-4c-pkg-f1", "pkg-f1-amend-2", "possession")).toBe(false);
-    as("farah");
+    as("agent-4");
     expect(A.confirmTerm("tx-4c-pkg-f1", "pkg-f1-amend-2", "possession")).toBe(true);
     expect(tx("tx-4c-pkg-f1").history.at(-1)!.text).toMatch(/possession/i);
   });
 
   it("on an unlocked file, confirming the new closing date writes it and the deal's funding/CDA figures are untouched", () => {
-    as("farah");
+    as("agent-4");
     const t = tx("tx-4c-pkg-f2");
     expect(A.confirmTerm(t.id, "pkg-f2-amend-1", "closingDate")).toBe(true);
     expect(tx(t.id).closingDate!.startsWith("2026-12-19")).toBe(true);
@@ -148,7 +148,7 @@ describe("4c F: the amendment is read whole; confirming goes through the deal's 
 
 describe("4c G: answers come from the reading, consequences are shown, and the agent decides", () => {
   it("the stale financing answer on pkg-f2 gets a proposal to false with sources; re-reading keeps a confirmed answer", () => {
-    as("farah");
+    as("agent-4");
     const t = tx("tx-4c-pkg-f2");
     expect(t.conditions.financed).toBe(true);
     A.readAnswers4c(t.id);
@@ -172,7 +172,7 @@ describe("4c G: answers come from the reading, consequences are shown, and the a
     const none = p.filter((a) => a.state === "noEvidence");
     expect(none.length).toBeGreaterThan(0);
     for (const a of none) expect(a.value).toBeNull();
-    as("agent-2");
+    as("agent-8");
     A.readAnswers4c("tx-4c-pkg-g1"); // locked (approved): refused
     expect(tx("tx-4c-pkg-g1").aiAnswers4c).toBeUndefined();
   });
@@ -186,7 +186,7 @@ describe("4c H: reconciliation flags, never figures", () => {
     expect(bad).toEqual(expect.arrayContaining(["price", "split", "titleCompany"]));
     expect(rc.agree.some((c) => c.fact === "referral")).toBe(true);
     const price = rc.disagree.find((c) => c.fact === "price")!;
-    as("jordan");
+    as("agent-12");
     A.decideCheck(t.id, "price", price.source.documentId, price.source.lineStart, "checked");
     expect(tx(t.id).aiDecisions ?? {}).toEqual({});
     as("marcus");

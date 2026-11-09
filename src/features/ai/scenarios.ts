@@ -77,7 +77,7 @@ export const SCENARIOS: Scenario[] = [
     id: "f-chain",
     flow: "F",
     title: "Amendment 2 moves the closing date set by Amendment 1 and changes possession",
-    persona: "farah",
+    persona: "agent-4",
     txId: "tx-4c-pkg-f1",
     start: { to: "/transactions/$txId", params: { txId: "tx-4c-pkg-f1" }, search: { tab: "documents" } },
     steps: [
@@ -98,7 +98,7 @@ export const SCENARIOS: Scenario[] = [
     id: "f-cash",
     flow: "F",
     title: "Amendment converts a financed deal to cash and moves closing earlier",
-    persona: "farah",
+    persona: "agent-4",
     txId: "tx-4c-pkg-f2",
     start: { to: "/transactions/$txId", params: { txId: "tx-4c-pkg-f2" }, search: { tab: "documents" } },
     steps: [
@@ -117,7 +117,7 @@ export const SCENARIOS: Scenario[] = [
     id: "g-conflict",
     flow: "G",
     title: "Cash contract with a signed financing addendum: the documents disagree",
-    persona: "jordan",
+    persona: "agent-12",
     txId: "tx-4c-pkg-e1",
     start: { to: "/transactions/$txId", params: { txId: "tx-4c-pkg-e1" }, search: { tab: "details" } },
     steps: [
@@ -136,7 +136,7 @@ export const SCENARIOS: Scenario[] = [
     id: "g-land",
     flow: "G",
     title: "Land deal with stale answers: land, flood zone and MUD read from the disclosure",
-    persona: "agent-2",
+    persona: "agent-8",
     txId: "tx-4c-pkg-g1",
     start: { to: "/transactions/$txId", params: { txId: "tx-4c-pkg-g1" }, search: { tab: "details" } },
     steps: [

@@ -22,7 +22,8 @@ const at = (now: string, offset: number, hour = 12) => {
   return d.toISOString();
 };
 
-const AGENT: Record<string, string> = { aus: "jordan", sat: "farah", hou: "agent-2" };
+// Agents on a 70/30 plan, which is what the fixture deal records say ("Gold, 70/30"); Jordan and Farah are on cap plans.
+const AGENT: Record<string, string> = { aus: "agent-12", sat: "agent-4", hou: "agent-8" };
 const CITY: Record<string, string> = { aus: "Austin", sat: "San Antonio", hou: "Houston" };
 const officeOf = (p: Pkg) => (/San Antonio|78261|78253/.test(p.deal.address) ? "sat" : /Needville|Houston|Fort Bend/.test(p.deal.address) ? "hou" : "aus");
 
@@ -39,8 +40,8 @@ const parties = (p: Pkg): Party[] => {
       out.push({ role: "Co-op Agent", name: m?.[1] ?? x.name, ...(m?.[2] ? { company: m[2] } : {}) });
     }
   }
-  const title = p.documents.find((d) => d.kind === "contract")?.pages.flatMap((pg) => pg.lines).find((l) => /title company:/i.test(l));
-  const titleName = title ? title.split(/title company:/i)[1]?.split(/[;,(]/)[0]?.trim() : undefined;
+  const title = p.documents.find((d) => d.kind === "contract")?.pages.flatMap((pg) => pg.lines).find((l) => /(title company|escrow agent):/i.test(l));
+  const titleName = title ? title.split(/(?:title company|escrow agent):/i)[1]?.split(/[;,(]/)[0]?.trim() : undefined;
   if (titleName) out.push({ role: "Title", name: titleName });
   return out;
 };

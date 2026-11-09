@@ -128,7 +128,7 @@ export function PhaseAnswersPanel({
                     by {personOf(data, a.decidedBy)?.name} · {a.decidedAt ? dateTime(a.decidedAt) : ""}
                   </p>
                 )}
-                {editable && works && (a.state === "proposed" || a.state === "conflict" || a.state === "noEvidence") && (
+                {editable && works && ((a.state === "proposed" && differs) || a.state === "conflict" || a.state === "noEvidence") && (
                   <div className="mt-2 flex gap-1.5">
                     {a.state === "proposed" && (
                       <Btn size="sm" onClick={() => decideAnswer4c(tx.id, a.key, true)}>

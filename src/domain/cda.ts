@@ -20,7 +20,7 @@ export function cda(tx: Transaction, agent?: Person, data?: AppData) {
       : agent?.plan?.startsWith("90")
         ? 0.1
         : 0;
-  const n = Number(tx.id.slice(3));
+  const n = Number(tx.id.replace(/\D/g, "").slice(-3)) || 0; // 4c ids carry letters: fall back to 0, never NaN
   // 4a (D, critic Q5): with the cap module on, the split line is the module's figure (cut to the remainder).
   const split = data ? splitForDeal(data, tx, agent) : null;
   const lines: Array<{ label: string; amount: number; to: string }> = [

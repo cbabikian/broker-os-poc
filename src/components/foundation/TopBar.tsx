@@ -31,7 +31,7 @@ export function TopBar() {
   const actor = useActor();
   const data = useData();
   const openTasks = data.tasks.filter((t) => t.assigneeId === actor.id && !t.done).length;
-  const personas = ["jordan", "priya", "marcus", "melissa", "farah"].map((id) =>
+  const personas = ["jordan", "priya", "marcus", "melissa", "farah", "agent-12", "agent-4", "agent-8"].map((id) =>
     data.people.find((p) => p.id === id)!,
   );
 
