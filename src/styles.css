@@ -109,7 +109,7 @@
   --chart-3: #f15423;
   --chart-4: #488563;
   --chart-5: #9ca3af;
-  --sidebar: transparent;
+  --sidebar: #ffffff;
   --sidebar-foreground: #111827;
   --sidebar-primary: #236847;
   --sidebar-primary-foreground: #ffffff;
@@ -191,6 +191,26 @@
       sans-serif;
     font-feature-settings: "cv11", "ss01";
   }
+}
+
+/* Helix scrollbar: thin, pill thumb, no track (tokens: scrollbar.border-radius 999px). */
+.helix-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
+}
+.helix-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.helix-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.helix-scroll::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 999px;
+}
+.helix-scroll::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
 }
 
 @utility shadow-card {

@@ -40,7 +40,7 @@ export function TopBar() {
   ].map((id) => data.people.find((p) => p.id === id)!);
 
   return (
-    <header className="sticky top-0 z-30 flex h-[68px] w-full items-center gap-3 bg-white/60 px-4 backdrop-blur md:px-8">
+    <header className="flex h-[68px] w-full items-center gap-3 px-4 md:px-8">
       <img src="/lonewolf-mark.svg" alt="" aria-hidden className="size-8 shrink-0 md:hidden" />
 
       <div className="hidden w-full max-w-md items-center lg:flex">

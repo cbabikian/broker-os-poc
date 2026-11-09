@@ -448,7 +448,8 @@ export function SideNav({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   return (
     <aside
       className={cn(
-        "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-200 md:flex",
+        // One scroll container for the whole rail (logo, ownership, nav), so the scrollbar runs the full height.
+        "helix-scroll sticky top-0 hidden h-screen shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar transition-[width] duration-200 md:flex",
         collapsed ? "w-[68px]" : "w-64",
       )}
     >
@@ -485,7 +486,7 @@ export function SideNav({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         </button>
       </div>
 
-      <div className={cn("flex-1 overflow-y-auto pb-4", collapsed ? "px-2" : "px-3")}>
+      <div className={cn("flex-1 pb-4", collapsed ? "px-2" : "px-3")}>
         <OwnershipSwitcher collapsed={collapsed} />
 
         <nav
