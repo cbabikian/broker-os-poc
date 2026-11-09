@@ -24,6 +24,8 @@ import { actionableFor } from "@/domain/queue";
 import type { ReviewLane } from "@/domain/types";
 import { NewDocsQueue, newDocRows, recentCutoff } from "@/features/review/NewDocsQueue";
 import { RejectionsQueue, ReviewRightsPanel } from "@/features/review/Rejections";
+import { DueByClosingPanel, ReviewLoadPanel } from "@/features/review/LabReviewPanels";
+import { assignedReviewer, dueSummary, dueRows, unassignedPending } from "@/domain/lab";
 import { rejectionRows } from "@/domain/queue";
 import { cn } from "@/lib/utils";
 import { TraceTag } from "@/trace/TraceUI";
@@ -49,7 +51,7 @@ function ReviewsPage() {
       : "pending_review",
   );
   const [mine, setMine] = useState(true);
-  const [view, setView] = useState<"files" | "docs" | "rejections" | "rights">("files");
+  const [view, setView] = useState<"files" | "docs" | "rejections" | "rights" | "due" | "load">("files");
   const [office, setOffice] = useState("all");
   const [funding, setFunding] = useState<"all" | "table" | "standard">("all");
   const [kind, setKind] = useState<Kind>("all");
@@ -91,7 +93,9 @@ function ReviewsPage() {
             !mine ||
             lane === "needs_correction" ||
             lane === "submission_required" ||
-            actionableFor(t, actor),
+            // Lab H2 (critic X2): a file assigned to someone else is theirs, not "mine", unless I do final review.
+            (actionableFor(t, actor) &&
+              (t.lane !== "pending_review" || !assignedReviewer(t, data) || assignedReviewer(t, data)!.id === actor.id || can(actor, "review.final"))),
         )
         .sort((a, b) => (a.closingDate ?? "9").localeCompare(b.closingDate ?? "9")),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -185,6 +189,9 @@ function ReviewsPage() {
                 count: rejectionRows(data, office).filter((r) => r.state !== "resolved").length,
               },
               { value: "rights", label: "Review rights" },
+              // Lab 4a-exploratory hypotheses H1 and H2.
+              { value: "due", label: "Due by closing", count: dueSummary(dueRows(data, office)).late },
+              { value: "load", label: "Load", count: unassignedPending(data, office).length },
             ]}
           />
         </div>
@@ -195,6 +202,10 @@ function ReviewsPage() {
         <RejectionsQueue office={office} />
       ) : view === "rights" && strict && can(actor, "doc.review") ? (
         <ReviewRightsPanel />
+      ) : view === "due" && strict && can(actor, "doc.review") ? (
+        <DueByClosingPanel office={office} />
+      ) : view === "load" && strict && can(actor, "doc.review") ? (
+        <ReviewLoadPanel office={office} />
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-2">

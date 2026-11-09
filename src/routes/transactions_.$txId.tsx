@@ -30,6 +30,7 @@ import type { Transaction } from "@/domain/types";
 import { AmendmentDialog, uploadAmendment } from "@/features/transaction/AmendmentDialog";
 import { RequirementList } from "@/features/transaction/RequirementList";
 import { SubmissionWizard } from "@/features/transaction/SubmissionWizard";
+import { NextActionCard } from "@/features/transaction/NextAction";
 import {
   DealQuestions,
   FundingPanel,
@@ -68,6 +69,22 @@ function TransactionRecord() {
   const [tab, setTab] = useState<Tab>((search.tab as Tab) ?? "overview");
   const [wizard, setWizard] = useState(false);
   const [amend, setAmend] = useState(false);
+  // Lab H3: for the deal's agent the full requirement list is one click away, not the first thing on the page.
+  const [showList, setShowListState] = useState(() => {
+    try {
+      return localStorage.getItem("brokeros-poc-lab-showlist") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const setShowList = (v: boolean) => {
+    setShowListState(v);
+    try {
+      localStorage.setItem("brokeros-poc-lab-showlist", v ? "1" : "0");
+    } catch {
+      /* per-viewer convenience only */
+    }
+  };
 
   if (!tx)
     return (
@@ -228,6 +245,14 @@ function TransactionRecord() {
       {strict && <ClosingCheckBanner tx={tx} onAnswer={() => setAmend(true)} />}
       {strict && tx.status === "active" && <GateBanner tx={tx} />}
       {strict && <AnswerCheckBanner tx={tx} />}
+      <NextActionCard
+        tx={tx}
+        onSubmit={() => setWizard(true)}
+        onShowList={() => {
+          setShowList(true);
+          setTab("documents");
+        }}
+      />
 
       {/* Tabs */}
       <div className="mb-4 flex gap-1 border-b border-border">
@@ -406,12 +431,23 @@ function TransactionRecord() {
               Texas rules, phase timing, exemptions and the submit gate.
             </p>
           )}
-          <RequirementList
-            tx={tx}
-            reqs={reqs}
-            strict={strict}
-            editable={editable || postClosingOpen}
-          />
+          {strict && isAgent && !showList ? (
+            <div className="mb-3 flex items-center justify-between rounded-lg bg-secondary px-3 py-2 text-xs text-muted-foreground">
+              <span>
+                The full list is collapsed (lab hypothesis H3: one next thing instead of a task list). {sum.requiredNow} required now · {sum.onFile} on file · {sum.total} items.
+              </span>
+              <Btn size="sm" variant="ghost" onClick={() => setShowList(true)}>
+                Show all {sum.total} items
+              </Btn>
+            </div>
+          ) : (
+            <RequirementList
+              tx={tx}
+              reqs={reqs}
+              strict={strict}
+              editable={editable || postClosingOpen}
+            />
+          )}
           <OtherDocs tx={tx} />
         </Card>
       )}

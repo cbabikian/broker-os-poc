@@ -121,6 +121,17 @@ export function assessRelevance(f: FeatureTrace): RelevanceResult | null {
 /** Apply the rules: return the feature with its status set by the rules and the change recorded. */
 export function applyRelevance(f: FeatureTrace): FeatureTrace {
   const r = assessRelevance(f);
+  // Lab (Exploratory): a hypothesis is never grounded by its citations, which ground the problem, not the feature.
+  // The rules still run so the trace can show what they would say (critic P15: a judged contradiction is shown).
+  if (f.hypothesis) {
+    const contra = [...f.evidence, ...(f.against ?? [])].filter((c) => c.judge?.direction === "contradicts").length;
+    const change: StatusChange = {
+      from: f.status,
+      to: "hypothesis",
+      reason: `Hypothesis (lab ${f.hypothesis.run}): nobody asked for it, so the citations ground the problem only. Rules alone would say ${r ? r.status : "unknown"}${r?.notes.length ? ` (${r.notes.join(" ")})` : ""}${contra ? `; ${contra} judged contradiction(s)` : ""}.`,
+    };
+    return { ...f, status: "hypothesis", statusChange: change };
+  }
   // 4a brief: a feature declared a design choice (no customer workflow source) stays one, even if a stakeholder
   // could ground the claim under rule B. The declaration and its reason are shown in the trace.
   if (f.designChoice && f.status !== "design choice") {

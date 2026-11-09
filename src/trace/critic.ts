@@ -2,6 +2,8 @@
  * Findings from the independent AI critic, mapped to the features they concern.
  * C1-C15: Oct 29 critic of the onboarding branch. K1-K16: Oct 31 critic of this second pass. N1-N24: Nov 2 critic of
  * phase 3. Q1-Q19: Nov 6 critic of phase 4a (fresh subagent on the 4a diff and source snapshot, no evidence files).
+ * P1-P16: Nov 7 pre-build critic of the lab 4a-exploratory PLAN (applied in the design, not listed here).
+ * X1-X17: Nov 7 critic of the lab 4a-exploratory build (fresh subagent on the diff, no evidence files).
  * state: fixed (addressed and re-checked), open (still true), accepted (known limit, labelled in the UI).
  */
 export interface CriticFinding {
@@ -37,6 +39,11 @@ export const CRITIC_RUNS = [
     scope: "Phase 4a, pre-fix snapshot (6c8372e)",
     file: "products/broker-os/poc-v4/critic-2026-11-06-4a.md",
   },
+  {
+    date: "2026-11-07",
+    scope: "Lab run 4a-exploratory: plan (P1–P16) and build (X1–X17), pre-fix snapshot (ea8bdcf)",
+    file: "products/broker-os/poc-v4/critic-2026-11-07-lab-4a-exploratory.md",
+  },
 ];
 
 const f = (
@@ -47,6 +54,32 @@ const f = (
 ): CriticFinding => ({ id, sev, state, text });
 
 export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
+  // ---- Lab run 4a-exploratory (X1–X17), 2026-11-07
+  "review-by-closing": [
+    f("X1", "major", "fixed", "The per-office review point was a label with no effect. It now moves the due date: 'at submission' = lead days before closing, 'at funding' = the closing date; the card and copy say two points, not three."),
+    f("X4", "major", "fixed", "An agent could tick the nudge task away and the Nudge button came back to a dead action. Nudge tasks can't be ticked while the file is unsubmitted; 'nudged' counts any nudge task."),
+    f("X15", "minor", "fixed", "Stat label said 'closing ≤ 7 days' while filtering on the review-due date; tooltip said 'at the due date' while escalation is the day after. Labels corrected."),
+  ],
+  "review-load": [
+    f("X2", "major", "fixed", "The assignment was a label: nothing filtered the queue or routed notices by it, while the card promised notices to the assignee. 'Actionable for me' now honours the assignment; the card and panel say notices are not routed (not built)."),
+    f("X3", "major", "fixed", "A resubmission after corrections re-picked the lightest reviewer, moving the file away from the reviewer whose rejection it answers. A valid assignee is kept on resubmission."),
+    f("X10", "minor", "fixed", "Reassign reused the make-mandatory right, so an office manager couldn't move files in their own office and the broker could be chosen as a target. New review.assign right (broker, office manager in their office, or the assignee); brokers are targets only when no staff reviewer exists."),
+    f("X13", "minor", "fixed", "The picker's comment claimed uploaders were excluded; only the agent was. Anyone who uploaded into the file is now excluded."),
+    f("X14", "minor", "fixed", "The 'lightest desk gets the next file' hint was computed across all offices while assignment is per office. Shown per office only; two-tier step counting and first-submission waits are not modelled (stated)."),
+  ],
+  "next-action": [
+    f("X12", "major", "accepted", "Asked whether the data-version bump reaches the store: it compares the stored version with the seed's own (buildSeed), so 8 takes effect; /v3 has its own seed and store key. Verified, no change."),
+    f("X16", "minor", "fixed", "The collapsed list reset on every visit and Home used a global strict flag while the deal card used the per-deal one. The choice is remembered per viewer; Home uses strictFor per deal."),
+  ],
+  "standing-waivers": [
+    f("X5", "major", "fixed", "Suggestions fanned each exemption over every true condition, so the seed itself proposed waiving the survey on every financed sale. A condition now counts only when it is true of at most half the office's deals of that type and side; exemptions without a requester are skipped."),
+    f("X6", "major", "fixed", "A standing waiver could be set on a non-exemptible item with the make-mandatory right. Only exemptible items can carry one; office-mandatory ones still need review.mandatory."),
+    f("X7", "major", "fixed", "Derivation at read time flipped submitted-but-unfiled files when a waiver was retired, and a waiver added after submission silently exempted a reviewed item. Nothing is derived on a submitted file (its snapshot is the record) unless it is back for corrections."),
+    f("X8", "major", "fixed", "activeWaivers / standingWaiverFor / derivedExemption existed twice (lab.ts and requirements.ts). One definition, re-exported."),
+    f("X9", "minor", "fixed", "The override recorded the broker as the requester, had no way back, and failed once the waiver had expired. It now works on the snapshot, records the actor, and liftStandingOverride undoes it."),
+    f("X11", "minor", "fixed", "Snapshotting ran on Light Transact files that never showed the waiver. Gated on the strict module."),
+    f("X17", "minor", "fixed", "Card mechanism text named applicableRules (it is computeRequirements) and three review points. Cards revised with the revision recorded."),
+  ],
   "checklist-import": [
     f("Q1", "blocker", "fixed", "After dismissing one row, Apply paired every later mapping with the wrong row (index vs row number). Rows are now looked up by number; test dismisses before applying."),
     f("Q12", "major", "fixed", "Rows matching an existing Summit step were created again on a second import. Step matches now carry matchesStepId and are skipped."),

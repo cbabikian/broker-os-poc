@@ -12,6 +12,8 @@ export const phaseOf = (f: FeatureTrace): PocPhase =>
 
 /** Features traced under the 4a process (the 14 rebuilt ones plus A–D). */
 export const tracedIn4a = (f: FeatureTrace) => f.traceRun === "4a";
+/** Lab run 4a-exploratory: the hypothesis features. */
+export const isHypothesis = (f: FeatureTrace) => Boolean(f.hypothesis);
 
 export interface PhaseSummary {
   phase: PocPhase;

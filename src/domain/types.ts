@@ -120,6 +120,37 @@ export interface BrokerageSettings {
   rejectionDueDays?: number;
   /** 4a (D): cap tracking module (D11 proposed). Off by default. */
   capTracking?: boolean;
+  /**
+   * Lab 4a-exploratory H1 (hypothesis): when each office expects compliance review to be finished. "submission" =
+   * the file is reviewed once the agent submits (the default); "funding" = review happens on executed documents
+   * when the file pays out (Gong call 35). Either way the review-due date is derived from the closing date.
+   */
+  reviewPoint?: Record<string, ReviewPoint>;
+  /** H1: days before closing by which review must be complete (default 3). */
+  reviewLeadDays?: number;
+  /** H4 (hypothesis): standing waivers that exempt a required item on every matching deal, with a record. */
+  standingWaivers?: StandingWaiver[];
+}
+
+/** Lab H1. */
+export type ReviewPoint = "submission" | "funding";
+
+/**
+ * Lab H4 (hypothesis): a broker-set rule that waives one required item on every deal that matches a condition in an
+ * office (or everywhere), until it expires. Derived onto deals by computeRequirements; snapshotted into the deal's
+ * exemptions at submission so filed files don't change when the waiver is retired.
+ */
+export interface StandingWaiver {
+  id: string;
+  ruleId: string;
+  when: ConditionKey;
+  officeId: string | "all";
+  reason: string;
+  by: string;
+  at: string;
+  /** ISO date; the waiver stops applying after it. */
+  expiresAt: string;
+  retiredAt?: string;
 }
 
 /** 4a (C): one person's extra review rights in one office (or every office). */
@@ -253,6 +284,8 @@ export interface Exemption {
   decidedBy?: string;
   /** 4a (A): a reviewer waived (or proposed waiving) the item; who waived, who approved (set on approval), when. */
   waiver?: { by: string; approvedBy?: string; at: string };
+  /** Lab H4: the standing waiver this exemption came from (granted = snapshot at submission; denied = per-deal override). */
+  standingId?: string;
 }
 
 export type ReviewLane =
@@ -330,6 +363,8 @@ export interface Transaction {
   filedAt?: string;
   /** Offboarding released this deal to the departing agent (M11). */
   releasedTo?: string;
+  /** Lab H2 (hypothesis): the reviewer this submission was assigned to (least open files in the office at submission). */
+  reviewerId?: string;
 }
 
 /** Broker checklist item: a thing to do, not a document to upload (Melissa WS @24:09–29:17). */
@@ -412,6 +447,8 @@ export interface Task {
   resolvedAt?: string;
   /** Set when the escalation fired (the escalatee got their own task). */
   escalatedAt?: string;
+  /** Lab H1: a nudge to submit a file whose review is due by closing (one per deal, whatever its done state). */
+  nudge?: boolean;
 }
 
 export interface CalendarEvent {

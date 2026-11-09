@@ -154,8 +154,13 @@ function RequirementRow({
           Exemption {r.exemption.state}: “{r.exemption.reason}”
         </p>
       )}
-      {r.exemption?.waiver && (
+      {r.exemption?.waiver && !r.exemption.standingId && (
         <WaiverLine waiver={r.exemption.waiver} reason={r.exemption.reason} state={r.exemption.state} />
+      )}
+      {r.exemption?.standingId && (
+        <p className="ml-6 mt-1 text-xs text-muted-foreground">
+          {r.exemption.state === "denied" ? "Standing waiver overridden on this deal" : "Waived by a standing rule"}: “{r.exemption.reason}” (lab hypothesis H4)
+        </p>
       )}
       {exempting && (
         <div className="ml-6 mt-2 flex flex-wrap gap-1.5">

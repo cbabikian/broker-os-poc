@@ -11,6 +11,7 @@ import type {
   Phase,
   RuleItem,
   RuleLevel,
+  StandingWaiver,
   Transaction,
 } from "./types";
 
@@ -143,6 +144,33 @@ export function applicableRules(tx: Transaction, data: AppData): RuleItem[] {
   });
 }
 
+// ---------- Lab 4a-exploratory H4 (hypothesis): standing waivers ----------
+export const activeWaivers = (data: AppData) =>
+  (data.settings.standingWaivers ?? []).filter((w) => !w.retiredAt && w.expiresAt >= data.now.slice(0, 10));
+
+/** The standing waiver that applies to this rule on this deal, if any (office, condition, not expired). */
+export function standingWaiverFor(
+  tx: Transaction,
+  rule: RuleItem,
+  data: AppData,
+  cond: Partial<Record<ConditionKey, boolean>> = dealConditions(tx),
+): StandingWaiver | undefined {
+  return activeWaivers(data).find(
+    (w) => w.ruleId === rule.id && (w.officeId === "all" || w.officeId === tx.officeId) && Boolean(cond[w.when]),
+  );
+}
+
+/** The exemption a standing waiver puts on a deal. Derived until submission snapshots it (critic P2). */
+export const derivedExemption = (w: StandingWaiver): Exemption => ({
+  ruleId: w.ruleId,
+  state: "granted",
+  reason: `Standing waiver: ${w.reason}`,
+  requestedBy: w.by,
+  decidedBy: w.by,
+  waiver: { by: w.by, approvedBy: w.by, at: w.at },
+  standingId: w.id,
+});
+
 /**
  * Strict module (Broker OS): phase-aware requirement states.
  * Light Transact: same list, but nothing is required and nothing blocks.
@@ -154,11 +182,20 @@ export function computeRequirements(
 ): Requirement[] {
   const docs = data.documents.filter((d) => d.txId === tx.id);
   const dealPhase = phaseIndex(tx.phase);
+  const cond = dealConditions(tx);
   return applicableRules(tx, data)
     .map((rule): Requirement => {
       const ruleDocs = docs.filter((d) => d.ruleId === rule.id);
       const latest = ruleDocs.at(-1);
-      const exemption = tx.exemptions.find((e) => e.ruleId === rule.id);
+      // H4: a deal-level exemption (request, grant, denial, or a per-deal override of a standing waiver) always
+      // wins; otherwise an active standing waiver on a required item is applied without writing to the deal.
+      let exemption = tx.exemptions.find((e) => e.ruleId === rule.id);
+      // Critic X7: nothing is derived on a submitted file (its snapshot is the record) unless it is back with
+      // the agent for corrections.
+      if (!exemption && strict && rule.level === "required" && (!tx.submittedAt || tx.lane === "needs_correction")) {
+        const w = standingWaiverFor(tx, rule, data, cond);
+        if (w) exemption = derivedExemption(w);
+      }
       const due = rule.phase === "termination" ? true : phaseIndex(rule.phase) <= dealPhase;
       let status: ReqStatus;
       if (exemption?.state === "granted") status = "exempt";

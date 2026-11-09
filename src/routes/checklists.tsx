@@ -20,6 +20,8 @@ import {
 } from "@/domain/actions";
 import { TraceTag } from "@/trace/TraceUI";
 import { ImportView } from "@/features/checklists/ImportView";
+import { StandingWaiversPanel } from "@/features/checklists/StandingWaivers";
+import { activeWaivers } from "@/domain/requirements";
 import { SIDE_LABEL } from "@/domain/format";
 import { brokerOSOn, can } from "@/domain/permissions";
 import { allRules, CONDITION_BECAUSE, CONDITION_UNLESS, LEVEL_LABEL, PHASE_LABEL, checklistLevel } from "@/domain/requirements";
@@ -45,7 +47,7 @@ function ChecklistsPage() {
   const { client } = useSession();
   const [combo, setCombo] = useState("sale-buyer");
   const [adding, setAdding] = useState(false);
-  const [view, setView] = useState<"rules" | "import">("rules");
+  const [view, setView] = useState<"rules" | "import" | "waivers">("rules");
   const c = COMBOS.find((x) => x.value === combo)!;
   const on = brokerOSOn(data, client);
 
@@ -99,11 +101,15 @@ function ChecklistsPage() {
           options={[
             { value: "rules", label: "Requirements & steps" },
             { value: "import", label: "Import", ...(data.imports?.length ? { count: data.imports.length } : {}) },
+            // Lab 4a-exploratory H4 (hypothesis).
+            { value: "waivers", label: "Standing waivers", count: activeWaivers(data).length },
           ]}
         />
       </div>
       {view === "import" ? (
         <ImportView />
+      ) : view === "waivers" ? (
+        <StandingWaiversPanel />
       ) : (
       <>
       <div className="mb-4 flex flex-wrap items-center gap-3">

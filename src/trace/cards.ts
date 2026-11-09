@@ -29,7 +29,7 @@ export interface CardEntry {
  * other Canadian brokerages) as off-segment. Broker OS sells to US and Canadian brokerages (comparison
  * prompt, 2026-11-06), so the segment now says so. No decision or claim type changed.
  */
-const SEG = "US and Canadian brokerages moving from TransactionDesk / zipForms / Workspace to Broker OS";
+export const SEG = "US and Canadian brokerages moving from TransactionDesk / zipForms / Workspace to Broker OS";
 
 export const CARDS_4A: Record<string, CardEntry> = {
   // ---------- Part 1: the 14 phase 3 features, same decisions ----------

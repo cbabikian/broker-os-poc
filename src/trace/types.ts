@@ -163,7 +163,7 @@ export interface FeatureTrace {
   /** Set when the relevance rules changed the declared status (src/trace/relevance.ts). */
   statusChange?: StatusChange;
   /** Which trace process produced this entry: "4a" = card before retrieval, logged reads, judged citations. */
-  traceRun?: "p3" | "4a";
+  traceRun?: "p3" | "4a" | "lab-4a-exploratory";
   /** Part 2 of the 4a brief (A–D): tagged so the phase 3 comparison stays clean. */
   newIn4a?: boolean;
   /**
@@ -173,6 +173,20 @@ export interface FeatureTrace {
   designChoice?: string;
   /** Capability flagged "proposed" (a decision not yet taken, e.g. D11). */
   proposed?: string;
+  /**
+   * Intelligence Lab (Innovation freedom: Exploratory): a feature built for a problem the evidence shows that no
+   * customer or stakeholder asked for. Status stays "hypothesis" whatever the judge says about its citations
+   * (they ground the problem, not the feature); it needs a customer call before it ships (validation debt).
+   */
+  hypothesis?: {
+    problem: string;
+    mechanism: string;
+    /** One sentence, non-leading. */
+    validationQuestion: string;
+    segment: string;
+    /** Which lab run built it. */
+    run: string;
+  };
   /** What changed versus the phase 3 entry for the same feature (4a rebuild). */
   sinceP3?: string;
 }

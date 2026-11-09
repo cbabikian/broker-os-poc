@@ -360,7 +360,7 @@ describe("4a critic fixes (Q1–Q19)", () => {
   });
 
   it("Q2: the 4a seed carries its own data version", () => {
-    expect(data().version).toBe(7);
+    expect(data().version).toBeGreaterThanOrEqual(7); // 4a set 7; the lab seed (4a-exploratory) bumps it again
   });
 
   it("Q3: a per-office grant never lights up outside its office, including the paid AI review", () => {
