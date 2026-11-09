@@ -32,7 +32,8 @@ def doc(pid, did):
     return next((d for d in pk[pid]["documents"] if d["id"] == did), None)
 
 def dochash(d):
-    return hashlib.sha256(json.dumps(d["pages"], sort_keys=True).encode()).hexdigest()[:16]
+    """JS-stable: sha256 over "n:line" per line, newline-joined (tests/domain4c.test.ts computes the same)."""
+    return hashlib.sha256("\n".join(f"{p['n']}:{l}" for p in d["pages"] for l in p["lines"]).encode("utf-8")).hexdigest()[:16]
 
 def norm(s):
     return re.sub(r"\s+", " ", s or "").strip().lower()
@@ -52,10 +53,15 @@ def snap(pid, reg, quote):
         return False
     lo, hi = max(1, ls - 2), min(len(pg["lines"]), le + 2)
     best = None
+    # Critic X5: among windows that hold the quote, take the one closest to what the model said, then the smallest, so a
+    # short quote that occurs twice nearby lands on the occurrence the model pointed at.
     for a in range(lo, hi + 1):
         for b in range(a, hi + 1):
-            if q in norm(" ".join(pg["lines"][a - 1:b])) and (best is None or (b - a) < (best[1] - best[0])):
-                best = (a, b)
+            if q in norm(" ".join(pg["lines"][a - 1:b])):
+                key = (abs(a - ls) + abs(b - le), b - a)
+                if best is None or key < best[0]:
+                    best = (key, (a, b))
+    best = best[1] if best else None
     if best:
         reg["lineStart"], reg["lineEnd"] = best
         return True
@@ -132,6 +138,9 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.json"))):
             cw = c.get("comparedWith")
             if isinstance(cw, dict) and snap(pid, cw, cw.get("quote")):
                 snapped += 1
+            # Critic X4: a chain's comparedWith is verified like E's; one that fails is removed, not shown.
+            if isinstance(cw, dict) and not quote_ok(pid, cw, cw.get("quote"))[0]:
+                c.pop("comparedWith", None); dropped.append({"where": "chain.comparedWith", "id": c.get("kind"), "why": "quote not at lines"})
         for u in out.get("unchanged", []):
             if isinstance(u.get("region"), dict) and snap(pid, u["region"], u.get("quote")):
                 snapped += 1
@@ -152,7 +161,7 @@ for f in sorted(glob.glob(os.path.join(RAW, "*.json"))):
         out["checks"] = check(out.get("checks", []), regkey="source", label="checks")
 
     fx = {"flow": flow, "package": pid, "run": name, "model": MODEL, "promptVersion": PROMPT, "runAt": DATE,
-          "docHash": {d["id"]: dochash(d) for d in pk[pid]["documents"]}, "looseMatches": loose, "snapped": snapped, "dropped": dropped, "output": out}
+          "docHash": {d["id"]: dochash(d) for d in pk[pid]["documents"]}, "snapped": snapped, "dropped": dropped, "output": out}
     json.dump(fx, open(os.path.join(OUT, name + ".json"), "w", encoding="utf-8"), indent=1)
     cnt = (len(out.get("findings", [])) if flow == "E" else len(out.get("terms", [])) if flow == "F"
            else sum(1 for a in out["answers"] if a["state"] != "noEvidence") if flow == "G" else len(out.get("checks", [])))

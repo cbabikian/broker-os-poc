@@ -81,6 +81,16 @@ export interface FirstLookItem extends RunFinding {
   /** The deal's own file for the document, when one exists (so a decision can act on it). */
   doc?: DocFile;
   blocks: boolean;
+  /** What accepting acts on (critic X6): a defect in a document on file, a document that is absent, or the deal's typed record. */
+  subject: "document" | "absent" | "record";
+}
+
+/** Critic X6: a finding about the deal record (typed answers disagree with the documents) or about an absent document is not a document defect. */
+export function subjectOf(f: RunFinding): "document" | "absent" | "record" {
+  const txt = `${f.title} ${f.detail}`;
+  if (/deal record/i.test(txt)) return "record";
+  if (f.level === "presence" && /not (in|attached|included|among)|absent|missing from the package|not in the package/i.test(txt)) return "absent";
+  return "document";
 }
 export interface FirstLook {
   packageId: string;
@@ -93,22 +103,33 @@ export interface FirstLook {
   byLevel: Record<string, FirstLookItem[]>;
 }
 
+/** F runs' execution findings, re-keyed per amendment so they never collide with E ids (critic X12). */
+function executionFindings(pkgId: string): RunFinding[] {
+  const pkg = packageById(pkgId);
+  return (pkg?.deal.amendments ?? []).flatMap((am) =>
+    (runF(pkgId, am)?.execution ?? []).map((f) => ({ ...f, id: `F:${am}:${f.id}`, level: "execution" as const, documentId: f.documentId || am })),
+  );
+}
+
 /** E · the first-look report for a file: findings with page, lines and quote, merged with the reviewer's decisions. */
 export function firstLook(data: AppData, tx: Transaction): FirstLook | undefined {
   const pkgId = tx.aiPackageId;
   const run = pkgId ? runE(pkgId) : undefined;
   if (!pkgId || !run) return undefined;
-  const findings: FirstLookItem[] = run.findings
+  const findings: FirstLookItem[] = [...run.findings, ...executionFindings(pkgId)]
     // Rule 9: a finding without a verifiable quote is not shown (the freezer enforced this; this is the render-time check).
     .filter((f) => quoteVerified(pkgId, f.region, f.quote))
     .map((f) => {
       const decision = tx.aiDecisions?.[`E:${f.id}`];
       const doc = docFileFor(data, tx, f.documentId);
+      const cw = f.comparedWith && quoteVerified(pkgId, f.comparedWith, f.comparedWith.quote) ? f.comparedWith : null;
       return {
         ...f,
+        comparedWith: cw,
         ...(decision ? { decision } : {}),
         ...(doc ? { doc } : {}),
         blocks: f.tier <= 2,
+        subject: subjectOf(f),
       };
     })
     .sort((a, b) => a.tier - b.tier || a.id.localeCompare(b.id));
@@ -133,8 +154,10 @@ export interface TermItem extends RunTerm {
   decision?: AiDecision;
   /** What confirming would do on this deal (a prediction; nothing happens until confirmed). */
   effect: string;
-  /** Whether the POC has a field this term writes to (price, closingDate) or only records the confirmation. */
+  /** Whether the POC has a field this term writes to (price, closingDate). Only these can be confirmed; the rest are noted (critic X3). */
   writes: boolean;
+  /** A later amendment changes the same term: this one is history, not a to-do (critic X7). */
+  supersededBy?: string;
 }
 export interface AmendmentReading {
   amendmentDocId: string;
@@ -176,12 +199,16 @@ export function amendmentReading(data: AppData, tx: Transaction, amendmentDocId:
   const run = pkgId ? runF(pkgId, amendmentDocId) : undefined;
   if (!pkgId || !run) return undefined;
   const pastFunding = Boolean(tx.funding?.postedAt || tx.stages.find((s) => s.id === "funding")?.done);
+  const amendIds = packageById(pkgId)?.deal.amendments ?? [];
+  const later = amendIds.slice(amendIds.indexOf(amendmentDocId) + 1);
+  const supersededBy = (term: string) => later.find((am) => runF(pkgId, am)?.terms.some((t) => t.term === term));
   const terms: TermItem[] = run.terms
     .filter((t) => quoteVerified(pkgId, t.region, t.quote))
     .map((t) => {
       const decision = tx.aiDecisions?.[`F:${amendmentDocId}:${t.term}`];
-      let effect = "Recorded on the file's history when confirmed; no field on the deal holds this term.";
+      let effect = "No field on the deal holds this term: it can be noted (read and understood), not confirmed into the record.";
       let writes = false;
+      const sb = supersededBy(t.term);
       if (t.term === "closingDate") {
         const iso = toIsoDate(t.to);
         writes = true;
@@ -204,12 +231,13 @@ export function amendmentReading(data: AppData, tx: Transaction, amendmentDocId:
       } else if (t.term === "financingType") {
         effect = "Recorded when confirmed; the financing phase answer is re-read as a separate proposal for the agent (it is not changed here).";
       }
-      return { ...t, ...(decision ? { decision } : {}), effect, writes };
+      if (sb) effect = `Superseded by ${sb.replace(/^pkg-[a-z0-9]+-/, "").replace(/-/g, " ")}: history, nothing to confirm.`;
+      return { ...t, ...(decision ? { decision } : {}), effect, writes, ...(sb ? { supersededBy: sb } : {}) };
     });
   const execution = run.execution
     .filter((f) => quoteVerified(pkgId, f.region, f.quote))
     .map((f) => {
-      const decision = tx.aiDecisions?.[`E:${f.id}`];
+      const decision = tx.aiDecisions?.[`E:F:${amendmentDocId}:${f.id}`]; // same key the first look uses (critic X12)
       return { ...f, ...(decision ? { decision } : {}) };
     });
   const downstream: AmendmentReading["downstream"] = run.downstream.map((d) => ({ effect: d.effect, detail: d.detail, from: "model" as const }));
@@ -230,13 +258,22 @@ export function amendmentReading(data: AppData, tx: Transaction, amendmentDocId:
     amendmentDocId,
     ...(doc ? { doc } : {}),
     terms,
-    unchanged: run.unchanged,
+    // Critic X4: a quote with no region cannot be verified, so it is not shown; the term and note still are.
+    unchanged: run.unchanged.map((u) => (u.region && quoteVerified(pkgId, u.region, u.quote) ? u : { term: u.term, ...(u.label ? { label: u.label } : {}), ...(u.note ? { note: u.note } : {}) })),
     notFound: run.notFound,
-    chain: run.chain.filter((c) => quoteVerified(pkgId, c.region, c.quote)),
+    chain: run.chain
+      .filter((c) => quoteVerified(pkgId, c.region, c.quote))
+      .map((c) => {
+        if (c.comparedWith && !quoteVerified(pkgId, c.comparedWith, c.comparedWith.quote)) {
+          const { comparedWith: _dropped, ...rest } = c;
+          return rest;
+        }
+        return c;
+      }),
     execution,
     downstream,
     ...(ack ? { acknowledged: ack } : {}),
-    open: terms.filter((t) => !t.decision).length,
+    open: terms.filter((t) => !t.decision && !t.supersededBy).length,
     pastFunding,
   };
 }
@@ -321,6 +358,9 @@ export const answerCounts = (items: AnswerItem[]) => ({
 export interface CheckItem extends RunCheck {
   decision?: AiDecision;
   blocks: boolean;
+  /** What the model itself concluded, kept for the trace; the panel shows the record's side (critic X2). */
+  modelAgrees: boolean;
+  modelRequestValue: string;
 }
 export interface Reconciliation {
   checks: CheckItem[];
@@ -333,6 +373,46 @@ export interface Reconciliation {
 
 const FACTS: AiFact[] = ["price", "closingDate", "commissionRate", "split", "referral", "titleCompany", "cap"];
 
+const normText = (s: string) => s.replace(/[^a-z0-9]/gi, "").toLowerCase();
+/** What the funding request / record actually holds for a fact (critic X2): the system of record's side of the comparison. */
+export function requestSide(data: AppData, tx: Transaction, fact: AiFact): { value: string | undefined; compare: (documentValue: string) => boolean | undefined } {
+  const fr = tx.funding;
+  const none = { value: undefined, compare: () => undefined };
+  if (!fr) return none;
+  switch (fact) {
+    case "price": {
+      const v = fr.requestedPrice;
+      return v === undefined ? none : { value: fmtMoney(v), compare: (d) => { const n = toMoney(d); return n === undefined ? undefined : n === v; } };
+    }
+    case "closingDate": {
+      const v = fr.requestedClosingDate ?? tx.closingDate?.slice(0, 10);
+      return v ? { value: v, compare: (d) => { const i = toIsoDate(d); return i ? i === v : undefined; } } : none;
+    }
+    case "commissionRate":
+      return { value: `${tx.commissionPct}%`, compare: (d) => { const m = /(\d+(?:\.\d+)?)\s*(%|percent)/i.exec(d); return m ? Number(m[1]) === tx.commissionPct : undefined; } };
+    case "split": {
+      // The record for a split is the agent's plan (Back Office); the request's typed split is shown beside it.
+      const plan = data.people.find((p) => p.id === tx.agentId)?.plan?.match(/\d+\/\d+/)?.[0];
+      if (!plan) return none;
+      const typed = fr.requestedSplit;
+      return {
+        value: typed && typed !== plan ? `${typed} typed on the request · plan on file ${plan}` : plan,
+        compare: (d) => { const m = /(\d+)\s*\/\s*(\d+)/.exec(d); return m ? `${m[1]}/${m[2]}` === plan : undefined; },
+      };
+    }
+    case "referral":
+      return fr.referral
+        ? { value: `${fr.referral.payee} · ${fmtMoney(fr.referral.amount)}`, compare: (d) => normText(d).includes(normText(fr.referral!.payee)) || undefined }
+        : { value: "not on request", compare: () => false };
+    case "titleCompany": {
+      const v = fr.requestedTitleCompany ?? tx.parties.find((p) => p.role === "Title")?.name;
+      return v ? { value: v, compare: (d) => normText(d).includes(normText(v.split(",")[0]!)) || normText(v).includes(normText(d.split(",")[0]!)) } : none;
+    }
+    default:
+      return none;
+  }
+}
+
 /** H · what the documents say against what the funding request typed, fact by fact. Flags only; no figures drafted. */
 export function reconciliation(data: AppData, tx: Transaction): Reconciliation | undefined {
   const pkgId = tx.aiPackageId;
@@ -342,7 +422,14 @@ export function reconciliation(data: AppData, tx: Transaction): Reconciliation |
     .filter((c) => quoteVerified(pkgId, c.source, c.source.quote))
     .map((c) => {
       const decision = tx.aiDecisions?.[`H:${c.fact}:${c.source.documentId}:${c.source.lineStart}`];
-      return { ...c, ...(decision ? { decision } : {}), blocks: c.severity === "blocks" && !c.agrees };
+      // Critic X2: the request side is the record's, and agreement is computed here. The model's own verdict is kept
+      // as `modelAgrees` and used only where the record holds nothing to compare with (cap, other).
+      const side = FACTS.includes(c.fact) ? requestSide(data, tx, c.fact) : undefined;
+      const computed = side?.compare(c.documentValue);
+      const agrees = computed === undefined ? c.agrees : computed;
+      const requestValue = side?.value ?? c.requestValue;
+      const severity = agrees ? ("info" as const) : c.severity === "info" ? ("check" as const) : c.severity;
+      return { ...c, agrees, requestValue, severity, modelAgrees: c.agrees, modelRequestValue: c.requestValue, ...(decision ? { decision } : {}), blocks: severity === "blocks" && !agrees };
     })
     .sort((a, b) => Number(a.agrees) - Number(b.agrees) || FACTS.indexOf(a.fact) - FACTS.indexOf(b.fact));
   const known = checks.filter((c) => FACTS.includes(c.fact));
@@ -369,43 +456,55 @@ export interface AiSummaryLine {
 }
 
 /** What the AI has for this person right now, one line per item, each with the place it applies. */
-export function aiSummaryFor(data: AppData, actor: Person, visible: Transaction[], strict: boolean): AiSummaryLine[] {
+export const metered = (tx: Transaction, key: string) => Boolean(tx.aiMetered?.[`${key}:v1`]);
+
+export function aiSummaryFor(data: AppData, actor: Person, visible: Transaction[], strictOf: (tx: Transaction) => boolean): AiSummaryLine[] {
   const out: AiSummaryLine[] = [];
   const reviewer = actor.role === "reviewer" || actor.role === "broker" || actor.role === "office_manager" || actor.role === "tc";
   for (const tx of visible.filter(isAiFile)) {
+    const strict = strictOf(tx);
     if (reviewer) {
       const fl = firstLook(data, tx);
+      // Critic X9: counts only once the report has been opened (metered); before that, say it is available.
       if (fl && fl.open && tx.lane === "pending_review")
-        out.push({ txId: tx.id, address: tx.address, kind: "E", text: `First look: ${fl.blocks} block review, ${fl.toCheck} to check`, to: `/reviews/${tx.id}` });
+        out.push({
+          txId: tx.id,
+          address: tx.address,
+          kind: "E",
+          text: metered(tx, "E") ? `First look: ${fl.blocks} block review, ${fl.toCheck} to check` : "First look available (one metered call opens it)",
+          to: `/reviews/${tx.id}`,
+        });
     }
-    for (const am of amendmentsOf(data, tx)) {
+    for (const am of amendmentsOf(data, tx).slice(0, 1)) {
       const r = am.pkgDocId ? amendmentReading(data, tx, am.pkgDocId) : undefined;
       if (r && r.open && (tx.agentId === actor.id || reviewer))
         out.push({
           txId: tx.id,
           address: tx.address,
           kind: "F",
-          text: `${am.name.replace(/\.pdf$/, "").replace(/_/g, " ")} read: ${r.terms.length} change${r.terms.length === 1 ? "" : "s"}, ${r.open} to confirm`,
+          text: metered(tx, `F:${am.pkgDocId}`)
+            ? `${am.name.replace(/\.pdf$/, "").replace(/_/g, " ")} read: ${r.terms.length} change${r.terms.length === 1 ? "" : "s"}, ${r.open} to confirm`
+            : `${am.name.replace(/\.pdf$/, "").replace(/_/g, " ")}: reading available (one metered call opens it)`,
           to: `/transactions/${tx.id}?tab=documents`,
         });
     }
-    if ((tx.agentId === actor.id || actor.role === "tc") && !tx.locked) {
+    if (tx.agentId === actor.id || actor.role === "tc") {
       const c = answerCounts(phaseAnswers(data, tx, strict));
-      if (c.proposed + c.conflicts)
-        out.push({
-          txId: tx.id,
-          address: tx.address,
-          kind: "G",
-          text: tx.aiAnswers4c
-            ? `${c.proposed} answer${c.proposed === 1 ? "" : "s"} to confirm${c.conflicts ? `, ${c.conflicts} conflict` : ""}`
-            : `Documents not read yet: one call would propose ${c.proposed} answer${c.proposed === 1 ? "" : "s"}${c.conflicts ? ` and show ${c.conflicts} conflict` : ""}`,
-          to: `/transactions/${tx.id}?tab=details`,
-        });
+      if (tx.aiAnswers4c && c.proposed + c.conflicts)
+        out.push({ txId: tx.id, address: tx.address, kind: "G", text: `${c.proposed} answer${c.proposed === 1 ? "" : "s"} to confirm${c.conflicts ? `, ${c.conflicts} conflict` : ""}`, to: `/transactions/${tx.id}?tab=details` });
+      else if (!tx.aiAnswers4c && !tx.locked)
+        out.push({ txId: tx.id, address: tx.address, kind: "G", text: "Phase answers not read yet (one metered call reads the documents)", to: `/transactions/${tx.id}?tab=details` });
     }
     if (actor.role === "office_manager" || actor.role === "broker") {
       const rc = tx.funding && !tx.funding.postedAt ? reconciliation(data, tx) : undefined;
       if (rc && rc.disagree.length)
-        out.push({ txId: tx.id, address: tx.address, kind: "H", text: `Funding: ${rc.disagree.length} fact${rc.disagree.length === 1 ? "" : "s"} disagree with the documents`, to: `/funding#${tx.id}` });
+        out.push({
+          txId: tx.id,
+          address: tx.address,
+          kind: "H",
+          text: metered(tx, "H") ? `Funding: ${rc.disagree.length} fact${rc.disagree.length === 1 ? "" : "s"} disagree with the documents` : "Funding request check available (one metered call opens it)",
+          to: `/funding#${tx.id}`,
+        });
     }
   }
   return out;

@@ -32,9 +32,9 @@ const META: Meta[] = [
     area: "AI add-on",
     decisions: ["D2", "D6"],
     capabilities: ["tm.ai_doc_review", "tm.compliance_review"],
-    why: "4b checked presence from a document's title; the reviewer called it very basic. 4c gives one report per file written the way a conveyance person's first pass reads: what blocks review and what to check, then findings by level (presence, execution incl. initialed strike-outs, consistency across documents and with the deal record, what this deal requires). Every finding carries the page, the lines and the exact text it read, what it compared with, the model's confidence and a suggested fix; the reviewer accepts (the document is rejected through the usual thread, marked AI-suggested), disagrees or dismisses. The AI approves nothing. The form-recognition-service already emits this shape (tier, category, page, box, suggested fix) and a cross-document packet check, so the report is a UI over an existing contract.",
+    why: "4b checked presence from a document's title; the reviewer called it very basic. 4c gives one report per file written the way a conveyance person's first pass reads: what blocks review and what to check, then findings by level (presence, execution incl. initialed strike-outs, consistency across documents and with the deal record, what this deal requires). Every finding carries the page, the lines and the exact text it read, what it compared with, the model's confidence and a suggested fix; the reviewer accepts (the document is rejected through the usual thread, marked AI-suggested), disagrees or dismisses. The AI approves nothing. The form-recognition-service already emits this shape (tier, category, page, box, suggested fix) and a cross-document packet check, so the report is designed on the service's contract; the fixtures stand in for its output until it runs on the same packages.",
     build: [
-      { need: "Presence, execution and cross-document findings", cls: "reuse", evidence: "form-recognition-service@3c09c9c: IssueDto (tier, category, page, box, suggestedFix), RuleKinds SignatureRequired / InitialsRequired / ValueStruck / DateOrder, PacketDto cross-document facts. Contract observed in code; output on these documents not observed (the fixtures are a stand-in)." },
+      { need: "Presence, execution and cross-document findings", cls: "extend", evidence: "form-recognition-service@3c09c9c: IssueDto (tier, category, page, box, suggestedFix), RuleKinds SignatureRequired / InitialsRequired / ValueStruck / DateOrder, PacketDto cross-document facts. Contract observed in code, output on these documents not observed: the fixtures are a general model's stand-in in a compatible shape, so this is Extend until the service has run on the same packages." },
       { need: "What this deal requires (level 4)", cls: "extend", evidence: "DocumentRequiredIf / AttachmentIncorporated in the service + the POC's 4a rules and standing waivers." },
       { need: "Finding → rejection through the thread", cls: "extend", evidence: "decideDoc (4a C) reused; the finding pre-fills reason and note; provenance 'AI-suggested, accepted by'." },
       { need: "Metering once per file and fixture version", cls: "build", evidence: "tx.aiMetered (plan critic P11); a reload never re-meters." },
@@ -63,7 +63,7 @@ const META: Meta[] = [
     ],
     sinceV1: "Phase 3: a yes/no prompt. 4b: one date and price proposed. 4c: the whole amendment, the chain, execution, unchanged terms, predictions.",
     sinceP3: "New in 4c. Deepens ai-amendment (4b) and closing-check (phase 3).",
-    validate: "Smoke score: 10 of 10 planted term changes found (incl. the supersedes chain and the seller-only initials); 8 extra terms (reductions restated, loan amount to $0) and a 'broker acknowledgment without signature lines' finding on three clean amendments. Does a TC want the extras, or only the terms that move a field?",
+    validate: "Smoke score: 10 of 10 planted term changes found (incl. the supersedes chain and the seller-only initials); 5 extra terms (the reduction restated, loan amount to $0, the financing deadline dropped) and a 'broker acknowledgment without signature lines' execution note on three amendments with no planted execution defect. Does a TC want the extras, or only the terms that move a field?",
   },
   {
     id: "ai-phase-depth",
@@ -102,11 +102,11 @@ const META: Meta[] = [
     build: [
       { need: "Read commission, referral and title terms", cls: "extend", evidence: "fields:extract reads values; mapping to the seven facts is new." },
       { need: "Compare with the funding request", cls: "build", evidence: "FundingRequest gained requestedClosingDate / requestedSplit / requestedTitleCompany / referral so there is something to compare with." },
-      { need: "CDA figures", cls: "reuse", evidence: "domain/cda.ts and postCDA unchanged; nothing here writes money." },
+      { need: "CDA figures", cls: "reuse", evidence: "domain/cda.ts figures and postCDA untouched in substance (one guard so a lettered deal id never yields NaN); nothing here writes money." },
     ],
     sinceV1: "Phase 3: CDA generated from the file. 4b: AI draft with flags. 4c: flags only, each sourced to a document line; no drafted figures.",
     sinceP3: "New in 4c. Deepens ai-cda-draft (4b).",
-    validate: "Smoke score: 7 of 7 planted disagreements found and every expected agreement right; the model also listed 11 'other' observations outside the seven facts (shown collapsed). Would a bookkeeper want them?",
+    validate: "Smoke score: 7 of 7 planted disagreements found and every expected agreement right (counts in tests/ai-answer-key/score-v1-first-run.json); the request side shown in the panel is the record's, not the model's (critic X2). The model also listed observations outside the seven facts (shown collapsed). Would a bookkeeper want them?",
   },
   {
     id: "ai-discoverability",

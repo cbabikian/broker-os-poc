@@ -6,14 +6,13 @@
  "promptVersion": "v1",
  "runAt": "2026-11-09",
  "docHash": {
-  "pkg-e1-contract": "cf472f32c1e7b97c",
-  "pkg-e1-condo-addendum": "04f8d86d6b236df8",
-  "pkg-e1-disclosure": "e361e6a3894a2b21",
-  "pkg-e1-lead-paint": "295ccc834dc2f0e1",
-  "pkg-e1-buyer-rep": "4340b2c96be99f19",
-  "pkg-e1-financing-addendum": "bdabb61835f9a35d"
+  "pkg-e1-contract": "41f46246da654c08",
+  "pkg-e1-condo-addendum": "218878788803d134",
+  "pkg-e1-disclosure": "90b7efdffe02a939",
+  "pkg-e1-lead-paint": "bf80586a73692504",
+  "pkg-e1-buyer-rep": "d592e89c852a4c4e",
+  "pkg-e1-financing-addendum": "794acd37f59d7b88"
  },
- "looseMatches": 0,
  "snapped": 1,
  "dropped": [],
  "output": {
@@ -292,7 +291,7 @@
       "documentId": "pkg-e1-contract",
       "page": 3,
       "lineStart": 35,
-      "lineEnd": 36,
+      "lineEnd": 37,
       "quote": "Listing broker: Riverbend Realty   License: 0612345   Agent: Hannah Lindqvist   hlindqvist@riverbendrealty.example Selling broker: Summit Realty Group (Austin Central)   License: 9004412   Agent: Jordan Blake   jblake@summitrealtygroup.example",
       "says": false
      }

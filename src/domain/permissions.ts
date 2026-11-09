@@ -119,6 +119,10 @@ export const coversOffice = (actor: Person, officeId: string) =>
   actor.role !== "office_manager" || actor.officeId === officeId;
 
 /** can() plus office scope, for records that belong to one office. Per-office grants (4a C) count here. */
+/** 4c (critic X16): the deal's own agent, or a TC / broker covering its office. The one rule for panels and actions. */
+export const worksDealAs = (actor: Person, tx: { agentId: string; officeId: string }) =>
+  actor.id === tx.agentId || ((actor.role === "tc" || actor.role === "broker") && canIn(actor, "tx.viewAll", tx.officeId));
+
 export const canIn = (actor: Person, action: Action, officeId: string) =>
   (MATRIX[action].includes(actor.role) && coversOffice(actor, officeId)) || granted(actor, action, officeId);
 

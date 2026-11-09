@@ -11,7 +11,7 @@
  * The deal record each package carries (what the brokerage "holds") is copied as-is, stale values included.
  * Data version 10.
  */
-import { PACKAGES, type Pkg, type PkgDocument } from "../fixtures/ai";
+import { PACKAGES, runF, type Pkg, type PkgDocument } from "../fixtures/ai";
 import { computeRequirements } from "./requirements";
 import type { AppData, DocFile, Party, StageState, Transaction } from "./types";
 
@@ -170,10 +170,20 @@ export function enrichPhase4c(d: AppData): AppData {
       if (file.review === "approved") file.reviewedBy = office === "hou" ? "tomas" : "priya";
       d.documents.push(file);
       tx.history.push({ at: uploadedAt, by: agentId, text: `Uploaded ${file.name}` });
-      // Any amendment asks whether the closing date moved until someone answers (phase 3 M1); the latest one holds it.
-      if (isAmend) tx.closingCheck = { docId: file.id, at: uploadedAt };
+      // Any amendment that moves the closing date asks until someone answers (phase 3 M1); the latest one holds it
+      // (critic X17: an amendment the reading shows changes no date raises no check).
+      if (isAmend && runF(pkg.id, doc.id)?.terms.some((t) => t.term === "closingDate")) tx.closingCheck = { docId: file.id, at: uploadedAt };
     });
     tx.history.sort((a, b) => a.at.localeCompare(b.at));
+    // Critic X17: an approved file passed its review, so whatever the Texas defaults still demand that the package
+    // does not hold was waived at approval (with a record), the way a reviewer would have had to do it.
+    if (plan.lane === "approved") {
+      const reviewer = office === "hou" ? "tomas" : "priya";
+      for (const r of computeRequirements(tx, d, true)) {
+        if (r.blocking || (r.rule.level === "required" && r.status !== "approved" && r.status !== "on_file" && r.status !== "exempt"))
+          tx.exemptions.push({ ruleId: r.rule.id, state: "granted", reason: "Waived at approval (4c seed: package reviewed as uploaded)", requestedBy: reviewer, decidedBy: reviewer, waiver: { by: reviewer, approvedBy: reviewer, at: at(now, -(plan.submittedDaysAgo ?? 5) + 2, 14) } });
+      }
+    }
   }
   return d;
 }

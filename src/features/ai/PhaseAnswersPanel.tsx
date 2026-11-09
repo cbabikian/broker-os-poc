@@ -9,6 +9,9 @@ import { Btn, Chip } from "@/components/kit";
 import { decideAnswer4c, readAnswers4c } from "@/domain/actions";
 import { answerCounts, phaseAnswers } from "@/domain/ai4c";
 import { dateTime, personOf } from "@/domain/format";
+import { useEffect } from "react";
+import { meterAiView } from "@/domain/actions";
+import { worksDealAs } from "@/domain/permissions";
 import { useActor, useData } from "@/domain/store";
 import type { AiRegion, Transaction } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
@@ -28,12 +31,17 @@ export function PhaseAnswersPanel({
 }) {
   const data = useData();
   const actor = useActor();
+  // Critic X1: a locked file (in review / approved) shows the recorded reading read-only; it is metered like any view.
+  const readOnly = tx.locked || !editable;
+  useEffect(() => {
+    if (tx.aiPackageId && data.licenses.aiReview && readOnly) meterAiView(tx.id, "G", "phase_answers");
+  }, [tx.id, readOnly, data.licenses.aiReview]);
   if (!tx.aiPackageId) return null;
   if (!data.licenses.aiReview) return <AiPriceCard what="Answers read from your documents" />;
   const items = phaseAnswers(data, tx, strict);
-  const read = Boolean(tx.aiAnswers4c);
+  const read = Boolean(tx.aiAnswers4c) || readOnly;
   const counts = answerCounts(items);
-  const works = actor.id === tx.agentId || actor.role === "tc" || actor.role === "broker";
+  const works = worksDealAs(actor, tx);
   const yesNo = (v: boolean | null | undefined) => (v === null || v === undefined ? "—" : v ? "Yes" : "No");
   return (
     <div className="surface-card p-4">
@@ -55,14 +63,15 @@ export function PhaseAnswersPanel({
         ) : (
           <p className="text-xs text-muted-foreground">Not read yet on this file.</p>
         )}
-        {editable && works && (
+        {readOnly && <Chip tone="muted">Read-only: the file is locked; the recorded reading is shown, nothing can be confirmed here</Chip>}
+        {editable && works && !tx.locked && (
           <span className="ml-auto">
           <Btn size="sm" variant="outline" onClick={() => readAnswers4c(tx.id)} disabled={tx.locked}>
             <RefreshCw className="size-3" /> {read ? "Re-read the documents" : "Read the documents (1 call)"}
           </Btn>
           </span>
         )}
-        {tx.locked && <span className="text-[11px] text-muted-foreground">Locked while the file is in review.</span>}
+
       </div>
       {!read && (
         <p className="mt-2 text-xs text-muted-foreground">
@@ -129,7 +138,7 @@ export function PhaseAnswersPanel({
                     by {personOf(data, a.decidedBy)?.name} · {a.decidedAt ? dateTime(a.decidedAt) : ""}
                   </p>
                 )}
-                {editable && works && ((a.state === "proposed" && differs) || a.state === "conflict" || a.state === "noEvidence") && (
+                {editable && works && !tx.locked && tx.aiAnswers4c && ((a.state === "proposed" && differs) || a.state === "conflict" || a.state === "noEvidence") && (
                   <div className="mt-2 flex gap-1.5">
                     {a.state === "proposed" && (
                       <Btn size="sm" onClick={() => decideAnswer4c(tx.id, a.key, true)}>

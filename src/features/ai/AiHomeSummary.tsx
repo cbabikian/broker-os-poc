@@ -20,8 +20,7 @@ export function AiHomeSummary() {
   const { client } = useSession();
   if (!brokerOSOn(data, client) || !data.licenses.aiReview) return null;
   const visible = visibleTransactions(data, actor, client);
-  const strict = (tx: (typeof visible)[number]) => strictFor(data, client, tx);
-  const lines = aiSummaryFor(data, actor, visible, visible[0] ? strict(visible[0]) : true);
+  const lines = aiSummaryFor(data, actor, visible, (tx) => strictFor(data, client, tx));
   if (!lines.length) return null;
   return (
     <div className="surface-card mb-5 p-4">

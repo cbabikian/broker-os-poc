@@ -69,8 +69,8 @@ export const SCENARIOS: Scenario[] = [
     persona: "priya",
     txId: "tx-4c-pkg-clean",
     start: { to: "/reviews/$txId", params: { txId: "tx-4c-pkg-clean" } },
-    steps: ["Open the file.", "The first look shows 0 blocking and 0 to check.", "Expand 'Checked, clean' to see what it looked at, document by document.", "Approve documents as usual; the AI decided nothing."],
-    expect: "No findings; a list of what was checked.",
+    steps: ["Open the file.", "The first look shows nothing blocking; the one item is an execution note from the amendment reading (the broker acknowledgment line has no signature slot), tier 4.", "Expand 'Checked, clean' to see what it looked at, document by document.", "Approve documents as usual; the AI decided nothing."],
+    expect: "No findings from the package read; one cosmetic execution note from the amendment; a list of what was checked.",
     check: [{ kind: "E-clean" }],
   },
   {

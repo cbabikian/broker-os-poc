@@ -255,7 +255,7 @@ function FundingPage() {
                       />
                     </div>
                   )}
-                  {next === "funding" && t.funding && (
+                  {next === "funding" && t.funding && !isAiFile(t) && (
                     <div className="mt-2">
                       <AiCdaDraftPanel tx={t} canPost={canIn(actor, "stage.funding", t.officeId)} />
                     </div>

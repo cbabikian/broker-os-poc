@@ -13,9 +13,11 @@ import { cn } from "@/lib/utils";
 
 export function Ai4cTag({ className }: { className?: string }) {
   return (
-    <Chip tone="brand" {...(className ? { className } : {})}>
-      <Sparkles className="size-3" /> AI suggestion · {AI_LABEL}
-    </Chip>
+    <span title="Recorded output of a fresh model session over the fictional documents, replayed from fixtures. A stand-in for form-recognition-service, not its output. Line numbers were aligned to the quoted text within two lines where the model's were off.">
+      <Chip tone="brand" {...(className ? { className } : {})}>
+        <Sparkles className="size-3" /> AI suggestion · {AI_LABEL} · stand-in for the service
+      </Chip>
+    </span>
   );
 }
 

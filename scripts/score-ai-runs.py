@@ -29,7 +29,7 @@ def doc(pid, did):
     return next((d for d in pk[pid]["documents"] if d["id"] == did), None)
 
 def dochash(d):
-    return hashlib.sha256(json.dumps(d["pages"], sort_keys=True).encode()).hexdigest()[:16]
+    return hashlib.sha256("\n".join(f"{p['n']}:{l}" for p in d["pages"] for l in p["lines"]).encode("utf-8")).hexdigest()[:16]
 
 def norm(s):
     return re.sub(r"\s+", " ", s or "").strip().lower()

@@ -3,7 +3,7 @@
  * something it did not. Also: at least two scenarios per flow, every scenario's deal and persona exist.
  */
 import { describe, expect, it } from "vitest";
-import { amendmentReading, firstLook, proposedAnswers, reconciliation } from "../src/domain/ai4c";
+import { amendmentReading, firstLook, phaseAnswers, reconciliation } from "../src/domain/ai4c";
 import { buildSeed } from "../src/domain/seed";
 import { SCENARIOS } from "../src/features/ai/scenarios";
 
@@ -28,7 +28,8 @@ describe("4c scenarios keep their promises", () => {
           const fl = firstLook(d, t)!;
           expect(fl.findings.some((f) => f.category === c.category && (!c.documentId || f.documentId === c.documentId)), JSON.stringify(c)).toBe(true);
         } else if (c.kind === "E-clean") {
-          expect(firstLook(d, t)!.findings.length).toBe(0);
+          // The E run found nothing; the F run's execution note on the clean amendment is shown under execution (critic X12).
+          expect(firstLook(d, t)!.findings.filter((f) => !f.id.startsWith("F:")).length).toBe(0);
         } else if (c.kind === "F-term") {
           const r = amendmentReading(d, t, c.amendmentId)!;
           const term = r.terms.find((x) => x.term === c.term);
@@ -39,7 +40,8 @@ describe("4c scenarios keep their promises", () => {
         } else if (c.kind === "F-execution") {
           expect(amendmentReading(d, t, c.amendmentId)!.execution.length, JSON.stringify(c)).toBeGreaterThan(0);
         } else if (c.kind === "G-state") {
-          const a = proposedAnswers(t).find((x) => x.key === c.key)!;
+          // What the Details panel renders on this file (locked files show the recorded reading read-only: critic X1).
+          const a = phaseAnswers(d, t, true).find((x) => x.key === c.key)!;
           expect(a.state, JSON.stringify(c)).toBe(c.state);
           if (c.value !== undefined) expect(a.value).toBe(c.value);
         } else if (c.kind === "H-disagree") {

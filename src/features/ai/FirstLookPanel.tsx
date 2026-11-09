@@ -67,19 +67,25 @@ export function FirstLookPanel({
   const levels = (Object.keys(LEVEL_LABEL) as FirstLookLevel[]).filter((l) => fl.byLevel[l]?.length);
 
   const decide = (f: FirstLookItem, how: "accepted" | "overridden" | "dismissed") => {
-    const ok = decideFirstLookFinding(tx.id, f.id, how, note[f.id]);
+    const r = decideFirstLookFinding(tx.id, f.id, how, note[f.id]);
     toast(
-      ok
-        ? how === "accepted"
-          ? f.doc && f.doc.review === "on_file"
-            ? `Rejected ${f.doc.name} (AI-suggested); the agent gets a correction task`
-            : "Recorded as accepted"
-          : how === "overridden"
-            ? "Recorded: you decided otherwise"
-            : "Dismissed"
-        : "Couldn't record: you can't review this file, or the document was already decided",
+      r === null
+        ? "Couldn't record: you can't review this file, or the document was already decided"
+        : r === "rejected"
+          ? `Rejected ${f.doc?.name} (AI-suggested); the agent gets a correction task`
+          : r === "task"
+            ? f.subject === "record"
+              ? "Task for the agent: re-check the typed answers (no document rejected)"
+              : "Task for the agent: the missing document"
+            : how === "accepted"
+              ? "Recorded as accepted (the document was already decided)"
+              : how === "overridden"
+                ? "Recorded: you decided otherwise"
+                : "Dismissed",
     );
   };
+  const acceptLabel = (f: FirstLookItem) =>
+    f.subject === "record" ? "Accept: task to re-check answers" : f.subject === "absent" ? "Accept: task for the missing document" : f.doc?.review === "on_file" ? "Accept: reject document" : "Accept";
 
   return (
     <div className="surface-card p-4">
@@ -156,8 +162,8 @@ export function FirstLookPanel({
                         aria-label={`Note for ${f.title}`}
                         className="h-7 min-w-32 flex-1 rounded-full border border-border bg-surface px-2.5 text-xs outline-none focus:ring-2 focus:ring-ring/30"
                       />
-                      <Btn size="sm" onClick={() => decide(f, "accepted")} title={f.doc?.review === "on_file" ? "Agree: send the document back with this reason" : "Agree it needs fixing (document already decided: recorded only)"}>
-                        <Check className="size-3" /> {f.doc?.review === "on_file" ? "Accept: reject document" : "Accept"}
+                      <Btn size="sm" onClick={() => decide(f, "accepted")}>
+                        <Check className="size-3" /> {acceptLabel(f)}
                       </Btn>
                       <Btn size="sm" variant="ghost" onClick={() => decide(f, "overridden")}>
                         <UserCheck className="size-3" /> I disagree

@@ -6,12 +6,11 @@
  "promptVersion": "v1",
  "runAt": "2026-11-09",
  "docHash": {
-  "pkg-f2-contract": "eb3e669b398dcda2",
-  "pkg-f2-financing-addendum": "29d2acf64a5e7783",
-  "pkg-f2-amend-1": "4b80af58ac545bc2",
-  "pkg-f2-disclosure": "73e1f8889469734c"
+  "pkg-f2-contract": "168a177c84326155",
+  "pkg-f2-financing-addendum": "fbcb1d548e9b9a9a",
+  "pkg-f2-amend-1": "ffd7be3128dba3f6",
+  "pkg-f2-disclosure": "3d933ffbee95f4d8"
  },
- "looseMatches": 0,
  "snapped": 1,
  "dropped": [],
  "output": {
@@ -174,7 +173,7 @@
      {
       "documentId": "pkg-f2-contract",
       "page": 3,
-      "lineStart": 34,
+      "lineStart": 32,
       "lineEnd": 35,
       "quote": "Listing broker: Alamo Heights Properties   License: 0587730   Agent: Daniel Reyes   dreyes@alamoheightsprops.example Selling broker: Summit Realty Group (San Antonio North)   License: 9004412   Agent: Farah Siddiqui   fsiddiqui@summitrealtygroup.example",
       "says": true

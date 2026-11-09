@@ -4,7 +4,10 @@
  * form-recognition-service, not its output). Frozen by scripts/freeze-ai-runs.py, which checked that every quote
  * occurs at its region's lines; scored blind against tests/ai-answer-key by scripts/score-ai-runs.py.
  *
- * Nothing here is edited by hand. To change a reading, change the prompt (v2), re-run, re-freeze, re-score.
+ * Nothing here is edited by hand. The freezer makes one mechanical correction: where the model's line numbers were off by
+ * up to two lines, a region is moved onto the lines that actually hold its quote (`snapped` counts them; the words are
+ * never changed; a quote that is not found within two lines is dropped). To change a reading, change the prompt (v2),
+ * re-run, re-freeze, re-score.
  */
 import type { AiAnswer4c, AiCategory, AiFact, AiRegion, AiTerm, ConditionKey, FirstLookLevel } from "../../domain/types";
 
@@ -127,7 +130,8 @@ export interface RunFile {
   promptVersion: string;
   runAt: string;
   docHash: Record<string, string>;
-  looseMatches: number;
+  /** Regions whose line numbers were moved (within ±2) onto the lines that hold the quote; words never change. */
+  snapped: number;
   dropped: Array<{ where: string; id: string; why: string }>;
   output: RunE | RunF | RunG | RunH;
 }

@@ -10,7 +10,8 @@ import { AlertTriangle, Check, ChevronDown, ChevronRight, FileText, Link2, Spark
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Btn, Chip } from "@/components/kit";
-import { acknowledgeReading, confirmTerm, dismissTerm, meterAiView } from "@/domain/actions";
+import { acknowledgeReading, confirmTerm, dismissTerm, meterAiView, noteTerm } from "@/domain/actions";
+import { worksDealAs } from "@/domain/permissions";
 import { amendmentReading, amendmentsOf, TIER_LABEL } from "@/domain/ai4c";
 import { dateTime, personOf, relDay } from "@/domain/format";
 import { useActor, useData } from "@/domain/store";
@@ -67,7 +68,7 @@ export function AmendmentReadingPanel({
   }, [tx.id, amendmentDocId, data.licenses.aiReview, Boolean(r)]);
   if (!r) return null;
   if (!data.licenses.aiReview) return <AiPriceCard what="Reading the amendment" />;
-  const works = actor.id === tx.agentId || actor.role === "tc" || actor.role === "broker";
+  const works = worksDealAs(actor, tx);
   const writable = !tx.filedAt && tx.status !== "released" && !r.pastFunding;
 
   const confirm = (term: (typeof r.terms)[number]) => {
@@ -106,7 +107,9 @@ export function AmendmentReadingPanel({
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm font-medium">{t.label}</p>
               <ConfidenceChip value={t.confidence} />
-              {t.writes && <Chip tone="info">{tx.locked ? "locked field → change request" : "writes the deal"}</Chip>}
+              {t.writes && !t.supersededBy && <Chip tone="info">{tx.locked ? "locked field → change request" : "writes the deal"}</Chip>}
+              {!t.writes && <Chip tone="muted">no field on the deal: note only</Chip>}
+              {t.supersededBy && <Chip tone="muted">superseded by a later amendment</Chip>}
             </div>
             <p className="mt-0.5 text-sm">
               <span className="text-muted-foreground line-through">{t.from}</span> <span className="mx-1">→</span>
@@ -128,20 +131,27 @@ export function AmendmentReadingPanel({
               )}
             </div>
             <p className="mt-1.5 text-xs">
-              <span className="font-medium">If confirmed:</span> {t.effect}
+              <span className="font-medium">{t.writes && !t.supersededBy ? "If confirmed:" : "Note:"}</span> {t.effect}
             </p>
             {t.decision ? (
               <p className="mt-1.5 text-[11px] text-muted-foreground">
-                {t.decision.how === "confirmed" ? "Confirmed" : "Dismissed"} by {personOf(data, t.decision.by)?.name} · {dateTime(t.decision.at)}
+                {t.decision.how === "confirmed" ? "Confirmed" : t.decision.how === "acknowledged" ? "Noted" : "Dismissed"} by {personOf(data, t.decision.by)?.name} · {dateTime(t.decision.at)}
                 {t.decision.note ? ` · “${t.decision.note}”` : ""}
               </p>
             ) : (
               works &&
-              writable && (
+              writable &&
+              !t.supersededBy && (
                 <div className="mt-2 flex gap-1.5">
-                  <Btn size="sm" onClick={() => confirm(t)}>
-                    <Check className="size-3" /> Confirm
-                  </Btn>
+                  {t.writes ? (
+                    <Btn size="sm" onClick={() => confirm(t)}>
+                      <Check className="size-3" /> Confirm
+                    </Btn>
+                  ) : (
+                    <Btn size="sm" variant="outline" onClick={() => noteTerm(tx.id, amendmentDocId, t.term)}>
+                      <Check className="size-3" /> Noted
+                    </Btn>
+                  )}
                   <Btn size="sm" variant="ghost" onClick={() => dismissTerm(tx.id, amendmentDocId, t.term)}>
                     <X className="size-3" /> Dismiss
                   </Btn>
@@ -196,7 +206,7 @@ export function AmendmentReadingPanel({
                   <span className="font-medium">Suggested fix:</span> {f.suggestedFix}
                 </p>
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  Decide this on the file's review page (first look) like any other document finding.
+                  {f.decision ? `${f.decision.how} by ${personOf(data, f.decision.by)?.name}` : "Decide this on the file's review page: it is listed in the first look under execution."}
                 </p>
               </li>
             ))}

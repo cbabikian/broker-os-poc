@@ -29,7 +29,7 @@ import {
   templateFor,
 } from "./onboarding";
 import type { State } from "./store";
-import { brokerOSOn, can, canIn, gatesApply, holdersOf, strictFor, type Action } from "./permissions";
+import { brokerOSOn, can, canIn, gatesApply, holdersOf, strictFor, worksDealAs, type Action } from "./permissions";
 import { itemsToCreate, mapRows, parseImport, resolveMapping, type ImportSource } from "./importer";
 import { splitForDeal } from "./cap";
 import { assignedReviewer, dueRow, pickReviewer, reviewersFor } from "./lab";
@@ -70,11 +70,7 @@ const writable = (tx: { filedAt?: string; status: string }) =>
 /** The deal's own agent, or a TC/broker covering its office (critic N12). */
 const worksDeal = (s: State, tx: { agentId: string; officeId: string }) => {
   const a = actorOf(s);
-  return Boolean(
-    a &&
-    (a.id === tx.agentId ||
-      ((a.role === "tc" || a.role === "broker") && canIn(a, "tx.viewAll", tx.officeId))),
-  );
+  return Boolean(a && worksDealAs(a, tx));
 };
 let seq = 0;
 const uid = (p: string) => `${p}-${Date.now().toString(36)}-${(seq++).toString(36)}`;
@@ -2249,7 +2245,10 @@ import type { AiDecision, AiFact, AiTerm } from "./types";
 export function meterAiView(txId: string, key: string, kind: AiKind) {
   const st = getState();
   const tx = st.data.transactions.find((t) => t.id === txId);
-  if (!tx || !aiLicensed(st) || tx.aiMetered?.[`${key}:${FIXTURE_VERSION}`]) return;
+  const a = actorOf(st);
+  // Critic X16: only someone who can see the file meters it (its agent, or anyone with view-all rights in its office).
+  if (!tx || !a || !aiLicensed(st) || tx.aiMetered?.[`${key}:${FIXTURE_VERSION}`]) return;
+  if (!(a.id === tx.agentId || canIn(a, "tx.viewAll", tx.officeId))) return;
   update((s) => {
     const t = s.data.transactions.find((x) => x.id === txId);
     if (!t || t.aiMetered?.[`${key}:${FIXTURE_VERSION}`]) return;
@@ -2266,37 +2265,61 @@ const decision = (s: State, how: AiDecision["how"], note?: string): AiDecision =
 });
 
 /**
- * E · the reviewer decides one first-look finding. `accepted` on a finding that names a file on the deal rejects that
- * document through decideDoc (same permission, same thread, same correction task; the thread names the finding);
- * `overridden` / `dismissed` only record the reviewer's call. Nothing is approved by the AI; "accepted" means
- * "I agree it needs fixing". Returns false when nothing was recorded.
+ * E · the reviewer decides one first-look finding. "Accepted" means "I agree it needs fixing", and what happens
+ * depends on the finding's subject (critic X6): a defect in a document on file rejects that document through
+ * decideDoc (same permission, same thread, same correction task, thread marked AI-suggested); an absent document
+ * creates a correction task for the agent; a finding about the deal record (typed answers disagree with the
+ * documents) creates a task for the agent to re-check the answers, and rejects nothing. `overridden` / `dismissed`
+ * only record the reviewer's call. Nothing is approved by the AI. Returns what happened, or null when nothing was recorded.
  */
-export function decideFirstLookFinding(txId: string, findingId: string, how: "accepted" | "overridden" | "dismissed", note?: string): boolean {
+export function decideFirstLookFinding(
+  txId: string,
+  findingId: string,
+  how: "accepted" | "overridden" | "dismissed",
+  note?: string,
+): "rejected" | "task" | "recorded" | null {
   const st = getState();
   const tx = st.data.transactions.find((t) => t.id === txId);
-  if (!tx || !writable(tx) || !allowed(st, "doc.review", tx.officeId)) return false;
+  if (!tx || !writable(tx) || !allowed(st, "doc.review", tx.officeId)) return null;
   const fl = _firstLook(st.data, tx);
   const f = fl?.findings.find((x) => x.id === findingId);
-  if (!f || f.decision) return false;
-  let ok = true;
+  if (!f || f.decision) return null;
+  let result: "rejected" | "task" | "recorded" | null = "recorded";
   update((s) => {
     const t = s.data.transactions.find((x) => x.id === txId)!;
-    if (how === "accepted" && f.doc) {
-      const doc = s.data.documents.find((d) => d.id === f.doc!.id)!;
-      if (doc.review === "on_file") {
-        const txt = `AI first look (${f.category}, p.${f.region.page} l.${f.region.lineStart}): ${f.title}. ${f.suggestedFix}${note?.trim() ? ` — ${note.trim()}` : ""}`;
-        ok = decideDoc(s, doc, false, txt, _rejectReasonFor(f.category));
-        if (ok) {
+    const txt = `AI first look (${f.category}, p.${f.region.page} l.${f.region.lineStart}): ${f.title}. ${f.suggestedFix}${note?.trim() ? ` — ${note.trim()}` : ""}`;
+    if (how === "accepted") {
+      if (f.subject === "document" && f.doc) {
+        const doc = s.data.documents.find((d) => d.id === f.doc!.id)!;
+        if (doc.review === "on_file") {
+          if (!decideDoc(s, doc, false, txt, _rejectReasonFor(f.category))) {
+            result = null;
+            return;
+          }
           const last = doc.thread?.at(-1);
           if (last) last.text = `${last.text ?? ""} · AI-suggested, accepted by ${personName(s, s.session.actorId)}`;
+          result = "rejected";
         }
+      } else {
+        // Absent document or deal-record finding: the agent gets a task; no document is rejected.
+        s.data.tasks.push({
+          id: uid("task"),
+          title: f.subject === "record" ? `Re-check the typed answers: ${f.title}` : `Missing from the file: ${f.title}`,
+          detail: `${txt} (AI-suggested, accepted by ${personName(s, s.session.actorId)})`,
+          source: "review",
+          assigneeId: t.agentId,
+          fromId: s.session.actorId,
+          txId: t.id,
+          done: false,
+          createdAt: now(),
+        });
+        result = "task";
       }
     }
-    if (!ok) return;
     (t.aiDecisions ??= {})[`E:${findingId}`] = decision(s, how, note);
-    t.history.push({ at: now(), by: s.session.actorId, text: `First look: "${f.title}" ${how}` });
+    t.history.push({ at: now(), by: s.session.actorId, text: `First look: "${f.title}" ${how}${result === "task" ? " (task for the agent)" : result === "rejected" ? " (document rejected)" : ""}` });
   });
-  return ok;
+  return result;
 }
 
 /** F · the agent (or anyone who works the deal) acknowledges a reading. Records only; changes nothing on the deal. */
@@ -2321,7 +2344,8 @@ export function confirmTerm(txId: string, amendmentDocId: string, term: AiTerm):
   if (!tx || !writable(tx) || !worksDeal(st, tx)) return false;
   const r = _amendmentReading(st.data, tx, amendmentDocId);
   const t = r?.terms.find((x) => x.term === term);
-  if (!r || !t || t.decision || r.pastFunding) return false;
+  // Critic X3 / X7: only a term with a field on the deal can be confirmed, and never one a later amendment superseded.
+  if (!r || !t || t.decision || r.pastFunding || !t.writes || t.supersededBy) return false;
   const key = `F:${amendmentDocId}:${term}`;
   let changed = false;
   if (term === "closingDate") {
@@ -2359,12 +2383,6 @@ export function confirmTerm(txId: string, amendmentDocId: string, term: AiTerm):
       });
       changed = true;
     }
-  } else {
-    update((s) => {
-      const x = s.data.transactions.find((y) => y.id === txId)!;
-      x.history.push({ at: now(), by: s.session.actorId, text: `Amendment term confirmed: ${t.label} ${t.from} → ${t.to} (read by AI)` });
-    });
-    changed = true;
   }
   if (!changed) return false;
   update((s) => {
@@ -2372,6 +2390,17 @@ export function confirmTerm(txId: string, amendmentDocId: string, term: AiTerm):
     (x.aiDecisions ??= {})[key] = decision(s, "confirmed");
   });
   return true;
+}
+
+/** F · note a term that has no field on the deal (possession, deadlines, financing type…): read and understood, nothing written (critic X3). */
+export function noteTerm(txId: string, amendmentDocId: string, term: AiTerm) {
+  update((s) => {
+    const tx = s.data.transactions.find((t) => t.id === txId);
+    if (!tx || !writable(tx) || !worksDeal(s, tx)) return;
+    const key = `F:${amendmentDocId}:${term}`;
+    if (tx.aiDecisions?.[key]) return;
+    (tx.aiDecisions ??= {})[key] = decision(s, "acknowledged");
+  });
 }
 
 /** F · dismiss one term (the reading was wrong or not wanted). Records who and when. */
