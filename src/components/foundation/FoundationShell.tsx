@@ -47,7 +47,7 @@ export function FoundationShell({
     });
 
   return (
-    <div className="flex min-h-screen w-full bg-background">
+    <div className="flex min-h-screen w-full">
       <SideNav collapsed={navCollapsed} onToggle={toggleNav} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />

@@ -18,7 +18,6 @@ import {
   LineChart,
   ListChecks,
   Megaphone,
-  Mountain,
   PanelLeftClose,
   PanelLeftOpen,
   PenTool,
@@ -234,7 +233,7 @@ function NavLink({
 // Helix sidebar-nav: 8px item radius, brand-pale selected state, brand text on hover, no accent bar.
 const rowBase = "relative flex h-9 w-full items-center gap-3 rounded-lg text-sm transition-colors";
 const rowIdle = "text-sidebar-foreground/85 hover:bg-secondary hover:text-primary";
-const rowActive = "bg-sidebar-accent font-semibold text-sidebar-accent-foreground";
+const rowActive = "bg-white/80 font-semibold text-primary shadow-card";
 
 function Dot({ label = "Needs attention" }: { label?: string }) {
   return <span aria-label={label} className="size-1.5 shrink-0 rounded-full bg-urgent" />;
@@ -351,7 +350,7 @@ function RailIcon({
       className={cn(
         "relative mx-auto flex size-10 items-center justify-center rounded-lg transition-colors",
         active
-          ? "bg-sidebar-accent text-primary"
+          ? "bg-white/80 text-primary shadow-card"
           : "text-sidebar-foreground/75 hover:bg-secondary hover:text-sidebar-foreground",
       )}
     >
@@ -462,9 +461,7 @@ export function SideNav({ collapsed, onToggle }: { collapsed: boolean; onToggle:
       >
         {!collapsed && (
           <Link to="/" className="flex min-w-0 items-center gap-2" title="Foundation home">
-            <span className="flex size-8 items-center justify-center rounded-[10px] bg-primary text-primary-foreground">
-              <Mountain className="size-[18px]" />
-            </span>
+            <img src="/lonewolf-mark.svg" alt="" aria-hidden className="size-8 shrink-0" />
             <span className="truncate text-[17px] font-semibold tracking-tight text-foreground">
               Foundation
             </span>

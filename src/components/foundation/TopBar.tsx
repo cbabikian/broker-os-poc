@@ -5,7 +5,6 @@ import {
   ChevronDown,
   HelpCircle,
   LogOut,
-  Mountain,
   Plus,
   Search,
   Settings,
@@ -41,10 +40,8 @@ export function TopBar() {
   ].map((id) => data.people.find((p) => p.id === id)!);
 
   return (
-    <header className="sticky top-0 z-30 flex h-[68px] w-full items-center gap-3 bg-background/80 px-4 backdrop-blur md:px-8">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground md:hidden">
-        <Mountain className="h-[18px] w-[18px]" />
-      </span>
+    <header className="sticky top-0 z-30 flex h-[68px] w-full items-center gap-3 bg-white/60 px-4 backdrop-blur md:px-8">
+      <img src="/lonewolf-mark.svg" alt="" aria-hidden className="size-8 shrink-0 md:hidden" />
 
       <div className="hidden w-full max-w-md items-center lg:flex">
         <div className="relative w-full">

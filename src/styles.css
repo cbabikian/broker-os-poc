@@ -84,6 +84,7 @@
      Helix card shadow and no stroke, brand #236847 with brand-pale #e5ede7 for selected states. */
   --radius: 0.875rem;
   --background: #f9fafb;
+  --background-start: #e5ede7;
   --foreground: #111827;
   --card: #ffffff;
   --card-foreground: #111827;
@@ -108,7 +109,7 @@
   --chart-3: #f15423;
   --chart-4: #488563;
   --chart-5: #9ca3af;
-  --sidebar: #ffffff;
+  --sidebar: transparent;
   --sidebar-foreground: #111827;
   --sidebar-primary: #236847;
   --sidebar-primary-foreground: #ffffff;
@@ -176,7 +177,10 @@
   }
 
   body {
-    background-color: var(--color-background);
+    /* Foundation OS prototype (helix-3/prototypes/foundation-os globals.css): brand-pale fading to white is the one
+       background gradient in the app, on body so every page shows it. */
+    background: linear-gradient(to bottom, transparent, #ffffff) var(--background-start);
+    background-attachment: fixed;
     color: var(--color-foreground);
     font-family:
       "Instrument Sans",
