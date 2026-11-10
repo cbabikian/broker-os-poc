@@ -83,7 +83,11 @@ export interface TrainingRecord {
   verifiedBy?: string;
 }
 
-export type ClientContext = "brokerage" | "personal";
+/**
+ * Which of the person's clients the shell is showing. Phase 5: "all" (View all, the default) lists every transaction
+ * the person can see whichever client owns it; "brokerage" = Summit Realty Group only; "personal" = their own client.
+ */
+export type ClientContext = "all" | "brokerage" | "personal";
 
 export interface Licenses {
   brokerOS: boolean;
@@ -455,6 +459,8 @@ export interface Transaction {
   filedAt?: string;
   /** Offboarding released this deal to the departing agent (M11). */
   releasedTo?: string;
+  /** Phase 5: owned by the agent's personal client, not by Summit (lives in AppData.personalTransactions). */
+  owner?: "personal";
   /** Lab H2 (hypothesis): the reviewer this submission was assigned to (least open files in the office at submission). */
   reviewerId?: string;
   /** 4b (F): the AI's reading of the latest amendment, until someone confirms or dismisses it. */
@@ -622,9 +628,18 @@ export interface AppData {
   imports?: ChecklistImport[];
   /** 4a (D): cap ledger entries written when CDAs post (module on). */
   capLedger?: CapEntry[];
+  /** Phase 5: Lone Wolf Accounts, Platform users, invitations and identity providers (simulated). */
+  lwa?: LwaData;
+  /**
+   * Phase 5: transactions owned by people's PERSONAL clients. Another client's data: no Summit query reads this
+   * array, so brokerage staff never see them; the owner sees them under View all and Personal.
+   */
+  personalTransactions?: Transaction[];
 }
 
 import type { ChecklistImport } from "./importer";
+import type { LwaData } from "./lwa.types";
+export type * from "./lwa.types";
 export type { ChecklistImport };
 
 export interface MlsListing {

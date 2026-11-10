@@ -33,7 +33,10 @@ export type Action =
   // approve grant per office (critic P5: queue.view is a read right).
   | "review.nudge"
   // Lab H2 (critic X10): move a pending file to another reviewer in the office (own file: the assignee, in actions.ts).
-  | "review.assign";
+  | "review.assign"
+  // Phase 5: set people up (roles, offices, invitations) and configure sign-in providers.
+  | "users.manage"
+  | "idp.manage";
 
 const MATRIX: Record<Action, RoleId[]> = {
   "queue.view": ["reviewer", "tc", "office_manager", "broker"],
@@ -73,6 +76,9 @@ const MATRIX: Record<Action, RoleId[]> = {
   "review.notices": ["reviewer", "broker", "office_manager"],
   "review.nudge": ["reviewer", "broker", "office_manager"],
   "review.assign": ["broker", "office_manager"],
+  // Phase 5: the broker everywhere, an office manager in their own office and never above their own role (lwa.ts).
+  "users.manage": ["broker", "office_manager"],
+  "idp.manage": ["broker"],
 };
 
 /**
@@ -136,7 +142,7 @@ export const ROLE_LABEL: Record<RoleId, string> = {
 
 /** Broker OS (strict module + operating layer) is on for licensed brokerage context only. */
 export const brokerOSOn = (data: AppData, client: ClientContext) =>
-  client === "brokerage" && data.licenses.brokerOS;
+  client !== "personal" && data.licenses.brokerOS;
 
 export function visibleTransactions(
   data: AppData,
@@ -144,10 +150,18 @@ export function visibleTransactions(
   client: ClientContext,
 ): Transaction[] {
   // Critic N7: deals released to a departing agent leave Summit's pipeline (still openable by id).
+  // Phase 5: the person's own client is another client's data (its own array). "personal" shows only those;
+  // "all" (View all) shows Summit's and theirs together; "brokerage" shows Summit's only. Nothing disappears
+  // without the switcher saying which client is in view.
+  const mine = (data.personalTransactions ?? []).filter((t) => t.agentId === actor.id);
+  // A session a provider vouched for reaches only that provider's client until the person proves themselves.
+  const ses = data.lwa?.session;
+  const scoped = Boolean(ses && ses.via === "idp" && !ses.steppedUp && data.lwa!.idps.find((i) => i.id === ses.idpId)?.kind === "external");
+  const personal = scoped ? [] : mine;
+  if (client === "personal") return personal;
   const live = data.transactions.filter((t) => t.status !== "released");
-  if (client === "personal" || !can(actor, "tx.viewAll"))
-    return live.filter((t) => t.agentId === actor.id);
-  return live;
+  const summit = can(actor, "tx.viewAll") ? live : live.filter((t) => t.agentId === actor.id);
+  return client === "all" ? [...summit, ...personal] : summit;
 }
 
 /**
@@ -162,5 +176,6 @@ export const gatesApply = (data: AppData, tx: Transaction) =>
  * even after the licence lapses (they finish under the rules they started with).
  */
 export const strictFor = (data: AppData, client: ClientContext, tx: Transaction) =>
-  brokerOSOn(data, client) ||
-  (client === "brokerage" && Boolean(tx.brokerOSAtStart) && tx.status === "active");
+  // Phase 5: a deal the agent's personal client owns never gets the brokerage's rules, whatever view is open.
+  tx.owner !== "personal" && (brokerOSOn(data, client) ||
+  (client !== "personal" && Boolean(tx.brokerOSAtStart) && tx.status === "active"));

@@ -30,7 +30,7 @@ describe("4c fixtures: recorded model output, verified at the lines it cites", (
   it("six packages and 23 runs are loaded; the seed holds one deal per package on data version 10", () => {
     expect(PACKAGES.length).toBe(6);
     expect(RUNS.length).toBe(23);
-    expect(data().version).toBe(10);
+    expect(data().version).toBeGreaterThanOrEqual(10); // phase 5 bumps it to 11
     for (const p of PACKAGES) {
       const t = tx(`tx-4c-${p.id}`);
       expect(t.aiPackageId).toBe(p.id);

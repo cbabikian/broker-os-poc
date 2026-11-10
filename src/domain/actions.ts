@@ -9,6 +9,8 @@ import {
   PHASES,
 } from "./requirements";
 import { getState, update } from "./store";
+import { syncLwaSession } from "./actions.lwa";
+export * from "./actions.lwa";
 import type {
   ClientContext,
   Notice,
@@ -76,7 +78,11 @@ let seq = 0;
 const uid = (p: string) => `${p}-${Date.now().toString(36)}-${(seq++).toString(36)}`;
 
 // ---------- session ----------
-export const setActor = (id: string) => update((s) => void (s.session.actorId = id));
+export const setActor = (id: string) =>
+  update((s) => {
+    s.session.actorId = id;
+    syncLwaSession(s); // phase 5: the signed-in account always matches the persona in view
+  });
 export const setClient = (c: ClientContext) => update((s) => void (s.session.client = c));
 export const setTraceMode = (on: boolean) => update((s) => void (s.session.trace = on));
 export const setLicense = (key: "brokerOS" | "aiReview", on: boolean) =>

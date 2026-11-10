@@ -27,7 +27,8 @@ export interface State {
 const KEY = "brokeros-poc-v2";
 const initial = (): State => ({
   data: buildSeed(),
-  session: { actorId: "priya", client: "brokerage" },
+  // Phase 5: the shell opens on "View all" (every client the person belongs to), not on one client.
+  session: { actorId: "priya", client: "all" },
 });
 
 let state: State = initial();
@@ -82,6 +83,9 @@ export function update(fn: (draft: State) => void) {
 export function resetDemo() {
   const session = state.session;
   state = { ...initial(), session };
+  // Phase 5: the signed-in account follows the persona that stays in view.
+  const acc = state.data.lwa?.accounts.find((a) => a.personId === session.actorId);
+  if (state.data.lwa) state.data.lwa.session = acc ? { lwaId: acc.id, via: "persona", at: state.data.now } : null;
   setTemplateOverrides(state.data.onbTemplate);
   setReviewGrants(state.data.settings.reviewRights);
   persist();

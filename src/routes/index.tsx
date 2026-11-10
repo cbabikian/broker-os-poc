@@ -49,7 +49,7 @@ function Home() {
   const strict = brokerOSOn(data, client);
   const hour = new Date(data.now).getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const staffView = client === "brokerage" && actor.role !== "agent";
+  const staffView = client !== "personal" && actor.role !== "agent";
 
   return (
     <FoundationShell aspen="column" aspenExtras={<UpcomingCard />}>
@@ -64,19 +64,19 @@ function Home() {
             day: "numeric",
           })}{" "}
           · {ROLE_LABEL[actor.role]} ·{" "}
-          {client === "brokerage"
+          {client !== "personal"
             ? `Summit Realty Group · ${officeOf(data, actor.officeId)?.name}`
             : "Personal"}
         </p>
       </div>
 
       {/* Home banner at the top (Dan, Oct 31). Agents only; compact so their work stays in view. */}
-      {client === "brokerage" && strict && <SponsoredSlot />}
+      {client !== "personal" && strict && <SponsoredSlot />}
 
       <SecondPassBanner />
 
       {/* 4c (I): what the AI has for this person, with the place each item applies. */}
-      {client === "brokerage" && strict && <AiHomeSummary />}
+      {client !== "personal" && strict && <AiHomeSummary />}
 
       {!staffView && <AgentHome />}
       {staffView && actor.role === "reviewer" && <ReviewerHome strict={strict} />}
@@ -85,8 +85,8 @@ function Home() {
           <LeaderHome strict={strict} />
         )}
 
-      {client === "brokerage" && strict && <NoticesModule />}
-      {client === "brokerage" && strict && (
+      {client !== "personal" && strict && <NoticesModule />}
+      {client !== "personal" && strict && (
         <div className="mt-4 space-y-4">
           <CapProgressCard />
           <CommunitySnippet />
@@ -478,7 +478,7 @@ function UpcomingCard() {
   const now = new Date(data.now);
   const upcoming = data.events
     .filter((e) => new Date(e.start) >= new Date(now.toDateString()))
-    .filter((e) => (e.kind === "deal" ? e.txId && myTx.has(e.txId) : client === "brokerage"))
+    .filter((e) => (e.kind === "deal" ? e.txId && myTx.has(e.txId) : client !== "personal"))
     .sort((a, b) => a.start.localeCompare(b.start))
     .slice(0, 6);
   return (

@@ -54,7 +54,7 @@ function TransactionsPage() {
       .sort((a, b) => (a.t.closingDate ?? "9").localeCompare(b.t.closingDate ?? "9"));
   }, [data, actor, client, office, phase, q, strict]);
 
-  const staff = client === "brokerage" && can(actor, "tx.viewAll");
+  const staff = client !== "personal" && can(actor, "tx.viewAll");
 
   return (
     <FoundationShell wide>

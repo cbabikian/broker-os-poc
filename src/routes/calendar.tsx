@@ -39,7 +39,7 @@ function CalendarPage() {
     .filter((e) =>
       e.kind === "deal"
         ? e.txId && myTx.has(e.txId)
-        : client === "brokerage" || brokerOSOn(data, client),
+        : client !== "personal" || brokerOSOn(data, client),
     )
     .sort((a, b) => a.start.localeCompare(b.start));
 

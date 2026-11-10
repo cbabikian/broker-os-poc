@@ -103,11 +103,11 @@ function useEntries(): Entry[] {
       icon: ArrowLeftRight,
       children: [
         { label: "Transactions", to: "/transactions" },
-        ...(client === "brokerage" && can(actor, "queue.view")
+        ...(client !== "personal" && can(actor, "queue.view")
           ? [{ label: "Reviews", to: "/reviews" }]
           : []),
         { label: "Templates", to: placeholder("transact/templates") },
-        ...(client === "brokerage" && can(actor, "rules.manage")
+        ...(client !== "personal" && can(actor, "rules.manage")
           ? [{ label: "Checklists", to: "/checklists" }]
           : []),
       ],
@@ -391,7 +391,7 @@ function OwnershipSwitcher({ collapsed }: { collapsed: boolean }) {
             <Eye className="size-[18px] text-sidebar-foreground/75" />
           ) : (
             <>
-              {client === "brokerage" ? (
+              {client !== "personal" ? (
                 <SummitMark />
               ) : (
                 <User className="size-5 text-muted-foreground" />

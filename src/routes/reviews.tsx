@@ -104,7 +104,7 @@ function ReviewsPage() {
     [all, lane, office, funding, kind, mine, actor, data, strict],
   );
 
-  if (!can(actor, "queue.view") || client !== "brokerage")
+  if (!can(actor, "queue.view") || client === "personal")
     return (
       <FoundationShell>
         <PageHeader eyebrow="Transact" icon={ClipboardCheck} title="Reviews" />

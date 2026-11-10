@@ -127,7 +127,7 @@ function TransactionRecord() {
     tx.lane === "approved" &&
     tx.phase === "post_closing" &&
     !tx.filedAt;
-  const staff = can(actor, "queue.view") && client === "brokerage";
+  const staff = can(actor, "queue.view") && client !== "personal";
   const amendmentRule = TX_STATE_DEFAULTS.find(
     (r) =>
       r.title === "Amendment to Extend Closing Date" && r.side === tx.side && r.txType === tx.type,
