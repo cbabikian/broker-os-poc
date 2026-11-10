@@ -16,6 +16,7 @@ import {
   tracedIn4a,
   tracedIn4b,
   tracedIn4c,
+  tracedIn5,
   tracedUnderRules,
 } from "@/trace/phases";
 
@@ -40,7 +41,7 @@ function TracePage() {
     search.tab === "learning" ? "learning" : "features",
   );
   const [phase, setPhase] = useState<
-    "all" | "1" | "2" | "3" | "4a" | "new4a" | "lab" | "4b" | "4c"
+    "all" | "1" | "2" | "3" | "4a" | "new4a" | "lab" | "4b" | "4c" | "5"
   >("all");
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<string | null>(null);
@@ -58,7 +59,9 @@ function TracePage() {
                   ? isHypothesis(f)
                   : phase === "4b"
                     ? tracedIn4b(f)
-                    : phase === "4c"
+                    : phase === "5"
+                      ? tracedIn5(f)
+                      : phase === "4c"
                       ? tracedIn4c(f)
                       : String(phaseOf(f)) === phase)),
       ),
@@ -81,7 +84,7 @@ function TracePage() {
   return (
     <FoundationShell>
       <PageHeader
-        eyebrow="Prototype · lab run 4c · Nov 9"
+        eyebrow="Prototype · phase 5 (onboarding) · Nov 9"
         icon={FileSearch}
         title="Evidence trace"
         subtitle="Every feature in this prototype, the evidence and decisions behind it, what it would take to build, and what the AI critic said. Turn on Evidence tags from the flask in the top bar to see them on the screens themselves."
@@ -163,6 +166,7 @@ function TracePage() {
                   label: "New in 4c (AI reads)",
                   count: FEATURES.filter(tracedIn4c).length,
                 },
+                { value: "5", label: "Phase 5 (onboarding)", count: FEATURES.filter(tracedIn5).length },
               ]}
             />
           </div>

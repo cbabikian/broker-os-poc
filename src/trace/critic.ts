@@ -54,6 +54,11 @@ export const CRITIC_RUNS = [
     scope: "Lab run 4c: plan (P1–P18, before building) and build (X1–X18, pre-fix snapshot 3f14544)",
     file: "products/broker-os/poc-v4/critic-2026-11-09-lab-4c.md",
   },
+  {
+    date: "2026-11-09",
+    scope: "Phase 5 (onboarding): plan (P1–P18, before building) and build critic",
+    file: "products/broker-os/poc-v5/critic-2026-11-09-phase-5.md",
+  },
 ];
 
 const f = (
@@ -64,6 +69,35 @@ const f = (
 ): CriticFinding => ({ id, sev, state, text });
 
 export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
+  // ---- Phase 5 (onboarding), plan critic P1–P18, 2026-11-09 (before any code)
+  "invite-landing": [
+    f("P1", "blocker", "fixed", "An account could be created on an address nobody proved (a copied invitation link). Only the emailed link carries a mail token; a copied link needs a code to the invited address; every account records when its email was verified."),
+    f("P7", "major", "fixed", "'Use this account' while signed in as someone else let any signed-in person take an invitation. It now needs a code sent to the invited address, and the record keeps which account accepted."),
+    f("P14", "major", "fixed", "Re-send, wrong address and 'already accepted' had no path. Re-send makes a new invitation and the old link says so; one 'ask for a new one' per invitation; accepted → sign in."),
+  ],
+  "self-signup": [
+    f("P18", "minor", "fixed", "Entry points revealed whether an address has an account. Sign-up, sign-in by code and recovery answer the same for every address."),
+  ],
+  "sso-auto-create": [
+    f("P2", "blocker", "fixed", "Auto-linking by email let a provider attach itself to an existing account. Default is confirm for every provider; outside providers have no setting to skip it."),
+    f("P3", "blocker", "fixed", "A provider could assert any address and its session reached everything. Auto-create is limited to the provider's claimed domains; a provider-vouched session reaches that client only until the person steps up."),
+    f("P5", "blocker", "fixed", "A mailbox code was accepted as proof when the organisation runs the mailbox. Not offered when the address is client-managed and the account has other clients; password or backup contact instead. 'This isn't my account' releases an address only inside the provider's own domains."),
+  ],
+  "recovery-contact": [
+    f("P4", "blocker", "fixed", "The backup contact was a single factor an attacker could swap. Changing it needs a proven session, the sign-in address is told, and it can't recover for 7 days; an email move waits 7 days and the old address can cancel."),
+    f("P15", "minor", "accepted", "A backup at the same organisation fails with the primary: warned on entry. Support-assisted recovery is a labelled stub (not built)."),
+  ],
+  "user-setup-invite": [
+    f("P6", "blocker", "fixed", "Any admin could grant any role anywhere. Roles no higher than your own, your offices only; the only managing broker can't be demoted or deactivated; nobody deactivates themselves."),
+    f("P10", "major", "fixed", "Membership and persona could drift apart. One write updates both; an invariant test checks every active user has an account and a matching persona."),
+  ],
+  "migration-auto-create": [
+    f("P13", "major", "fixed", "Duplicates and shared addresses in a legacy batch were unhandled. Same person in two products is merged by email; a shared address is stopped and listed for the admin; a deactivated user is refused."),
+  ],
+  "client-view-all": [
+    f("P8", "major", "fixed", "A removed membership vanished with no trace. The switcher and the account page keep it listed with the end date."),
+    f("P9", "major", "fixed", "View all could apply the brokerage's rules to a personal deal or show it to staff. Personal deals live in their own array, open as a labelled light view for their owner only, and the strict module never applies to them."),
+  ],
   // ---- Lab run 4a-exploratory (X1–X17), 2026-11-07
   "review-by-closing": [
     f("X1", "major", "fixed", "The per-office review point was a label with no effect. It now moves the due date: 'at submission' = lead days before closing, 'at funding' = the closing date; the card and copy say two points, not three."),

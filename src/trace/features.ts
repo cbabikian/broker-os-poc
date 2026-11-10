@@ -2,6 +2,7 @@ import { FEATURES_4A } from "./features.4a";
 import { FEATURES_LAB } from "./features.lab";
 import { FEATURES_4B } from "./features.4b";
 import { FEATURES_4C } from "./features.4c";
+import { FEATURES_5 } from "./features.5";
 import type { FeatureTrace, SourceKey } from "./types";
 
 /**
@@ -871,5 +872,7 @@ FEATURES.push(...FEATURES_LAB);
 FEATURES.push(...FEATURES_4B);
 /** Lab run 4c (2026-11-09): AI that reads the file (recorded model output), same process (cards.4c.ts, session lab-4c, judge run lab-4c). */
 FEATURES.push(...FEATURES_4C);
+// Phase 5 (lab run 5): onboarding.
+FEATURES.push(...FEATURES_5);
 
 export const featureById = (id: string) => FEATURES.find((f) => f.id === id);

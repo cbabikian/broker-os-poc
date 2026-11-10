@@ -466,3 +466,21 @@ describe("dead ends = 0: every branch a person can land on names a way forward",
     for (const k of sso) expect(SSO_NEXT[k].length, k).toBeGreaterThan(10);
   });
 });
+
+describe("scenario reset", () => {
+  it("puts accounts, invitations, personas and roles back; other phases' data is untouched", () => {
+    const tasks = data().tasks.length;
+    ok(A.setUserAccess("usr-dana", "reviewer", ["aus"]));
+    A.lwaSignOut();
+    ok(A.lwaSignInPassword("riley.chen@mailbox.example", DEMO_PASSWORD));
+    ok(A.lwaAcceptInvitation("inv-riley"));
+    const people = data().people.length;
+    ok(A.resetOnboarding());
+    expect(data().people.length).toBe(people - 1);
+    expect(person("dana").role).toBe("tc");
+    expect(user("usr-riley").status).toBe("invited");
+    expect(data().tasks.length).toBe(tasks);
+    expect(L.identityProblems(data())).toEqual([]);
+    expect(lwa().session?.lwaId).toBe(`lwa-${getState().session.actorId}`);
+  });
+});

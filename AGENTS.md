@@ -228,3 +228,34 @@ critic finding that was fixed in the domain gets a regression test there.
 - **Trace:** `cards.4c.ts` (committed first), reads logged under session `lab-4c`, judge run `lab-4c` (28/28), generated
   `citations.lab-4c.gen.ts` / `retrieval.lab-4c.gen.ts`, `features.4c.ts`; filter "New in 4c (AI reads)" on `/trace`.
 - Tests: `tests/domain4c.test.ts`, `tests/aiScenarios.test.ts`, `tests/relevance4c.test.ts`.
+
+## Phase 5: getting people in (onboarding), 2026-11-09
+
+Platform work shown in the Foundation shell (not Broker OS: no `<BrokerOSTag />`). Everything is simulated: no real
+Auth0 tenant, provider, mailbox or SMS; messages go to a prototype inbox (`data.lwa.outbox`).
+
+- **Model** (`domain/lwa.types.ts`, on `AppData.lwa`): `LwaAccount` (the person's login; theirs, not a client's),
+  `PlatformUser` (their membership in Summit: role, offices, status; mirrored to `Person` in the same write),
+  `Invitation` (14 days; the emailed link carries a `mailToken`, a copied link does not), `IdentityProvider` (system =
+  TransactionDesk / zipForms; external = "Northline Franchise SSO" with claimed domains), one-time codes (purpose +
+  subject bound, single use, 10 minutes, 5 tries), the session, an identity clock offset. Personal-client deals live in
+  `AppData.personalTransactions` (`tx.owner === "personal"`), never in `transactions`.
+- **Rules** (`domain/lwa.ts`, pure): three resolvers decide what a person sees next, so no screen asks whether they
+  have an account: `resolveInvite`, `resolveSso`, `resolveSignup`. `proofOptions` decides which proof counts (a code to
+  a client-managed mailbox is not proof when the account has other clients). `clientsFor`, `userStage` / `stuckReason` /
+  `funnel`, `grantableRoles` / `manageableOffices` / `canManageUser`, `migrationRows`, `identityProblems` (invariant).
+- **Writes** (`domain/actions.lwa.ts`, re-exported from `actions.ts`): every pre-sign-in write takes a proof and checks
+  it in the action; every admin write checks `users.manage` / `idp.manage`, role rank and offices. Results are
+  `{ ok } | { ok: false, error }`. Security settings need a session the person proved (not a provider-vouched one).
+- **Client context:** `ClientContext = "all" | "brokerage" | "personal"`, default `"all"` (View all). Test for the
+  brokerage context with `client !== "personal"`, never `=== "brokerage"`. `strictFor` is false for a personal deal.
+- **UI:** `/users` (People with the stuck funnel, Sign-in providers, Brought over), `/account`, `/lwa` (standalone
+  sign-in screens in `features/lwa/LwaFlow.tsx`, built from `features/lwa/ui.tsx`; look follows the earlier "LWA
+  Onboarding v2" proposal), the switcher in `SideNav.tsx`, the "N more elsewhere" line and Client column on
+  `/transactions`, `RecoveryNudge` on Home, twelve walks on `/scenarios` (`features/lwa/scenarios.ts`).
+- **Don't** tell an admin whether an address already has an account; don't add a setting that lets an outside provider
+  link to an existing account without the person confirming; don't sign a person out because a link was for another
+  address. Seed data: `.example` domains and invented names only (`domain/seed.5.ts`, data version 11).
+- **Trace:** `cards.5.ts` (committed first, ea1e4b7), reads under session `lab-5`, judge run `lab-5` (24/24), generated
+  `citations.lab-5.gen.ts` / `retrieval.lab-5.gen.ts`, `features.5.ts`; filter "Phase 5 (onboarding)" on `/trace`.
+- Tests: `tests/domain5.test.ts`, `tests/relevance5.test.ts`.

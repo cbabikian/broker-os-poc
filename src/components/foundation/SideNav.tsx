@@ -12,6 +12,8 @@ import {
   ChevronDown,
   DoorOpen,
   Eye,
+  Layers,
+  UserCog,
   FileText,
   Heart,
   Home,
@@ -33,6 +35,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -41,6 +44,8 @@ import { SummitMark } from "./SummitMark";
 import { setClient } from "@/domain/actions";
 import { brokerOSOn, can } from "@/domain/permissions";
 import { useActor, useData, useSession } from "@/domain/store";
+import { clientsFor } from "@/domain/lwa";
+import { TraceTag } from "@/trace/TraceUI";
 
 /*
  * Foundation OS left navigation, matched to the Helix 3 Foundation OS prototype
@@ -164,6 +169,13 @@ function useEntries(): Entry[] {
     );
     return limited;
   }
+
+  // Phase 5: setting people up is a Platform job (not Broker OS): the broker, or an office manager for their office.
+  if (can(actor, "users.manage"))
+    entries.push(
+      { kind: "section", label: "Administration" },
+      { kind: "item", label: "Users", icon: UserCog, to: "/users" },
+    );
 
   entries.push(
     { kind: "section", label: "Connected Tools" },
@@ -362,26 +374,25 @@ function RailIcon({
   );
 }
 
+/**
+ * Phase 5 (client-view-all): the client switcher. It used to open on one client ("Summit Realty Group") and hide
+ * everything the other client owned, which read as transactions disappearing. It now opens on "View all" and
+ * lists each client under it; a client the person no longer belongs to stays listed, greyed, with the date.
+ */
 function OwnershipSwitcher({ collapsed }: { collapsed: boolean }) {
   const { client } = useSession();
   const data = useData();
   const actor = useActor();
-  const options = [
-    {
-      id: "brokerage" as const,
-      label: "Summit Realty Group",
-      sub: data.licenses.brokerOS ? "Brokerage · Broker OS" : "Brokerage · Transact",
-    },
-    { id: "personal" as const, label: actor.name, sub: "Personal" },
-  ];
+  const { rows: options, former } = clientsFor(data, actor);
   const current = options.find((o) => o.id === client) ?? options[0]!;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          title={`Viewing ownership: ${current.label}`}
-          aria-label="View ownership"
+          title={`Showing: ${current.label}`}
+          aria-label="Switch client"
+          data-client={client}
           className={cn(
             "flex w-full items-center gap-2 rounded-xl text-left text-sm transition-colors hover:bg-secondary",
             collapsed ? "mx-auto size-10 justify-center" : "px-3 py-2",
@@ -391,7 +402,9 @@ function OwnershipSwitcher({ collapsed }: { collapsed: boolean }) {
             <Eye className="size-[18px] text-sidebar-foreground/75" />
           ) : (
             <>
-              {client !== "personal" ? (
+              {client === "all" ? (
+                <Layers className="size-5 text-primary" />
+              ) : client === "brokerage" ? (
                 <SummitMark />
               ) : (
                 <User className="size-5 text-muted-foreground" />
@@ -401,7 +414,7 @@ function OwnershipSwitcher({ collapsed }: { collapsed: boolean }) {
                   {current.label}
                 </span>
                 <span className="block truncate text-[11px] text-muted-foreground">
-                  {current.sub}
+                  {client === "all" ? `${options.length - 1} clients` : current.sub}
                 </span>
               </span>
               <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
@@ -409,19 +422,42 @@ function OwnershipSwitcher({ collapsed }: { collapsed: boolean }) {
           )}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side={collapsed ? "right" : "bottom"} className="w-64">
-        <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          View ownership
+      <DropdownMenuContent align="start" side={collapsed ? "right" : "bottom"} className="w-72">
+        <DropdownMenuLabel className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Show <TraceTag id="client-view-all" />
         </DropdownMenuLabel>
-        {options.map((o) => (
-          <DropdownMenuItem key={o.id} onSelect={() => setClient(o.id)} className="gap-2">
+        {options.map((o, i) => (
+          <div key={o.id}>
+            {i === 1 && (
+              <DropdownMenuLabel className="pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Your clients
+              </DropdownMenuLabel>
+            )}
+            <DropdownMenuItem onSelect={() => setClient(o.id)} className="gap-2" data-client-option={o.id}>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{o.label}</span>
+                <span className="block truncate text-xs text-muted-foreground">{o.sub}</span>
+              </span>
+              {o.id === client && <Check className="size-4 text-primary" />}
+            </DropdownMenuItem>
+          </div>
+        ))}
+        {former.map((f) => (
+          <DropdownMenuItem key={f.name} disabled className="gap-2 opacity-70">
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">{o.label}</span>
-              <span className="block truncate text-xs text-muted-foreground">{o.sub}</span>
+              <span className="block truncate font-medium">{f.name}</span>
+              <span className="block truncate text-xs text-muted-foreground">
+                No longer a member since {f.endedAt.slice(0, 10)}
+              </span>
             </span>
-            {o.id === client && <Check className="size-4 text-primary" />}
           </DropdownMenuItem>
         ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/account" className="text-xs text-muted-foreground">
+            Your account and clients
+          </Link>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

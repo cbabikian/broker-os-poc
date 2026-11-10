@@ -3,12 +3,14 @@
  * lists the steps and says what the AI should find (a promise the fixtures keep: tests/aiScenarios.test.ts checks it).
  * A demo tool, not a product feature: the trace labels it a design choice. Reset restores that one deal's subtree.
  */
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Play, RotateCcw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
 import { Btn, Card, Chip, PageHeader } from "@/components/kit";
-import { resetScenario, setActor, setLicense } from "@/domain/actions";
+import { lwaSignInPassword, lwaSignOut, resetOnboarding, resetScenario, setActor, setClient, setLicense } from "@/domain/actions";
+import { DEMO_PASSWORD } from "@/domain/seed.5";
+import { ONB_SCENARIOS, type OnbScenario } from "@/features/lwa/scenarios";
 import { personOf } from "@/domain/format";
 import { useData } from "@/domain/store";
 import { SCENARIOS, type Scenario } from "@/features/ai/scenarios";
@@ -28,7 +30,7 @@ function Scenarios() {
     <FoundationShell>
       <PageHeader
         title="Scenarios"
-        subtitle="Scripted walks through the AI, two or more per flow. Start one as its persona; reset puts that file back the way the demo seeds it."
+        subtitle="Scripted walks through the prototype. Start one as its persona; reset puts the data back the way the demo seeds it."
         actions={<Ai4cTag />}
       />
       <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -42,6 +44,9 @@ function Scenarios() {
           </Btn>
         )}
       </div>
+      <OnboardingScenarios />
+      <h2 className="mb-1 mt-8 text-lg font-semibold">AI reads the file (4c)</h2>
+      <p className="mb-3 text-sm text-muted-foreground">Scripted walks through the AI, two or more per flow.</p>
       <div className="grid gap-4 md:grid-cols-2">
         {SCENARIOS.map((s) => {
           const tx = data.transactions.find((t) => t.id === s.txId);
@@ -90,5 +95,66 @@ function Scenarios() {
         })}
       </div>
     </FoundationShell>
+  );
+}
+
+const TAG_TONE: Record<OnbScenario["tag"], "info" | "brand" | "muted"> = { Changed: "info", "New platform work": "brand", "Today, kept": "muted" };
+
+/** Phase 5: getting people in. Each walk says what happens today and whether the prototype keeps, changes or adds to it. */
+function OnboardingScenarios() {
+  const navigate = useNavigate();
+  const start = (sc: OnbScenario) => {
+    if (sc.persona) {
+      setActor(sc.persona);
+      setClient("all");
+    } else {
+      lwaSignOut();
+      if (sc.signInAs) lwaSignInPassword(sc.signInAs, DEMO_PASSWORD);
+    }
+    void navigate(sc.start as never);
+  };
+  return (
+    <section data-testid="onboarding-scenarios">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h2 className="text-lg font-semibold">Getting people in (phase 5)</h2>
+        <Chip tone="muted">Simulated: nothing is sent, no real provider is called</Chip>
+        <span className="flex-1" />
+        <Btn
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            resetOnboarding();
+            toast.success("Accounts, invitations and providers are back to the seed");
+          }}
+        >
+          <RotateCcw className="size-3.5" /> Reset onboarding data
+        </Btn>
+      </div>
+      <p className="mb-3 text-sm text-muted-foreground">
+        Twelve walks across the seven flows. The sign-in screens stand alone (the person is not inside yet) with a prototype inbox beside them that shows the emails and codes they would receive.
+      </p>
+      <div className="grid gap-4 md:grid-cols-2">
+        {ONB_SCENARIOS.map((sc) => (
+          <Card key={sc.id} title={sc.title} action={<><Chip tone={TAG_TONE[sc.tag]}>{sc.tag}</Chip><TraceTag id={sc.feature} /></>}>
+            <ol className="list-decimal space-y-1 pl-5 text-sm">
+              {sc.steps.map((st, i) => (
+                <li key={i}>{st}</li>
+              ))}
+            </ol>
+            <p className="mt-2 rounded-lg bg-brand-soft/40 px-3 py-2 text-xs">
+              <b>Should happen:</b> {sc.expect}
+            </p>
+            <p className="mt-1.5 px-3 text-xs text-muted-foreground">
+              <b>Today:</b> {sc.today}
+            </p>
+            <div className="mt-3">
+              <Btn size="sm" onClick={() => start(sc)}>
+                <Play className="size-3.5" /> Start{sc.persona ? ` as ${sc.persona[0]!.toUpperCase()}${sc.persona.slice(1)}` : sc.signInAs ? " signed in as Harper" : " signed out"}
+              </Btn>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </section>
   );
 }

@@ -10,6 +10,7 @@ import {
   EmptyState,
   FundingChip,
   LaneChip,
+  PageHeader,
   PersonChip,
   StageTrack,
 } from "@/components/kit";
@@ -71,6 +72,8 @@ function TransactionRecord() {
   const data = useData();
   const actor = useActor();
   const { client } = useSession();
+  // Phase 5: a deal the person's own client owns opens for its owner only (another client's data).
+  const personal = (data.personalTransactions ?? []).find((t) => t.id === txId && t.agentId === actor.id);
   const tx = data.transactions.find((t) => t.id === txId);
   const [tab, setTab] = useState<Tab>((search.tab as Tab) ?? "overview");
   const [wizard, setWizard] = useState(false);
@@ -100,6 +103,23 @@ function TransactionRecord() {
     }
   };
 
+  if (!tx && personal)
+    return (
+      <FoundationShell>
+        <PageHeader eyebrow="Transact · Personal" title={personal.address} subtitle={`${personal.city} · ${personal.ref}`} actions={<Chip tone="info">Personal</Chip>} />
+        <Card title="This transaction belongs to your personal client">
+          <p className="text-sm text-muted-foreground">
+            You created it under your own account, so Summit Realty Group can't see it and its checklists and reviews don't apply. It shows under <b>View all</b> and <b>Personal</b>. Working inside a personal deal is plain Transact and is not rebuilt in this prototype.
+          </p>
+          <dl className="mt-3 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+            <div><dt className="text-xs text-muted-foreground">Price</dt><dd className="font-medium">${personal.price.toLocaleString("en-US")}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Phase</dt><dd className="font-medium">{PHASE_LABEL[personal.phase]}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Closing</dt><dd className="font-medium">{personal.closingDate ?? "Not set"}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Owner</dt><dd className="font-medium">{actor.name} (Personal)</dd></div>
+          </dl>
+        </Card>
+      </FoundationShell>
+    );
   if (!tx)
     return (
       <FoundationShell>

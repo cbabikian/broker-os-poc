@@ -6,6 +6,7 @@
  */
 import { getState, update, type State } from "./store";
 import { can, ROLE_LABEL } from "./permissions";
+import { buildSeed } from "./seed";
 import {
   accountByEmail,
   accountById,
@@ -203,6 +204,24 @@ export function lwaSignInWithCode(codeId: string): Res {
     return { ok: true };
   });
 }
+/**
+ * Sign-up starts with the address alone. The answer is the same for every address (critic P18): a code is on its
+ * way. Which code (sign in to the account that exists, or confirm a new address) is decided here.
+ */
+export function lwaStartSignup(email: string): Res<{ codeId: string; sentTo: string }> {
+  if (!validEmail(email)) return fail("Enter a valid email address");
+  const acc = accountByEmail(getState().data.lwa!, email);
+  const r = acc ? lwaRequestCode("signin", acc.id) : lwaRequestCode("verify-email", norm(email));
+  return r.ok ? { ...r, sentTo: maskEmail(email) } : r;
+}
+/** The code was right: an existing account is signed in; a new address goes on to create (the code stays as its proof). */
+export function lwaContinueSignup(codeId: string): Res<{ exists: boolean }> {
+  const c = getState().data.lwa!.codes.find((x) => x.id === codeId);
+  if (!c?.verifiedAt) return fail("Enter the code first.");
+  if (c.purpose !== "signin") return { ok: true, exists: false };
+  const r = lwaSignInWithCode(codeId);
+  return r.ok ? { ok: true, exists: true } : r;
+}
 export const lwaSignOut = () => run((s, lwa) => ((lwa.session = null), { ok: true }));
 /** A session that came in through a client's provider reaches only that client until the person proves themselves. */
 export const sessionScoped = (lwa: LwaData | undefined) => {
@@ -315,6 +334,8 @@ export interface CreateAccountInput {
   proof: { kind: "mail-token"; inviteId: string; token: string } | { kind: "code"; codeId: string } | { kind: "idp"; idpId: string; assertion: SsoAssertion };
   /** Accept this invitation as part of creating the account. */
   inviteId?: string;
+  /** The person arrived through a provider and proved the address by a code: join the client through that provider. */
+  idpJoin?: { idpId: string; assertion: SsoAssertion };
 }
 export function lwaCreateAccount(input: CreateAccountInput): Res<{ lwaId: string }> {
   return run((s, lwa, now) => {
@@ -337,7 +358,15 @@ export function lwaCreateAccount(input: CreateAccountInput): Res<{ lwaId: string
       if (!idp || b.kind !== "create-form" || !b.emailProven || norm(p.assertion.email) !== email) return fail("Confirm your email address first.");
       via = "sso-form";
     }
-    if (p.kind !== "idp" && (input.password ?? "").length < 8) return fail("Choose a password of at least 8 characters");
+    // Arrived through a provider but proved the address by a code: only for the address that provider asserted.
+    let join: IdentityProvider | undefined;
+    if (input.idpJoin) {
+      join = lwa.idps.find((i) => i.id === input.idpJoin!.idpId);
+      const b = resolveSso(s.data, input.idpJoin.idpId, input.idpJoin.assertion);
+      if (!join || b.kind !== "create-form" || norm(input.idpJoin.assertion.email) !== email) return fail("That sign-in can't be used here.");
+    }
+    // A provider sign-in needs no password (as today: auto-created accounts have one nobody knows).
+    if (p.kind !== "idp" && !join && (input.password ?? "").length < 8) return fail("Choose a password of at least 8 characters");
     const acc = newAccount(lwa, now, { email, firstName: input.firstName, lastName: input.lastName, via, ...(input.password ? { password: input.password } : {}) });
     if (inv) {
       const user = lwa.users.find((u) => u.id === inv.userId)!;
@@ -347,6 +376,10 @@ export function lwaCreateAccount(input: CreateAccountInput): Res<{ lwaId: string
       activate(s, lwa, now, user, acc);
     }
     if (idp && p.kind === "idp") joinThroughIdp(s, lwa, now, idp, p.assertion, acc, "confirmed");
+    if (p.kind === "code" && input.idpJoin && join) {
+      idp = join;
+      joinThroughIdp(s, lwa, now, join, input.idpJoin.assertion, acc, "confirmed");
+    }
     startSession(s, lwa, now, acc, idp ? "idp" : "created", idp?.id);
     lwa.session!.at = acc.createdAt;
     return { ok: true, lwaId: acc.id };
@@ -713,3 +746,22 @@ export function updateIdp(idpId: string, patch: Partial<Pick<IdentityProvider, "
   });
 }
 export { domainOf as lwaDomainOf };
+
+/** Scenarios: put the identity data (and the personas created by accepting invitations) back the way the seed has it. */
+export function resetOnboarding(): Res {
+  const fresh = buildSeed();
+  update((s) => {
+    const created = new Set(s.data.lwa?.createdPersonIds ?? []);
+    s.data.people = s.data.people.filter((p) => !created.has(p.id));
+    // Role, office and active state of the seeded personas go back too (the admin walks change them).
+    for (const p of s.data.people) {
+      const seed = fresh.people.find((x) => x.id === p.id);
+      if (seed) Object.assign(p, { role: seed.role, title: seed.title, officeId: seed.officeId }), seed.inactive ? (p.inactive = true) : delete p.inactive;
+    }
+    s.data.lwa = fresh.lwa!;
+    s.data.personalTransactions = fresh.personalTransactions!;
+    if (!s.data.people.some((p) => p.id === s.session.actorId)) s.session.actorId = "melissa";
+    syncLwaSession(s);
+  });
+  return { ok: true };
+}

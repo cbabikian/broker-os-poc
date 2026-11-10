@@ -19,7 +19,9 @@ export const tracedIn4b = (f: FeatureTrace) => f.traceRun === "4b";
 /** Lab run 4c: the AI-reads-the-file entries. */
 export const tracedIn4c = (f: FeatureTrace) => f.traceRun === "lab-4c";
 /** Every evidence-rule run (read-order stats). */
-export const tracedUnderRules = (f: FeatureTrace) => tracedIn4a(f) || tracedIn4b(f) || tracedIn4c(f);
+/** Phase 5 (lab run 5): onboarding. */
+export const tracedIn5 = (f: FeatureTrace) => f.traceRun === "lab-5";
+export const tracedUnderRules = (f: FeatureTrace) => tracedIn4a(f) || tracedIn4b(f) || tracedIn4c(f) || tracedIn5(f);
 
 export interface PhaseSummary {
   phase: PocPhase;
@@ -210,7 +212,7 @@ export const EVOLUTION: EvolutionScenario[] = [
 ];
 
 export const featuresByPhase = () => {
-  const out: Record<PocPhase, FeatureTrace[]> = { 1: [], 2: [], 3: [], 4: [] };
+  const out: Record<PocPhase, FeatureTrace[]> = { 1: [], 2: [], 3: [], 4: [], 5: [] };
   for (const f of FEATURES) out[phaseOf(f)].push(f);
   return out;
 };

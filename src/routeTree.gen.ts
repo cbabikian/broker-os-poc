@@ -10,10 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as ChecklistsRouteImport } from './routes/checklists'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as FundingRouteImport } from './routes/funding'
+import { Route as LwaRouteImport } from './routes/lwa'
 import { Route as NoticesRouteImport } from './routes/notices'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PromosRouteImport } from './routes/promos'
@@ -23,6 +25,7 @@ import { Route as ScenariosRouteImport } from './routes/scenarios'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as TraceRouteImport } from './routes/trace'
 import { Route as TransactionsRouteImport } from './routes/transactions'
+import { Route as UsersRouteImport } from './routes/users'
 import { Route as OnboardingRecruitIdRouteImport } from './routes/onboarding_.$recruitId'
 import { Route as PSplatRouteImport } from './routes/p.$'
 import { Route as ReviewsTxIdRouteImport } from './routes/reviews_.$txId'
@@ -78,6 +81,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CalendarRoute = CalendarRouteImport.update({
   id: '/calendar',
   path: '/calendar',
@@ -96,6 +104,11 @@ const CommunityRoute = CommunityRouteImport.update({
 const FundingRoute = FundingRouteImport.update({
   id: '/funding',
   path: '/funding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LwaRoute = LwaRouteImport.update({
+  id: '/lwa',
+  path: '/lwa',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NoticesRoute = NoticesRouteImport.update({
@@ -141,6 +154,11 @@ const TraceRoute = TraceRouteImport.update({
 const TransactionsRoute = TransactionsRouteImport.update({
   id: '/transactions',
   path: '/transactions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UsersRoute = UsersRouteImport.update({
+  id: '/users',
+  path: '/users',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRecruitIdRoute = OnboardingRecruitIdRouteImport.update({
@@ -391,10 +409,12 @@ const V3TransactionsTxIdRoute = V3TransactionsTxIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/calendar': typeof CalendarRoute
   '/checklists': typeof ChecklistsRoute
   '/community': typeof CommunityRoute
   '/funding': typeof FundingRoute
+  '/lwa': typeof LwaRoute
   '/notices': typeof NoticesRoute
   '/onboarding': typeof OnboardingRoute
   '/promos': typeof PromosRoute
@@ -404,6 +424,7 @@ export interface FileRoutesByFullPath {
   '/tasks': typeof TasksRoute
   '/trace': typeof TraceRoute
   '/transactions': typeof TransactionsRoute
+  '/users': typeof UsersRoute
   '/onboarding/$recruitId': typeof OnboardingRecruitIdRoute
   '/p/$': typeof PSplatRoute
   '/reviews/$txId': typeof ReviewsTxIdRoute
@@ -456,10 +477,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/calendar': typeof CalendarRoute
   '/checklists': typeof ChecklistsRoute
   '/community': typeof CommunityRoute
   '/funding': typeof FundingRoute
+  '/lwa': typeof LwaRoute
   '/notices': typeof NoticesRoute
   '/onboarding': typeof OnboardingRoute
   '/promos': typeof PromosRoute
@@ -469,6 +492,7 @@ export interface FileRoutesByTo {
   '/tasks': typeof TasksRoute
   '/trace': typeof TraceRoute
   '/transactions': typeof TransactionsRoute
+  '/users': typeof UsersRoute
   '/onboarding/$recruitId': typeof OnboardingRecruitIdRoute
   '/p/$': typeof PSplatRoute
   '/reviews/$txId': typeof ReviewsTxIdRoute
@@ -522,10 +546,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/calendar': typeof CalendarRoute
   '/checklists': typeof ChecklistsRoute
   '/community': typeof CommunityRoute
   '/funding': typeof FundingRoute
+  '/lwa': typeof LwaRoute
   '/notices': typeof NoticesRoute
   '/onboarding': typeof OnboardingRoute
   '/promos': typeof PromosRoute
@@ -535,6 +561,7 @@ export interface FileRoutesById {
   '/tasks': typeof TasksRoute
   '/trace': typeof TraceRoute
   '/transactions': typeof TransactionsRoute
+  '/users': typeof UsersRoute
   '/onboarding_/$recruitId': typeof OnboardingRecruitIdRoute
   '/p/$': typeof PSplatRoute
   '/reviews_/$txId': typeof ReviewsTxIdRoute
@@ -589,10 +616,12 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/account'
     | '/calendar'
     | '/checklists'
     | '/community'
     | '/funding'
+    | '/lwa'
     | '/notices'
     | '/onboarding'
     | '/promos'
@@ -602,6 +631,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/trace'
     | '/transactions'
+    | '/users'
     | '/onboarding/$recruitId'
     | '/p/$'
     | '/reviews/$txId'
@@ -654,10 +684,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/account'
     | '/calendar'
     | '/checklists'
     | '/community'
     | '/funding'
+    | '/lwa'
     | '/notices'
     | '/onboarding'
     | '/promos'
@@ -667,6 +699,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/trace'
     | '/transactions'
+    | '/users'
     | '/onboarding/$recruitId'
     | '/p/$'
     | '/reviews/$txId'
@@ -719,10 +752,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/account'
     | '/calendar'
     | '/checklists'
     | '/community'
     | '/funding'
+    | '/lwa'
     | '/notices'
     | '/onboarding'
     | '/promos'
@@ -732,6 +767,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/trace'
     | '/transactions'
+    | '/users'
     | '/onboarding_/$recruitId'
     | '/p/$'
     | '/reviews_/$txId'
@@ -785,10 +821,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
   CalendarRoute: typeof CalendarRoute
   ChecklistsRoute: typeof ChecklistsRoute
   CommunityRoute: typeof CommunityRoute
   FundingRoute: typeof FundingRoute
+  LwaRoute: typeof LwaRoute
   NoticesRoute: typeof NoticesRoute
   OnboardingRoute: typeof OnboardingRoute
   PromosRoute: typeof PromosRoute
@@ -798,6 +836,7 @@ export interface RootRouteChildren {
   TasksRoute: typeof TasksRoute
   TraceRoute: typeof TraceRoute
   TransactionsRoute: typeof TransactionsRoute
+  UsersRoute: typeof UsersRoute
   OnboardingRecruitIdRoute: typeof OnboardingRecruitIdRoute
   PSplatRoute: typeof PSplatRoute
   ReviewsTxIdRoute: typeof ReviewsTxIdRoute
@@ -858,6 +897,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/calendar': {
       id: '/calendar'
       path: '/calendar'
@@ -884,6 +930,13 @@ declare module '@tanstack/react-router' {
       path: '/funding'
       fullPath: '/funding'
       preLoaderRoute: typeof FundingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lwa': {
+      id: '/lwa'
+      path: '/lwa'
+      fullPath: '/lwa'
+      preLoaderRoute: typeof LwaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/notices': {
@@ -947,6 +1000,13 @@ declare module '@tanstack/react-router' {
       path: '/transactions'
       fullPath: '/transactions'
       preLoaderRoute: typeof TransactionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/users': {
+      id: '/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof UsersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding_/$recruitId': {
@@ -1297,10 +1357,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRoute,
   CalendarRoute: CalendarRoute,
   ChecklistsRoute: ChecklistsRoute,
   CommunityRoute: CommunityRoute,
   FundingRoute: FundingRoute,
+  LwaRoute: LwaRoute,
   NoticesRoute: NoticesRoute,
   OnboardingRoute: OnboardingRoute,
   PromosRoute: PromosRoute,
@@ -1310,6 +1372,7 @@ const rootRouteChildren: RootRouteChildren = {
   TasksRoute: TasksRoute,
   TraceRoute: TraceRoute,
   TransactionsRoute: TransactionsRoute,
+  UsersRoute: UsersRoute,
   OnboardingRecruitIdRoute: OnboardingRecruitIdRoute,
   PSplatRoute: PSplatRoute,
   ReviewsTxIdRoute: ReviewsTxIdRoute,

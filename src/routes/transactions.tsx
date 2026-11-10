@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { setClient } from "@/domain/actions";
+import { CLIENT_NAME } from "@/domain/lwa";
+import { TraceTag } from "@/trace/TraceUI";
 import { ArrowLeftRight, Search } from "lucide-react";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
 import {
@@ -50,11 +53,16 @@ function TransactionsPage() {
             .toLowerCase()
             .includes(q.toLowerCase()),
       )
-      .map((t) => ({ t, s: requirementSummary(computeRequirements(t, data, strict)) }))
+      .map((t) => ({ t, s: requirementSummary(computeRequirements(t, data, strict && t.owner !== "personal")) }))
       .sort((a, b) => (a.t.closingDate ?? "9").localeCompare(b.t.closingDate ?? "9"));
   }, [data, actor, client, office, phase, q, strict]);
 
   const staff = client !== "personal" && can(actor, "tx.viewAll");
+  // Phase 5 (client-view-all): say which client each deal belongs to, and never hide deals silently.
+  const myPersonal = visibleTransactions(data, actor, "personal").length;
+  const mySummit = visibleTransactions(data, actor, "brokerage").length;
+  const showOwner = client === "all" && myPersonal > 0;
+  const elsewhere = client === "brokerage" ? myPersonal : client === "personal" ? mySummit : 0;
 
   return (
     <FoundationShell wide>
@@ -62,7 +70,15 @@ function TransactionsPage() {
         eyebrow="Transact"
         icon={ArrowLeftRight}
         title="Transactions"
-        subtitle={staff ? "Every deal across Summit Realty Group's offices." : "Your deals."}
+        subtitle={
+          client === "personal"
+            ? "Deals your own (personal) client owns. Summit Realty Group can't see these."
+            : staff
+              ? "Every deal across Summit Realty Group's offices."
+              : showOwner
+                ? "Your deals, whichever client owns them."
+                : "Your deals."
+        }
         actions={
           <Chip tone={strict ? "brand" : "muted"}>
             {strict ? "Broker OS compliance rules on" : "Light Transact"}
@@ -106,6 +122,18 @@ function TransactionsPage() {
         <span className="ml-auto text-sm text-muted-foreground">{rows.length} deals</span>
       </div>
 
+      {elsewhere > 0 && (
+        <div data-testid="elsewhere" className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-info/30 bg-info-soft/50 px-4 py-2.5 text-sm">
+          <span>
+            Showing <b>{client === "brokerage" ? CLIENT_NAME : "Personal"}</b> only. {elsewhere} more of your {elsewhere === 1 ? "transaction is" : "transactions are"} in{" "}
+            <b>{client === "brokerage" ? "Personal" : CLIENT_NAME}</b>. Nothing was moved or removed.
+          </span>
+          <button type="button" onClick={() => setClient("all")} className="font-semibold text-primary hover:underline">
+            View all
+          </button>
+          <TraceTag id="client-view-all" />
+        </div>
+      )}
       <Card pad={false}>
         {rows.length === 0 ? (
           <EmptyState title="No deals match" />
@@ -115,6 +143,7 @@ function TransactionsPage() {
               <thead className="border-b border-border text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5">Property</th>
+                  {showOwner && <th className="px-4 py-2.5">Client</th>}
                   {staff && <th className="px-4 py-2.5">Agent</th>}
                   <th className="px-4 py-2.5">Phase</th>
                   <th className="px-4 py-2.5">Closing</th>
@@ -132,6 +161,11 @@ function TransactionsPage() {
                         {txKind(t)} · {t.ref}
                       </p>
                     </td>
+                    {showOwner && (
+                      <td className="px-4 py-2.5">
+                        <Chip tone={t.owner === "personal" ? "info" : "muted"}>{t.owner === "personal" ? "Personal" : "Summit"}</Chip>
+                      </td>
+                    )}
                     {staff && (
                       <td className="px-4 py-2.5">
                         <PersonChip
@@ -152,7 +186,9 @@ function TransactionsPage() {
                     </td>
                     {strict && (
                       <td className="px-4 py-2.5">
-                        {s.requiredNow > 0 ? (
+                        {t.owner === "personal" ? (
+                          <span className="text-xs text-muted-foreground">Light Transact</span>
+                        ) : s.requiredNow > 0 ? (
                           <Chip tone="urgent">{s.requiredNow} missing</Chip>
                         ) : (
                           <Chip tone="ok">Complete</Chip>

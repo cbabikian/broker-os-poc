@@ -1,5 +1,6 @@
 import { TraceTag } from "@/trace/TraceUI";
 import type { ReactNode } from "react";
+import { RecoveryNudge } from "@/features/lwa/RecoveryNudge";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   FileSearch,
@@ -69,6 +70,7 @@ function Home() {
             : "Personal"}
         </p>
       </div>
+      <RecoveryNudge />
 
       {/* Home banner at the top (Dan, Oct 31). Agents only; compact so their work stays in view. */}
       {client !== "personal" && strict && <SponsoredSlot />}

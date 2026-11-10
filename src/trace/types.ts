@@ -129,7 +129,7 @@ export type SourceKey =
   | "RULES";
 
 /** POC phase: 1 = first pass (Oct 28), 2 = second pass + phase 2 (Oct 31), 3 = third pass (Nov 2), 4 = phase 4a (Nov 6). */
-export type PocPhase = 1 | 2 | 3 | 4;
+export type PocPhase = 1 | 2 | 3 | 4 | 5;
 
 export interface Dependency {
   need: string;
@@ -163,7 +163,7 @@ export interface FeatureTrace {
   /** Set when the relevance rules changed the declared status (src/trace/relevance.ts). */
   statusChange?: StatusChange;
   /** Which trace process produced this entry: "4a" = card before retrieval, logged reads, judged citations. */
-  traceRun?: "p3" | "4a" | "lab-4a-exploratory" | "4b" | "lab-4c";
+  traceRun?: "p3" | "4a" | "lab-4a-exploratory" | "4b" | "lab-4c" | "lab-5";
   /** Part 2 of the 4a brief (A–D): tagged so the phase 3 comparison stays clean. */
   newIn4a?: boolean;
   /** 4b (E–H and the two D6 evidence questions): AI inside the flows, simulated and metered. */

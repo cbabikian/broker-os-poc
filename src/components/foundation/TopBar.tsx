@@ -23,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar } from "@/components/kit";
-import { setActor } from "@/domain/actions";
+import { lwaSignOut, setActor } from "@/domain/actions";
 import { ROLE_LABEL } from "@/domain/permissions";
 import { useActor, useData } from "@/domain/store";
 import { DemoPanel } from "./DemoPanel";
@@ -184,14 +184,18 @@ export function TopBar() {
               </DropdownMenuItem>
             ))}
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
-              <User className="size-4" /> My Profile
+            <DropdownMenuItem asChild>
+              <Link to="/account">
+                <User className="size-4" /> Account and sign-in
+              </Link>
             </DropdownMenuItem>
             <DropdownMenuItem>
               <Settings className="size-4" /> Settings
             </DropdownMenuItem>
-            <DropdownMenuItem>
-              <LogOut className="size-4" /> Sign Out
+            <DropdownMenuItem asChild>
+              <Link to="/lwa" search={{ flow: "signin" }} onClick={() => lwaSignOut()}>
+                <LogOut className="size-4" /> Sign Out
+              </Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

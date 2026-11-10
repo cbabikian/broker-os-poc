@@ -91,10 +91,10 @@ export function DemoPanel() {
                 onCheckedChange={(v) => setLicense("brokerOS", v)}
               />
             </Row>
-            <Row label="Brokerage ownership" hint="Off = Personal (agent-owned) context">
+            <Row label="Personal client only" hint="Off = View all (the default). On = the agent's own client, Light Transact">
               <Switch
-                checked={session.client === "brokerage"}
-                onCheckedChange={(v) => setClient(v ? "brokerage" : "personal")}
+                checked={session.client === "personal"}
+                onCheckedChange={(v) => setClient(v ? "personal" : "all")}
               />
             </Row>
             <Row
