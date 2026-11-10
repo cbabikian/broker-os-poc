@@ -18,7 +18,7 @@ export function BackupStep({ onDone, later = "I'll do this later" }: { onDone: (
   const [code, setCode] = useState<{ id: string; sentTo: string } | null>(null);
   if (!acc) return <Sub>Sign in first.</Sub>;
   const work = isManagedEmail(lwa, acc.email);
-  const during = lwa.session?.at === acc.createdAt && !acc.recovery;
+  const during = Boolean(lwa.session?.duringCreation) && !acc.recovery;
   const warnings = kind === "email" && value.includes("@") ? backupWarnings(lwa, acc, { email: value }) : [];
   const sendCode = () => {
     const r = lwaRequestCode("verify-backup", `${acc.id}|${kind === "email" ? value.trim().toLowerCase() : value.trim()}`);
@@ -75,7 +75,7 @@ export function BackupStep({ onDone, later = "I'll do this later" }: { onDone: (
       <GreenBtn type="submit" disabled={!value.trim()}>
         Send me a code
       </GreenBtn>
-      {!during && <p className="mt-3 text-center text-[12px] text-[#6b7280]">For your protection a new backup contact can be used to get back in after {RECOVERY_WAIT_DAYS} days, and we tell your sign-in address it was added.</p>}
+      {!during && <p className="mt-3 text-center text-[12px] text-[#6b7280]">For your protection a new backup contact can be used to get back in after {RECOVERY_WAIT_DAYS} days (the current one keeps working until then), and we tell your sign-in address it was added.</p>}
       <Foot>
         <TextLink
           onClick={() => {

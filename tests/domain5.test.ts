@@ -37,10 +37,10 @@ const verified = (purpose: Parameters<typeof A.lwaRequestCode>[0], subject: stri
 
 beforeEach(() => {
   resetDemo();
-  as("melissa");
   A.setClient("all");
-  A.lwaSignOut();
+  as("melissa"); // her account is the one signed in; flows that start signed out call A.lwaSignOut() themselves
 });
+const out = () => A.lwaSignOut();
 
 describe("seed and invariants", () => {
   it("every persona has an account and an active membership that match; data version 11", () => {
@@ -167,6 +167,7 @@ describe("resolver 2: provider sign-in (SSO)", () => {
     expect(ok(A.lwaSso(IDP_NORTHLINE, preset("nl-new"))).branch).toBe("signed-in");
   });
   it("an account already exists → nothing is linked until the person proves it is theirs", () => {
+    out();
     const b = L.resolveSso(data(), IDP_NORTHLINE, preset("nl-existing"));
     expect(b.kind).toBe("confirm-link");
     expect(ok(A.lwaSso(IDP_NORTHLINE, preset("nl-existing"))).branch).toBe("confirm-link");
@@ -482,5 +483,169 @@ describe("scenario reset", () => {
     expect(data().tasks.length).toBe(tasks);
     expect(L.identityProblems(data())).toEqual([]);
     expect(lwa().session?.lwaId).toBe(`lwa-${getState().session.actorId}`);
+  });
+});
+
+describe("build critic regressions (X1–X20)", () => {
+  const NL_NEW = () => preset("nl-new");
+  it("X1/X2: only the session that created an account may set its first password or an instant backup", () => {
+    out();
+    ok(A.lwaSso(IDP_NORTHLINE, NL_NEW()));
+    const id = acct("taylor.reed@northline.example").id;
+    expect(lwa().session?.duringCreation).toBe(true);
+    out();
+    ok(A.lwaSso(IDP_NORTHLINE, NL_NEW())); // a later provider-vouched session, same instant on the demo clock
+    expect(lwa().session?.duringCreation).toBeUndefined();
+    no(A.lwaSetPassword("longenough1"));
+    const c = verified("verify-backup", `${id}|evil@mailbox.example`);
+    no(A.lwaSetRecovery({ email: "evil@mailbox.example" }, c));
+    expect(acct("taylor.reed@northline.example").recovery).toBeUndefined();
+    no(A.lwaStepUp({ kind: "password", password: "longenough1" }));
+  });
+  it("X3: a linked sign-in never activates a row that merely matches the asserted email", () => {
+    out();
+    ok(A.lwaSso(IDP_NORTHLINE, NL_NEW()));
+    as("melissa");
+    const r = ok(A.createUser({ firstName: "Big", lastName: "Boss", email: "boss@mailbox.example", roleId: "broker", officeIds: ["aus"] }));
+    out();
+    ok(A.lwaSso(IDP_NORTHLINE, { ...NL_NEW(), email: "boss@mailbox.example", emailVerified: false }));
+    expect(user(r.userId).status).toBe("invited");
+    expect(user(r.userId).lwaId).toBeUndefined();
+    expect(L.identityProblems(data())).toEqual([]);
+  });
+  it("X4/X5: release needs a verified assertion; the new holder never inherits the earlier holder's role or persona", () => {
+    out();
+    ok(A.lwaConfirmSsoLink(IDP_NORTHLINE, preset("nl-existing"), { kind: "password", password: DEMO_PASSWORD }));
+    const morganRow = L.userOfAccount(lwa(), "lwa-morgan")!;
+    as("melissa");
+    ok(A.setUserAccess(morganRow.id, "broker", morganRow.officeIds));
+    out();
+    const stranger = { subject: "nl-9999", email: "morgan.diaz@northline.example", emailVerified: false, firstName: "New", lastName: "Hire" };
+    no(A.lwaReleaseEmail(IDP_NORTHLINE, stranger));
+    ok(A.lwaReleaseEmail(IDP_NORTHLINE, { ...stranger, emailVerified: true }));
+    expect(user(morganRow.id).email).toBe("morgan.d@mailbox.example");
+    ok(A.lwaSso(IDP_NORTHLINE, { ...stranger, emailVerified: true }));
+    const fresh = L.userOfAccount(lwa(), lwa().session!.lwaId)!;
+    expect(fresh.id).not.toBe(morganRow.id);
+    expect(fresh.roleId).toBe("agent");
+    expect(user(morganRow.id)).toMatchObject({ lwaId: "lwa-morgan", roleId: "broker", status: "active" });
+    expect(L.identityProblems(data())).toEqual([]);
+  });
+  it("X5: a provider's domains can't be widened from the admin page", () => {
+    no(A.updateIdp(IDP_NORTHLINE, { domains: ["northline.example", "mailbox.example"] } as never));
+    expect(lwa().idps.find((i) => i.id === IDP_NORTHLINE)!.domains).toEqual(["northline.example"]);
+  });
+  it("X6: a holder released with no backup still signs in with the old address and their own password", () => {
+    out();
+    const morgan = lwa().accounts.find((a) => a.id === "lwa-morgan")!;
+    getState().data.lwa!.accounts.find((a) => a.id === "lwa-morgan")!.recovery = undefined as never;
+    delete (morgan as { recovery?: unknown }).recovery;
+    ok(A.lwaReleaseEmail(IDP_NORTHLINE, preset("nl-existing")));
+    expect(lwa().accounts.find((a) => a.id === "lwa-morgan")!.needsEmail).toBe(true);
+    ok(A.lwaSso(IDP_NORTHLINE, preset("nl-existing"))); // the new holder's own account now sits on the address
+    out();
+    ok(A.lwaSignInPassword("morgan.diaz@northline.example", DEMO_PASSWORD));
+    expect(lwa().session?.lwaId).toBe("lwa-morgan");
+    const c = verified("verify-new-email", "lwa-morgan|morgan.own@mailbox.example");
+    const r = ok(A.lwaRequestEmailChange("morgan.own@mailbox.example", c));
+    expect(r.effectiveAt <= L.lwaNow(data())).toBe(true);
+    expect(lwa().accounts.find((a) => a.id === "lwa-morgan")!.email).toBe("morgan.own@mailbox.example");
+  });
+  it("X7: without the mail token the invitation says nothing about whether the address has an account", () => {
+    out();
+    const riley = L.resolveInvite(data(), "inv-riley", undefined, null);
+    const sam = L.resolveInvite(data(), "inv-sam", undefined, null);
+    expect(riley).toMatchObject({ kind: "sign-in", emailProven: false });
+    expect(sam).toMatchObject({ kind: "create", emailProven: false });
+    // the admin's Brought over list reads the same for a new address and one that has an account
+    const rows = L.migrationRows(data());
+    expect(rows.find((r) => r.user.id === "usr-harper")!.note).toBe(rows.find((r) => r.user.id === "usr-casey")!.note);
+  });
+  it("X8: an unproven caller gets the same refusal for a taken and a free address", () => {
+    out();
+    const a = A.lwaCreateAccount({ email: "riley.chen@mailbox.example", firstName: "A", lastName: "B", password: "longenough1", proof: { kind: "code", codeId: "nope" } });
+    const b = A.lwaCreateAccount({ email: "free@mailbox.example", firstName: "A", lastName: "B", password: "longenough1", proof: { kind: "code", codeId: "nope" } });
+    expect(a).toEqual(b);
+  });
+  it("X9: admin writes follow the signed-in account, not just the persona on screen", () => {
+    as("melissa");
+    ok(A.lwaSignInPassword("riley.chen@mailbox.example", DEMO_PASSWORD)); // not a member: the persona stays Melissa
+    no(A.createUser({ firstName: "A", lastName: "B", email: "ab@mailbox.example", roleId: "broker", officeIds: ["aus"] }));
+    out();
+    no(A.deactivateUser("usr-jordan"));
+    no(A.updateIdp(IDP_TD, { autoCreate: false }));
+  });
+  it("X10: changing a password needs the current one and is announced; a replaced backup keeps working until the new one matures", () => {
+    as("jordan");
+    no(A.lwaSetPassword("anotherlong1"));
+    ok(A.lwaSetPassword("anotherlong1", DEMO_PASSWORD));
+    expect(lastTo(person("jordan").email, "notice").subject).toMatch(/password changed/);
+    as("melissa");
+    const c = verified("verify-backup", "lwa-melissa|mel.home@mailbox.example");
+    ok(A.lwaSetRecovery({ email: "mel.home@mailbox.example" }, c));
+    expect(lastTo("512-555-0142", "notice").subject).toMatch(/being replaced/);
+    expect(L.backupContact(lwa().accounts.find((a) => a.id === "lwa-melissa")!, L.lwaNow(data()))).toBe("512-555-0142");
+    A.lwaAdvanceClock(7);
+    expect(L.backupContact(lwa().accounts.find((a) => a.id === "lwa-melissa")!, L.lwaNow(data()))).toBe("mel.home@mailbox.example");
+  });
+  it("X12: a deactivated row doesn't shadow a re-added one, and can't be reactivated beside it", () => {
+    out();
+    ok(A.lwaSso(IDP_NORTHLINE, NL_NEW()));
+    const first = L.userOfAccount(lwa(), lwa().session!.lwaId)!;
+    as("melissa");
+    ok(A.deactivateUser(first.id));
+    ok(A.createUser({ firstName: "Taylor", lastName: "Reed", email: "taylor.reed@northline.example", roleId: "agent", officeIds: ["hou"], sendInvite: false }));
+    no(A.reactivateUser(first.id));
+    out();
+    expect(L.resolveSso(data(), IDP_NORTHLINE, { ...NL_NEW(), subject: "nl-1001b" }).kind).toBe("confirm-link");
+  });
+  it("X13: a sign-in stopped for the admin shows up in the admin's list", () => {
+    out();
+    ok(A.lwaSignInPassword("harper.lin@mailbox.example", DEMO_PASSWORD));
+    ok(A.lwaAcceptInvitation("inv-sam", verified("accept-as-other", "inv-sam")));
+    out();
+    expect(ok(A.lwaSso(IDP_TD, preset("td-harper"))).branch).toBe("blocked");
+    expect(L.stuckReason(data(), user("usr-harper"))).toMatch(/already a member/);
+  });
+  it("X14: a mailbox an organisation runs can't step a session up, and doesn't open an account that has personal deals", () => {
+    out();
+    ok(A.lwaSso(IDP_NORTHLINE, NL_NEW()));
+    out();
+    ok(A.lwaSso(IDP_NORTHLINE, NL_NEW()));
+    const before = lwa().outbox.length;
+    ok(A.lwaRequestCode("step-up", lwa().session!.lwaId));
+    expect(lwa().outbox.length).toBe(before);
+    expect(L.proofOptions(data(), lwa().accounts.find((a) => a.id === "lwa-jordan")!, L.lwaNow(data())).emailCode).toBe(false);
+  });
+  it("X16: an accept-as-other code only works for the account that asked for it", () => {
+    out();
+    ok(A.lwaSignInPassword("harper.lin@mailbox.example", DEMO_PASSWORD));
+    const c = verified("accept-as-other", "inv-sam");
+    out();
+    ok(A.lwaSignInPassword("riley.chen@mailbox.example", DEMO_PASSWORD));
+    no(A.lwaAcceptInvitation("inv-sam", c));
+  });
+  it("X17: a legacy sign-in only auto-creates for people who were brought over", () => {
+    as("melissa");
+    const r = ok(A.createUser({ firstName: "Big", lastName: "Boss", email: "boss2@mailbox.example", roleId: "broker", officeIds: ["aus"] }));
+    out();
+    const a = { subject: "td-999", email: "boss2@mailbox.example", emailVerified: true, firstName: "X", lastName: "Y" };
+    expect(L.resolveSso(data(), IDP_TD, a).kind).toBe("create-form");
+    expect(ok(A.lwaSso(IDP_TD, a)).branch).toBe("create-form");
+    expect(user(r.userId).status).toBe("invited");
+  });
+  it("X18: fixing one sharer of an address frees the other, and the invited one follows the invitation", () => {
+    ok(A.sendInvitation("usr-pat", "pat.quinn@mailbox.example"));
+    expect(user("usr-lee").needsAdmin).toBeUndefined();
+    expect(L.userStage(data(), user("usr-pat"))).toBe("invited");
+    A.lwaAdvanceClock(15);
+    expect(L.stuckReason(data(), user("usr-pat"))).toMatch(/expired/);
+  });
+  it("X20: accepting an invitation keeps the session as it was", () => {
+    out();
+    ok(A.lwaSignInPassword("riley.chen@mailbox.example", DEMO_PASSWORD));
+    const ses = { ...lwa().session! };
+    ok(A.lwaAcceptInvitation("inv-riley"));
+    expect(lwa().session).toEqual(ses);
   });
 });

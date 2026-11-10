@@ -1,3 +1,4 @@
+import { personalOutOfReach } from "@/domain/lwa";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Ban, CheckCircle2, FilePlus2, Lock, Send } from "lucide-react";
@@ -73,7 +74,7 @@ function TransactionRecord() {
   const actor = useActor();
   const { client } = useSession();
   // Phase 5: a deal the person's own client owns opens for its owner only (another client's data).
-  const personal = (data.personalTransactions ?? []).find((t) => t.id === txId && t.agentId === actor.id);
+  const personal = personalOutOfReach(data, actor) ? undefined : (data.personalTransactions ?? []).find((t) => t.id === txId && t.agentId === actor.id);
   const tx = data.transactions.find((t) => t.id === txId);
   const [tab, setTab] = useState<Tab>((search.tab as Tab) ?? "overview");
   const [wizard, setWizard] = useState(false);

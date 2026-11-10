@@ -12,6 +12,7 @@ import {
   accountById,
   addDays,
   addMinutes,
+  backupContact,
   canManageUser,
   CLIENT_NAME,
   CODE_ATTEMPTS,
@@ -32,6 +33,7 @@ import {
   RECOVERY_WAIT_DAYS,
   resolveInvite,
   resolveSso,
+  sessionScoped as scopedSession,
   userOfAccount,
   usersForAssertion,
   validEmail,
@@ -76,6 +78,7 @@ function send(lwa: LwaData, now: string, m: Omit<OutboxMessage, "id" | "at">) {
   lwa.outbox.unshift({ ...m, id: next(lwa, "msg"), at: now });
 }
 function issue(lwa: LwaData, now: string, purpose: CodePurpose, subject: string, to: string | undefined, channel: "email" | "sms", what: string): LwaCode {
+  // Prototype only: the value is derived from a counter so tests can read it. A real code is random (critic X16).
   // One live code per purpose and subject: asking again retires the earlier one.
   for (const c of lwa.codes) if (c.purpose === purpose && c.subject === subject && !c.usedAt) c.usedAt = now;
   const code: LwaCode = {
@@ -114,8 +117,9 @@ export function lwaRequestCode(purpose: CodePurpose, subject: string, via: "prim
     }
     if (purpose === "accept-as-other") {
       const inv = lwa.invitations.find((i) => i.id === subject);
-      if (!inv || invitationState(inv, now) !== "open") return fail("That invitation can't be used");
-      const c = issue(lwa, now, purpose, inv.id, inv.email, "email", `Enter this code to accept the invitation to ${CLIENT_NAME} with the account you are signed in to.`);
+      if (!inv || invitationState(inv, now) !== "open" || !lwa.session) return fail("That invitation can't be used");
+      // Bound to the invitation AND the account that asked: another account can't spend it (critic X16).
+      const c = issue(lwa, now, purpose, `${inv.id}|${lwa.session.lwaId}`, inv.email, "email", `Enter this code to accept the invitation to ${CLIENT_NAME} with the account you are signed in to.`);
       return { ok: true, codeId: c.id, sentTo: maskEmail(inv.email) };
     }
     if (purpose === "verify-backup" || purpose === "verify-new-email") {
@@ -127,9 +131,12 @@ export function lwaRequestCode(purpose: CodePurpose, subject: string, via: "prim
     }
     // signin, confirm-sso-link, step-up, change-backup, recover: the subject is an account.
     const acc = accountById(lwa, subject);
-    const opts = acc ? proofOptions(lwa, acc, now) : undefined;
-    const backup = acc?.recovery?.email ?? acc?.recovery?.phone;
-    const to = !acc || !opts ? undefined : via === "backup" || purpose === "recover" ? (opts.backupCode ? backup : undefined) : opts.emailCode ? acc.email : undefined;
+    const opts = acc ? proofOptions(s.data, acc, now) : undefined;
+    const backup = acc ? backupContact(acc, now) : undefined;
+    // Stepping up out of a provider-vouched session needs proof the provider's organisation can't supply: never a
+    // code to a mailbox it runs (critic X14).
+    const primaryOk = Boolean(opts?.emailCode) && !(purpose === "step-up" && isManagedEmail(lwa, acc?.email));
+    const to = !acc || !opts ? undefined : via === "backup" || purpose === "recover" ? backup : primaryOk ? acc.email : undefined;
     const c = issue(lwa, now, purpose, subject, to, to && !to.includes("@") ? "sms" : "email", "Enter this code to confirm it is you.");
     return { ok: true, codeId: c.id, sentTo: to ? destination(to) : via === "backup" ? "your backup contact" : "your email" };
   });
@@ -163,7 +170,11 @@ function checkProof(lwa: LwaData, now: string, acc: LwaAccount, proof: Proof, pu
 function applyDue(lwa: LwaData, now: string) {
   for (const a of lwa.accounts) {
     const p = a.pendingEmailChange;
-    if (p && p.effectiveAt <= now && !accountByEmail(lwa, p.to)) {
+    if (p && p.effectiveAt <= now && accountByEmail(lwa, p.to)) {
+      // The address was taken while the change waited: drop it and say so (critic X20).
+      delete a.pendingEmailChange;
+      if (a.email) send(lwa, now, { to: a.email, channel: "email", kind: "notice", subject: "Your sign-in email did not change", body: "The new address could not be used. Your sign-in email is unchanged." });
+    } else if (p && p.effectiveAt <= now) {
       (a.emailHistory ??= []).push({ ...(a.email ? { from: a.email } : {}), to: p.to, at: now, via: "recovery" });
       a.email = p.to;
       a.emailVerifiedAt = now;
@@ -189,8 +200,11 @@ export function syncLwaSession(s: State) {
 const BAD_SIGN_IN = "That email and password don't match.";
 export function lwaSignInPassword(email: string, password: string): Res {
   return run((s, lwa, now) => {
-    const acc = accountByEmail(lwa, email);
-    if (!acc || !checkProof(lwa, now, acc, { kind: "password", password }, "signin")) return fail(BAD_SIGN_IN);
+    // An address that was released to a new holder still opens the earlier holder's account with THEIR password,
+    // so they are never locked out; they land on "add a sign-in email" (critic X6).
+    const released = lwa.accounts.filter((a) => a.needsEmail && norm(a.emailHistory?.[a.emailHistory.length - 1]?.from) === norm(email));
+    const acc = [accountByEmail(lwa, email), ...released].find((a) => a && checkProof(lwa, now, a, { kind: "password", password }, "signin"));
+    if (!acc) return fail(BAD_SIGN_IN);
     startSession(s, lwa, now, acc, "password");
     return { ok: true };
   });
@@ -223,12 +237,7 @@ export function lwaContinueSignup(codeId: string): Res<{ exists: boolean }> {
   return r.ok ? { ok: true, exists: true } : r;
 }
 export const lwaSignOut = () => run((s, lwa) => ((lwa.session = null), { ok: true }));
-/** A session that came in through a client's provider reaches only that client until the person proves themselves. */
-export const sessionScoped = (lwa: LwaData | undefined) => {
-  const ses = lwa?.session;
-  if (!ses || ses.via !== "idp" || ses.steppedUp) return false;
-  return lwa!.idps.find((i) => i.id === ses.idpId)?.kind === "external";
-};
+export const sessionScoped = scopedSession;
 export function lwaStepUp(proof: Proof): Res {
   return run((s, lwa, now) => {
     const acc = accountById(lwa, lwa.session?.lwaId);
@@ -300,14 +309,15 @@ export function lwaAcceptInvitation(invId: string, codeId?: string): Res {
   return run((s, lwa, now) => {
     const b = resolveInvite(s.data, invId, undefined, lwa.session);
     if (b.kind === "signed-in-other") {
-      if (!consume(lwa, now, codeId, "accept-as-other", b.inv.id)) return fail(`Enter the code we sent to ${maskEmail(b.inv.email)} first.`);
+      if (!consume(lwa, now, codeId, "accept-as-other", `${b.inv.id}|${b.account.id}`)) return fail(`Enter the code we sent to ${maskEmail(b.inv.email)} first.`);
     } else if (b.kind !== "accept") return fail("This invitation can't be accepted from here.");
     const { inv, user, account } = b;
     inv.acceptedAt = now;
     inv.acceptedByLwaId = account.id;
     inv.acceptedByEmail = account.email ?? "";
     activate(s, lwa, now, user, account);
-    startSession(s, lwa, now, account, lwa.session?.via ?? "code");
+    // The session stays exactly as it was (scope and all); only the persona follows the new membership.
+    if (user.personId) s.session.actorId = user.personId;
     return { ok: true };
   });
 }
@@ -342,7 +352,6 @@ export function lwaCreateAccount(input: CreateAccountInput): Res<{ lwaId: string
     const email = norm(input.email);
     if (!validEmail(email)) return fail("Enter a valid email address");
     if (!input.firstName.trim() || !input.lastName.trim()) return fail("Enter your first and last name");
-    if (accountByEmail(lwa, email)) return fail("Sign in instead: this address already has a Lone Wolf Account.");
     const inv = input.inviteId ? lwa.invitations.find((i) => i.id === input.inviteId) : undefined;
     if (input.inviteId && (!inv || invitationState(inv, now) !== "open" || norm(inv.email) !== email)) return fail("That invitation can't be used.");
     let via: LwaCreatedVia = inv ? "invite" : "signup";
@@ -367,6 +376,8 @@ export function lwaCreateAccount(input: CreateAccountInput): Res<{ lwaId: string
     }
     // A provider sign-in needs no password (as today: auto-created accounts have one nobody knows).
     if (p.kind !== "idp" && !join && (input.password ?? "").length < 8) return fail("Choose a password of at least 8 characters");
+    // Only someone who just proved the address learns that it already has an account (critic X8).
+    if (accountByEmail(lwa, email)) return fail("Sign in instead: this address already has a Lone Wolf Account.");
     const acc = newAccount(lwa, now, { email, firstName: input.firstName, lastName: input.lastName, via, ...(input.password ? { password: input.password } : {}) });
     if (inv) {
       const user = lwa.users.find((u) => u.id === inv.userId)!;
@@ -381,7 +392,7 @@ export function lwaCreateAccount(input: CreateAccountInput): Res<{ lwaId: string
       joinThroughIdp(s, lwa, now, join, input.idpJoin.assertion, acc, "confirmed");
     }
     startSession(s, lwa, now, acc, idp ? "idp" : "created", idp?.id);
-    lwa.session!.at = acc.createdAt;
+    lwa.session!.duringCreation = true;
     return { ok: true, lwaId: acc.id };
   });
 }
@@ -389,7 +400,8 @@ export function lwaCreateAccount(input: CreateAccountInput): Res<{ lwaId: string
 // ---------- SSO and legacy sign-ins ----------
 function joinThroughIdp(s: State, lwa: LwaData, now: string, idp: IdentityProvider, a: SsoAssertion, acc: LwaAccount, how: "auto-created" | "confirmed" | "auto-linked") {
   if (!acc.idpLinks.some((l) => l.idpId === idp.id && l.subject === a.subject)) acc.idpLinks.push({ idpId: idp.id, subject: a.subject, at: now, how });
-  let user = usersForAssertion(lwa, idp, a)[0] ?? userOfAccount(lwa, acc.id);
+  // A row already tied to another account is that person's, whatever address it carries (critic X4).
+  let user = userOfAccount(lwa, acc.id) ?? usersForAssertion(lwa, idp, a).find((u) => !u.lwaId || u.lwaId === acc.id);
   if (!user) {
     user = {
       id: next(lwa, "usr"),
@@ -419,14 +431,22 @@ export function lwaSso(idpId: string, a: SsoAssertion): Res<{ branch: SsoBranch[
     if (!idp || b.kind === "unknown-provider") return fail("Unknown sign-in provider");
     if (b.kind === "signed-in") {
       const acc = accountById(lwa, b.account.id)!;
-      if (b.user && b.user.status !== "active") joinThroughIdp(s, lwa, now, idp, a, acc, "confirmed");
+      const row = b.user && lwa.users.find((u) => u.id === b.user!.id);
+      if (row && row.status !== "active") activate(s, lwa, now, row, acc);
       startSession(s, lwa, now, acc, "idp", idp.id);
+      return { ok: true, branch: b.kind };
+    }
+    if (b.kind === "blocked" && b.reason === "needs-admin" && b.user) {
+      // The admin's list has to show what the person was just told (critic X13).
+      const row = lwa.users.find((u) => u.id === b.user!.id);
+      if (row && !row.needsAdmin) row.needsAdmin = b.detail;
       return { ok: true, branch: b.kind };
     }
     if (b.kind === "auto-create") {
       const acc = newAccount(lwa, now, { email: a.email!, firstName: a.firstName, lastName: a.lastName, via: idp.kind === "system" ? "migration-auto" : "sso-auto" });
       joinThroughIdp(s, lwa, now, idp, a, acc, "auto-created");
       startSession(s, lwa, now, acc, "idp", idp.id);
+      lwa.session!.duringCreation = true;
       send(lwa, now, { to: acc.email!, channel: "email", kind: "notice", subject: "Your Lone Wolf Account is ready", body: `We set up a Lone Wolf Account for you when you signed in through ${idp.name}. It is yours, not ${CLIENT_NAME}'s: add a personal email or phone so you can still get in if this address is switched off.` });
       return { ok: true, branch: b.kind, created: true };
     }
@@ -450,7 +470,7 @@ export function lwaConfirmSsoLink(idpId: string, a: SsoAssertion, proof: Proof):
     if (proof.kind === "code") {
       const c = lwa.codes.find((x) => x.id === proof.codeId);
       // A code to the primary mailbox only counts where proofOptions allows it; a code to the backup always does.
-      const toBackup = c && (c.sentTo === acc.recovery?.email || c.sentTo === acc.recovery?.phone);
+      const toBackup = c && c.sentTo === backupContact(acc, now);
       if (!toBackup && !b.proof.emailCode) return fail("A code to this mailbox is not enough for this account. Use your password or your backup contact.");
     }
     if (!checkProof(lwa, now, acc, proof, "confirm-sso-link")) return fail(proof.kind === "password" ? "That password doesn't match." : "That code can't be used.");
@@ -472,7 +492,17 @@ export function lwaReleaseEmail(idpId: string, a: SsoAssertion): Res {
     if (b.kind !== "confirm-link" || !b.canRelease) return fail("This address can't be released here. Contact support.");
     const acc = accountById(lwa, b.account.id)!;
     const old = acc.email!;
-    const backup = acc.recovery?.email && !accountByEmail(lwa, acc.recovery.email) ? acc.recovery.email : undefined;
+    // Only a matured backup address becomes the sign-in email (critic X20).
+    const backup = acc.recovery?.email && acc.recovery.usableFrom <= now && !accountByEmail(lwa, acc.recovery.email) ? acc.recovery.email : undefined;
+    // The earlier holder's membership keeps its role and stays theirs: its address follows them, so the new holder
+    // of the mailbox starts from a fresh default-role row (critic X4).
+    for (const u of lwa.users.filter((x) => x.lwaId === acc.id)) {
+      if (backup) u.email = backup;
+      else {
+        delete u.email;
+        u.needsAdmin = "Their work address was given to someone else. Add their new email.";
+      }
+    }
     (acc.emailHistory ??= []).push({ from: old, ...(backup ? { to: backup } : {}), at: now, via: "released" });
     if (backup) {
       acc.email = backup;
@@ -500,12 +530,16 @@ export function lwaSetRecovery(contact: { email?: string; phone?: string }, veri
     if (!value) return fail("Enter a personal email or a mobile number");
     if (contact.email && (!validEmail(value) || value === norm(acc.email))) return fail("Use an address different from the one you sign in with");
     if (contact.phone && value.replace(/\D/g, "").length < 10) return fail("Enter a full mobile number");
-    const during = lwa.session.at === acc.createdAt && !acc.recovery;
+    const during = Boolean(lwa.session.duringCreation) && !acc.recovery;
     if (!during && !secureSession(lwa)) return fail("Confirm it's you first.");
     if (!consume(lwa, now, verifyCodeId, "verify-backup", `${acc.id}|${value}`)) return fail("Enter the code we sent there first.");
     const usableFrom = during ? now : addDays(now, RECOVERY_WAIT_DAYS);
-    acc.recovery = { ...(contact.email ? { email: value } : { phone: value }), verifiedAt: now, usableFrom };
+    // The contact being replaced stays the way back in until the new one matures, and is told (critic X10).
+    const old = backupContact(acc, now);
+    const prev = old ? (old.includes("@") ? { email: old } : { phone: old }) : undefined;
+    acc.recovery = { ...(contact.email ? { email: value } : { phone: value }), verifiedAt: now, usableFrom, ...(prev && !during ? { previous: prev } : {}) };
     delete acc.recoverySnoozedUntil;
+    if (old && !during) send(lwa, now, { to: old, channel: old.includes("@") ? "email" : "sms", kind: "notice", subject: "Your Lone Wolf backup contact is being replaced", body: `A new backup contact was added. This one keeps working until ${usableFrom.slice(0, 10)}. If this wasn't you, sign in and change your password.` });
     if (!during && acc.email) send(lwa, now, { to: acc.email, channel: "email", kind: "notice", subject: "Your backup contact changed", body: `A new backup contact (${destination(value)}) was added to your Lone Wolf Account. It can be used to get back in from ${usableFrom.slice(0, 10)}. If this wasn't you, change your password now.` });
     return { ok: true, usableFrom };
   });
@@ -529,8 +563,9 @@ export function lwaRequestEmailChange(newEmail: string, verifyCodeId: string): R
     const acc = accountById(lwa, lwa.session?.lwaId);
     if (!acc || !secureSession(lwa)) return fail("Confirm it's you first.");
     const to = norm(newEmail);
-    if (!validEmail(to) || accountByEmail(lwa, to)) return fail("That address can't be used.");
+    if (!validEmail(to)) return fail("Enter a valid email address");
     if (!consume(lwa, now, verifyCodeId, "verify-new-email", `${acc.id}|${to}`)) return fail("Enter the code we sent there first.");
+    if (accountByEmail(lwa, to)) return fail("That address can't be used.");
     // Nobody is on the old address any more (released): nothing to wait for.
     const effectiveAt = acc.needsEmail || !acc.email ? now : addDays(now, EMAIL_CHANGE_WAIT_DAYS);
     acc.pendingEmailChange = { to, requestedAt: now, effectiveAt, cancelToken: next(lwa, "cancel") };
@@ -546,15 +581,22 @@ export const lwaCancelEmailChange = (token: string) =>
     delete acc.pendingEmailChange;
     return { ok: true };
   });
-export function lwaSetPassword(password: string): Res {
-  return run((s, lwa) => {
+/**
+ * The first password can be set in the session that created the account, or in one the person proved. Changing an
+ * existing password always needs the current one, and the sign-in address is told (critic X1, X10).
+ */
+export function lwaSetPassword(password: string, current?: string): Res {
+  return run((s, lwa, now) => {
     const acc = accountById(lwa, lwa.session?.lwaId);
-    if (!acc) return fail("Sign in first");
-    // Setting the first password is allowed in the session that created the account; changing one needs a proven session.
-    if (acc.hasPassword && !secureSession(lwa)) return fail("Confirm it's you first.");
+    if (!acc || !lwa.session) return fail("Sign in first");
+    if (acc.hasPassword) {
+      if (!secureSession(lwa) || !current || current !== acc.demoPassword) return fail("Enter your current password to change it.");
+    } else if (!lwa.session.duringCreation && !secureSession(lwa)) return fail("Confirm it's you first.");
     if (password.length < 8) return fail("Choose a password of at least 8 characters");
+    const changed = acc.hasPassword;
     acc.hasPassword = true;
     acc.demoPassword = password;
+    if (acc.email) send(lwa, now, { to: acc.email, channel: "email", kind: "notice", subject: changed ? "Your Lone Wolf password changed" : "A password was added to your Lone Wolf Account", body: "If this wasn't you, use 'Can't get in' on the sign-in page." });
     return { ok: true };
   });
 }
@@ -562,7 +604,7 @@ export function lwaRemoveIdpLink(idpId: string): Res {
   return run((s, lwa, now) => {
     const acc = accountById(lwa, lwa.session?.lwaId);
     if (!acc || !secureSession(lwa)) return fail("Confirm it's you first.");
-    const o = proofOptions(lwa, acc, now);
+    const o = proofOptions(s.data, acc, now);
     if (!o.password && !o.backupCode && acc.idpLinks.length <= 1) return fail("Set a password or add a backup contact first, or you would have no way in.");
     acc.idpLinks = acc.idpLinks.filter((l) => l.idpId !== idpId);
     return { ok: true };
@@ -577,8 +619,14 @@ export const lwaAdvanceClock = (days: number) =>
   });
 
 // ---------- admin: users, roles, invitations ----------
-function admin(s: State): Person | undefined {
+/** The acting persona, only while the signed-in account is theirs: admin rights follow the session (critic X9). */
+function signedInActor(s: State): Person | undefined {
   const a = actorOf(s);
+  const acc = s.data.lwa?.accounts.find((x) => x.id === s.data.lwa?.session?.lwaId);
+  return a && acc?.personId === a.id ? a : undefined;
+}
+function admin(s: State): Person | undefined {
+  const a = signedInActor(s);
   return a && can(a, "users.manage") ? a : undefined;
 }
 function mayGrant(s: State, a: Person, roleId: RoleId, officeIds: string[]): string | undefined {
@@ -656,8 +704,12 @@ export function sendInvitation(userId: string, newEmail?: string): Res<{ invId: 
       const e = norm(newEmail);
       if (!validEmail(e)) return fail("Enter a valid email address");
       if (lwa.users.some((u) => u.id !== user.id && norm(u.email) === e && u.status !== "deactivated")) return fail("Someone here already uses that email address.");
+      const before = norm(user.email);
       user.email = e;
       delete user.needsAdmin;
+      // The other person on the shared address is no longer sharing it (critic X18).
+      const left = lwa.users.filter((u) => u.status !== "deactivated" && norm(u.email) === before);
+      if (before && left.length === 1 && /^Shares the address/.test(left[0]!.needsAdmin ?? "")) delete left[0]!.needsAdmin;
     }
     if (!validEmail(user.email ?? "")) return fail("Add an email address first.");
     return { ok: true, invId: invite(s, lwa, now, user, a).id };
@@ -721,6 +773,8 @@ export function reactivateUser(userId: string): Res {
     const { user } = m;
     if (user.status !== "deactivated") return fail("Not deactivated.");
     const acc = accountById(lwa, user.lwaId);
+    const clash = lwa.users.some((u) => u.id !== user.id && u.status !== "deactivated" && ((user.email && norm(u.email) === norm(user.email)) || (acc && u.lwaId === acc.id)));
+    if (clash) return fail("This person was added again since. Use that entry instead.");
     delete user.deactivatedAt;
     if (acc) activate(s, lwa, now, user, acc);
     else user.status = "pending";
@@ -733,15 +787,19 @@ export const setAutoInvite = (on: boolean) =>
     lwa.settings.autoInvite = on;
     return { ok: true };
   });
-export function updateIdp(idpId: string, patch: Partial<Pick<IdentityProvider, "autoCreate" | "onExisting" | "requireVerifiedEmail" | "domains">>): Res {
+export function updateIdp(idpId: string, patch: Partial<Pick<IdentityProvider, "autoCreate" | "onExisting" | "requireVerifiedEmail">>): Res {
   return run((s, lwa) => {
-    const a = actorOf(s);
+    const a = signedInActor(s);
     const idp = lwa.idps.find((i) => i.id === idpId);
     if (!a || !can(a, "idp.manage") || !idp) return fail("Only a managing broker can change sign-in providers.");
     // An outside provider can never link to an existing account without the person confirming (critic P2).
     if (patch.onExisting === "auto-verified" && idp.kind !== "system") return fail("Outside providers always ask the person to confirm an existing account.");
-    if (patch.domains) patch = { ...patch, domains: patch.domains.map((d) => d.trim().toLowerCase().replace(/^@/, "")).filter(Boolean) };
-    Object.assign(idp, patch);
+    // A provider's domains are not editable here: Lone Wolf verifies domain ownership when the provider is set up,
+    // because the domain decides which addresses can be created for and released (critic X5).
+    if ("domains" in patch) return fail("A provider's domains are set by Lone Wolf after the organisation proves it owns them.");
+    if (patch.autoCreate !== undefined) idp.autoCreate = patch.autoCreate;
+    if (patch.onExisting !== undefined) idp.onExisting = patch.onExisting;
+    if (patch.requireVerifiedEmail !== undefined) idp.requireVerifiedEmail = patch.requireVerifiedEmail;
     return { ok: true };
   });
 }

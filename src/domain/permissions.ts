@@ -1,3 +1,4 @@
+import { personalOutOfReach } from "./lwa";
 import type { AppData, ClientContext, Person, ReviewGrant, ReviewRight, RoleId, Transaction } from "./types";
 
 export type Action =
@@ -155,9 +156,7 @@ export function visibleTransactions(
   // without the switcher saying which client is in view.
   const mine = (data.personalTransactions ?? []).filter((t) => t.agentId === actor.id);
   // A session a provider vouched for reaches only that provider's client until the person proves themselves.
-  const ses = data.lwa?.session;
-  const scoped = Boolean(ses && ses.via === "idp" && !ses.steppedUp && data.lwa!.idps.find((i) => i.id === ses.idpId)?.kind === "external");
-  const personal = scoped ? [] : mine;
+  const personal = personalOutOfReach(data, actor) ? [] : mine;
   if (client === "personal") return personal;
   const live = data.transactions.filter((t) => t.status !== "released");
   const summit = can(actor, "tx.viewAll") ? live : live.filter((t) => t.agentId === actor.id);

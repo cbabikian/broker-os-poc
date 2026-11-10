@@ -212,7 +212,7 @@ function UserRow({ u, stage, stuck, fixing, setFixing }: { u: PlatformUser; stag
             </Btn>
           </>
         )}
-        {mine && !joined && !u.legacy && (
+        {mine && !joined && (!u.legacy || inv) && stage !== "needs-admin" && (
           <Btn size="sm" variant={stage === "pending" || stage === "expired" ? "primary" : "outline"} onClick={() => say(sendInvitation(u.id), stage === "pending" ? "Invitation sent" : "New invitation sent. The old link no longer works.")}>
             {stage === "pending" ? "Send invitation" : "Send again"}
           </Btn>
@@ -303,8 +303,9 @@ function Providers() {
 function Migration() {
   const data = useData();
   const rows = migrationRows(data);
-  const tone: Record<string, Tone> = { "signed-in": "ok", "ready-auto-create": "info", "will-confirm": "info", "needs-code": "warn", "needs-admin": "urgent" };
-  const label: Record<string, string> = { "signed-in": "In", "ready-auto-create": "Ready", "will-confirm": "Will confirm", "needs-code": "One code", "needs-admin": "Needs you" };
+  // "Ready" covers both a new account and an existing one: which it is isn't the admin's to know (critic X7).
+  const tone: Record<string, Tone> = { "signed-in": "ok", "ready-auto-create": "info", "will-confirm": "info", "needs-code": "warn", "needs-admin": "urgent", invited: "info" };
+  const label: Record<string, string> = { "signed-in": "In", "ready-auto-create": "Ready", "will-confirm": "Ready", "needs-code": "One code", "needs-admin": "Needs you", invited: "Invited" };
   return (
     <Card pad={false} title="Brought over from TransactionDesk (batch td-2026-10)" action={<TraceTag id="migration-auto-create" />}>
       <p className="px-5 pb-3 text-sm text-muted-foreground">

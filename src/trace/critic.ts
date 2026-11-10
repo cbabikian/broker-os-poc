@@ -56,7 +56,7 @@ export const CRITIC_RUNS = [
   },
   {
     date: "2026-11-09",
-    scope: "Phase 5 (onboarding): plan (P1–P18, before building) and build critic",
+    scope: "Phase 5 (onboarding): plan (P1–P18, before building) and build (X1–X20, pre-fix snapshot 18f7c1d)",
     file: "products/broker-os/poc-v5/critic-2026-11-09-phase-5.md",
   },
 ];
@@ -71,30 +71,49 @@ const f = (
 export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
   // ---- Phase 5 (onboarding), plan critic P1–P18, 2026-11-09 (before any code)
   "invite-landing": [
+    f("X7", "major", "fixed", "A copied link (and the Brought over list) showed the admin whether an address has an account. Without the mail token the link asks for a code first and shows one neutral screen; the list reads the same either way."),
+    f("X16", "minor", "fixed", "An accept-with-another-account code could be spent by a different account. Bound to the invitation and the account that asked. Code values are counter-derived for the demo only (stated in code)."),
     f("P1", "blocker", "fixed", "An account could be created on an address nobody proved (a copied invitation link). Only the emailed link carries a mail token; a copied link needs a code to the invited address; every account records when its email was verified."),
     f("P7", "major", "fixed", "'Use this account' while signed in as someone else let any signed-in person take an invitation. It now needs a code sent to the invited address, and the record keeps which account accepted."),
     f("P14", "major", "fixed", "Re-send, wrong address and 'already accepted' had no path. Re-send makes a new invitation and the old link says so; one 'ask for a new one' per invitation; accepted → sign in."),
   ],
   "self-signup": [
+    f("X8", "major", "fixed", "Create-account and change-email told an unproven caller whether an address was taken. The proof is checked first."),
+    f("X19", "minor", "fixed", "Sign-up for an account that can't be opened by an emailed code sent nothing and said little. The screen now says to use the password or organisation sign-in."),
     f("P18", "minor", "fixed", "Entry points revealed whether an address has an account. Sign-up, sign-in by code and recovery answer the same for every address."),
   ],
   "sso-auto-create": [
+    f("X1", "blocker", "fixed", "A later provider-vouched session could set the first password and step itself up. Only the session that created the account (an explicit flag, cleared by any new session) or a proven session may."),
+    f("X3", "blocker", "fixed", "An already-linked sign-in activated whatever membership matched the asserted email. A linked sign-in now uses only the account's own row or its legacy subject."),
+    f("X4", "blocker", "fixed", "After 'this isn't my account' the new mailbox holder inherited the earlier holder's role and persona. The earlier holder's membership follows them to their new address; the new holder gets a fresh default-role row."),
+    f("X5", "blocker", "fixed", "Release worked on an unverified assertion and on domains the broker typed in. It needs a verified address; provider domains are not editable from the admin page."),
+    f("X6", "major", "fixed", "A released holder with no backup could never sign in again. The old address plus their own password still opens their account, which then asks for a new sign-in email."),
+    f("X14", "major", "fixed", "A mailbox the organisation runs could step up a session or open an account with personal deals. Personal deals count as 'more than that organisation'; step-up never accepts a code to a managed mailbox."),
+    f("X15", "major", "fixed", "The client-scoped session rule was defined twice and the personal deal page ignored it. One definition (lwa.ts sessionScoped / personalOutOfReach) used by lists, the deal page and the switcher."),
     f("P2", "blocker", "fixed", "Auto-linking by email let a provider attach itself to an existing account. Default is confirm for every provider; outside providers have no setting to skip it."),
     f("P3", "blocker", "fixed", "A provider could assert any address and its session reached everything. Auto-create is limited to the provider's claimed domains; a provider-vouched session reaches that client only until the person steps up."),
     f("P5", "blocker", "fixed", "A mailbox code was accepted as proof when the organisation runs the mailbox. Not offered when the address is client-managed and the account has other clients; password or backup contact instead. 'This isn't my account' releases an address only inside the provider's own domains."),
   ],
   "recovery-contact": [
+    f("X2", "blocker", "fixed", "'During account creation' was inferred from a timestamp, so a second session could add an instantly usable backup. Now an explicit session flag."),
+    f("X10", "major", "fixed", "A password could be changed without the current one and silently; replacing the backup dropped the old one at once. Current password required and announced; the old backup works until the new one matures and is told."),
     f("P4", "blocker", "fixed", "The backup contact was a single factor an attacker could swap. Changing it needs a proven session, the sign-in address is told, and it can't recover for 7 days; an email move waits 7 days and the old address can cancel."),
     f("P15", "minor", "accepted", "A backup at the same organisation fails with the primary: warned on entry. Support-assisted recovery is a labelled stub (not built)."),
   ],
   "user-setup-invite": [
+    f("X9", "major", "fixed", "Admin writes followed the persona on screen, not the signed-in account. They now require the session to be the acting admin's."),
+    f("X12", "major", "fixed", "A deactivated row shadowed a re-added person and could be reactivated beside them. Live rows win; reactivation refuses a duplicate."),
     f("P6", "blocker", "fixed", "Any admin could grant any role anywhere. Roles no higher than your own, your offices only; the only managing broker can't be demoted or deactivated; nobody deactivates themselves."),
     f("P10", "major", "fixed", "Membership and persona could drift apart. One write updates both; an invariant test checks every active user has an account and a matching persona."),
   ],
   "migration-auto-create": [
+    f("X13", "major", "fixed", "A sign-in stopped 'for the admin' never appeared in the admin's list. The stop is written to the user and shows under Stuck."),
+    f("X17", "minor", "fixed", "A legacy sign-in could auto-create for an admin-invited address. Only people who were brought over."),
+    f("X18", "minor", "fixed", "A brought-over person the admin invited never showed as stuck, and the other sharer of the address stayed flagged. Invited people follow the invitation; the last sharer is cleared."),
     f("P13", "major", "fixed", "Duplicates and shared addresses in a legacy batch were unhandled. Same person in two products is merged by email; a shared address is stopped and listed for the admin; a deactivated user is refused."),
   ],
   "client-view-all": [
+    f("X11", "major", "fixed", "Home applied the brokerage's rules to personal deals under View all. Per-deal strictFor, as on Transactions."),
     f("P8", "major", "fixed", "A removed membership vanished with no trace. The switcher and the account page keep it listed with the end date."),
     f("P9", "major", "fixed", "View all could apply the brokerage's rules to a personal deal or show it to staff. Personal deals live in their own array, open as a labelled light view for their owner only, and the strict module never applies to them."),
   ],

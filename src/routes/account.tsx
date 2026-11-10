@@ -71,7 +71,9 @@ function AccountPage() {
                 </Btn>
               </form>
             ) : (
-              <span className="text-xs text-muted-foreground">This account has no password yet: you can add a backup contact and a password below in this first session.</span>
+              <span className="text-xs text-muted-foreground">
+                {lwa.session?.duringCreation ? "This account was just created for you: you can add a backup contact and a password below now." : "This account has no password. Use a code to your backup contact, or Lone Wolf support (not built in this prototype)."}
+              </span>
             )}
           </div>
         </Card>
@@ -145,7 +147,7 @@ function AccountPage() {
                 </Btn>
               </div>
             </>
-          ) : scoped && !(lwa.session?.at === acc.createdAt) ? (
+          ) : scoped && !lwa.session?.duringCreation ? (
             <p className="text-sm text-muted-foreground">Confirm it's you (above) to add a backup contact.</p>
           ) : (
             <div className="mx-auto max-w-sm">

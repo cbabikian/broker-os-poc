@@ -21,7 +21,14 @@ export interface LwaAccount {
   /** Auto-created accounts get a random password nobody knows (as today): false until the person sets one. */
   hasPassword: boolean;
   /** Backup contact for getting back in. Proposed: the LWA has one email and no phone today. */
-  recovery?: { phone?: string; email?: string; verifiedAt: string; usableFrom: string };
+  recovery?: {
+    phone?: string;
+    email?: string;
+    verifiedAt: string;
+    usableFrom: string;
+    /** The contact this one replaced: still the way back in until the new one matures (critic X10). */
+    previous?: { phone?: string; email?: string };
+  };
   recoverySnoozedUntil?: string;
   idpLinks: Array<{ idpId: string; subject: string; at: string; how: "auto-created" | "confirmed" | "auto-linked" }>;
   emailHistory?: Array<{ from?: string; to?: string; at: string; via: "recovery" | "released" }>;
@@ -145,6 +152,8 @@ export interface LwaSession {
   idpId?: string;
   /** A session that came in through a client's provider reaches only that client until the person steps up. */
   steppedUp?: boolean;
+  /** Set only by the write that created the account; any later session starts without it (critic X1, X2). */
+  duringCreation?: boolean;
   at: string;
 }
 

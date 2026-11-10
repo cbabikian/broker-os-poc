@@ -25,7 +25,7 @@ import {
 } from "@/components/kit";
 import { ackNotice, nextStage } from "@/domain/actions";
 import { daysFrom, officeOf, personOf, relDay, shortDate, STAGE_LABEL } from "@/domain/format";
-import { brokerOSOn, can, ROLE_LABEL, visibleTransactions } from "@/domain/permissions";
+import { brokerOSOn, can, ROLE_LABEL, visibleTransactions, strictFor } from "@/domain/permissions";
 import { AiHomeSummary } from "@/features/ai/AiHomeSummary";
 import { audienceOf } from "@/domain/queue";
 import { computeRequirements, PHASE_LABEL, requirementSummary } from "@/domain/requirements";
@@ -130,8 +130,9 @@ function AgentHome() {
     (t) => t.assigneeId === actor.id && !t.done && t.source === "review",
   );
   const missing = deals
-    .map((t) => ({ t, s: requirementSummary(computeRequirements(t, data, strict)) }))
-    .filter((x) => x.s.requiredNow > 0 && strict);
+    // Per deal: the brokerage's rules never apply to a deal the person's own client owns (phase 5, critic X11).
+    .map((t) => ({ t, s: requirementSummary(computeRequirements(t, data, strictFor(data, client, t))) }))
+    .filter((x) => x.s.requiredNow > 0 && strictFor(data, client, x.t));
   const acks = strict
     ? data.notices.filter(
         (n) =>
@@ -221,7 +222,7 @@ function AgentHome() {
         ) : (
           <ul className="divide-y divide-border">
             {deals.map((t) => {
-              const s = requirementSummary(computeRequirements(t, data, strict));
+              const s = requirementSummary(computeRequirements(t, data, strictFor(data, client, t)));
               const pct = Math.round((s.onFile / Math.max(1, s.total)) * 100);
               return (
                 <li key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-3">

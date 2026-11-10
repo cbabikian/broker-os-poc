@@ -49,8 +49,10 @@ function useEnter() {
   const data = useData();
   return () => {
     const lwa = data.lwa!;
+    const acc = lwa.accounts.find((a) => a.id === lwa.session?.lwaId);
     const member = userOfAccount(lwa, lwa.session?.lwaId);
-    void navigate({ to: member?.status === "active" ? "/" : "/account" });
+    // An account whose address was reassigned goes to "add a sign-in email" first.
+    void navigate({ to: member?.status === "active" && !acc?.needsEmail ? "/" : "/account" });
   };
 }
 
@@ -195,6 +197,9 @@ function InviteFlow({ i, t, go }: { i: string | undefined; t: string | undefined
     setStep("after");
   };
 
+  // A link without its mail token (copied, forwarded) shows the same screen whatever the address has behind it:
+  // a code to the invited address first, then the right branch (critic X7).
+  const gate = (b.kind === "sign-in" || b.kind === "create") && !b.emailProven && !emailCode;
   let body: ReactNode;
   if (step === "after") body = <AfterIn title="You're connected" body={<>Your account now reaches <Accent>{CLIENT_NAME}</Accent>. Your own transactions stay yours and stay where they are.</>} />;
   else if (step === "asked")
@@ -207,6 +212,26 @@ function InviteFlow({ i, t, go }: { i: string | undefined; t: string | undefined
         </GreenBtn>
       </>
     );
+  else if (gate && (b.kind === "sign-in" || b.kind === "create"))
+    body =
+      step === "otp-email" && code ? (
+        <OtpStep title="Confirm your email" sentTo={code.sentTo} codeId={code.id} onBack={() => setStep("resolve")} onVerified={() => (setEmailCode(code.id), setStep("resolve"))} />
+      ) : (
+        <>
+          <H1>Confirm your email first</H1>
+          <Sub>
+            {inviter?.name ?? "Someone"} invited <Accent>{b.inv.email}</Accent> to {CLIENT_NAME}. This link was copied rather than opened from the email, so we'll send that address a code.
+          </Sub>
+          <GreenBtn
+            onClick={() => {
+              const r = lwaRequestCode("verify-email", b.inv.email);
+              if (r.ok) (setCode({ id: r.codeId, sentTo: r.sentTo }), setStep("otp-email"));
+            }}
+          >
+            Send me a code
+          </GreenBtn>
+        </>
+      );
   else if (b.kind === "sign-in") {
     body =
       step === "alt" ? (
@@ -234,6 +259,7 @@ function InviteFlow({ i, t, go }: { i: string | undefined; t: string | undefined
                 <Err>{err}</Err>
                 <Foot>
                   Not your account? <TextLink onClick={() => setStep("alt")}>Use a different one</TextLink> · <TextLink onClick={() => go({ flow: "recover" })}>Can't get in</TextLink>
+                  {!b.proof.emailCode && <span className="mt-1 block">A code to this address isn't offered for this account: use your password, or "Can't get in" for your backup contact.</span>}
                 </Foot>
               </>
             }
@@ -289,36 +315,17 @@ function InviteFlow({ i, t, go }: { i: string | undefined; t: string | undefined
         </>
       );
   } else if (b.kind === "create") {
-    const proven = b.emailProven || emailCode;
-    body =
-      !proven && step === "otp-email" && code ? (
-        <OtpStep title="Confirm your email" sentTo={code.sentTo} codeId={code.id} onBack={() => setStep("resolve")} onVerified={() => (setEmailCode(code.id), setStep("resolve"))} />
-      ) : !proven ? (
-        <>
-          <H1>Confirm your email first</H1>
-          <Sub>
-            {inviter?.name ?? "Someone"} invited <Accent>{b.inv.email}</Accent> to {CLIENT_NAME}. This link was copied rather than opened from the email, so we'll send that address a code.
-          </Sub>
-          <GreenBtn
-            onClick={() => {
-              const r = lwaRequestCode("verify-email", b.inv.email);
-              if (r.ok) (setCode({ id: r.codeId, sentTo: r.sentTo }), setStep("otp-email"));
-            }}
-          >
-            Send me a code
-          </GreenBtn>
-        </>
-      ) : (
-        <CreateForm
-          email={b.inv.email}
-          first={b.user.firstName}
-          last={b.user.lastName}
-          from="from your invitation"
-          needPassword
-          build={(base) => ({ ...base, inviteId: b.inv.id, proof: b.emailProven ? { kind: "mail-token", inviteId: b.inv.id, token: t! } : { kind: "code", codeId: emailCode! } })}
-          onCreated={() => setStep("after")}
-        />
-      );
+    body = (
+      <CreateForm
+        email={b.inv.email}
+        first={b.user.firstName}
+        last={b.user.lastName}
+        from="from your invitation"
+        needPassword
+        build={(base) => ({ ...base, inviteId: b.inv.id, proof: b.emailProven ? { kind: "mail-token", inviteId: b.inv.id, token: t! } : { kind: "code", codeId: emailCode! } })}
+        onCreated={() => setStep("after")}
+      />
+    );
   } else {
     const canAsk = (b.kind === "expired" || b.kind === "revoked") && b.canAskForNew;
     const title: Record<string, string> = { "not-found": "We can't find that invitation", revoked: "This invitation was withdrawn", superseded: "A newer invitation was sent", expired: "This invitation has expired", accepted: "This invitation was already used", deactivated: "This membership was turned off", "already-member": `You're already part of ${CLIENT_NAME}` };
@@ -605,7 +612,7 @@ function SignupFlow({ go }: { go: Go }) {
         codeId={code.id}
         onResend={start}
         onBack={() => setStep("email")}
-        why={<p className="-mt-3 mb-5 text-center text-[12.5px] text-[#6b7280]">No code? If you sign in through your organisation, or with a password, <TextLink onClick={() => go({ flow: "signin" })}>sign in here</TextLink>.</p>}
+        why={<p className="-mt-3 mb-5 text-center text-[12.5px] text-[#6b7280]">No code after a minute? Some accounts can't be opened by an emailed code (for example when an organisation runs the mailbox). <TextLink onClick={() => go({ flow: "signin" })}>Sign in with your password</TextLink> or through your organisation instead.</p>}
         onVerified={() => {
           const r = lwaContinueSignup(code.id);
           if (!r.ok) return (setErr(r.error), setStep("email"));
