@@ -233,7 +233,7 @@ function NavLink({
 // Helix sidebar-nav: 8px item radius, brand-pale selected state, brand text on hover, no accent bar.
 const rowBase = "relative flex h-9 w-full items-center gap-3 rounded-lg text-sm transition-colors";
 const rowIdle = "text-sidebar-foreground/85 hover:bg-secondary hover:text-primary";
-const rowActive = "bg-white/80 font-semibold text-primary shadow-card";
+const rowActive = "bg-[var(--nav-active)] font-semibold text-primary shadow-card";
 
 function Dot({ label = "Needs attention" }: { label?: string }) {
   return <span aria-label={label} className="size-1.5 shrink-0 rounded-full bg-urgent" />;
@@ -350,7 +350,7 @@ function RailIcon({
       className={cn(
         "relative mx-auto flex size-10 items-center justify-center rounded-lg transition-colors",
         active
-          ? "bg-white/80 text-primary shadow-card"
+          ? "bg-[var(--nav-active)] text-primary shadow-card"
           : "text-sidebar-foreground/75 hover:bg-secondary hover:text-sidebar-foreground",
       )}
     >

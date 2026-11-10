@@ -1,13 +1,17 @@
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { cn } from "@/lib/utils";
 import {
   Bell,
   Check,
   ChevronDown,
   HelpCircle,
   LogOut,
+  Moon,
   Plus,
   Search,
   Settings,
+  Sun,
   User,
 } from "lucide-react";
 import {
@@ -24,7 +28,38 @@ import { ROLE_LABEL } from "@/domain/permissions";
 import { useActor, useData } from "@/domain/store";
 import { DemoPanel } from "./DemoPanel";
 
+const THEME_KEY = "foundation-theme";
+
 export function TopBar() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  // Just for fun: a light / dark switch, remembered in this browser. Dark uses the Helix 3 dark tokens.
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    let saved = false;
+    try {
+      saved = localStorage.getItem(THEME_KEY) === "dark";
+    } catch {
+      /* storage blocked: the theme just isn't remembered */
+    }
+    setDark(saved);
+    document.documentElement.classList.toggle("dark", saved);
+  }, []);
+  const toggleDark = () => {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    try {
+      localStorage.setItem(THEME_KEY, next ? "dark" : "light");
+    } catch {
+      /* not remembered */
+    }
+  };
   const actor = useActor();
   const data = useData();
   const openTasks = data.tasks.filter((t) => t.assigneeId === actor.id && !t.done).length;
@@ -40,7 +75,13 @@ export function TopBar() {
   ].map((id) => data.people.find((p) => p.id === id)!);
 
   return (
-    <header className="sticky top-0 z-30 flex h-[68px] w-full items-center gap-3 bg-white/40 px-4 backdrop-blur-md md:px-8">
+    <header
+      className={cn(
+        "sticky top-0 z-30 flex h-[68px] w-full items-center gap-3 px-4 transition-[background-color,backdrop-filter] duration-200 md:px-8",
+        // At the top of the page the bar is part of the canvas; glass only once content is under it.
+        scrolled ? "bg-[var(--glass)] backdrop-blur-md" : "bg-transparent",
+      )}
+    >
       <img src="/lonewolf-mark.svg" alt="" aria-hidden className="size-8 shrink-0 md:hidden" />
 
       <div className="hidden w-full max-w-md items-center lg:flex">
@@ -61,7 +102,7 @@ export function TopBar() {
       <div className="ml-auto flex items-center gap-1 md:gap-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="ml-1 hidden items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[#233d2d] sm:flex">
+            <button className="ml-1 hidden items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/85 sm:flex">
               <Plus className="h-4 w-4" /> New <ChevronDown className="h-4 w-4 opacity-80" />
             </button>
           </DropdownMenuTrigger>
@@ -84,6 +125,16 @@ export function TopBar() {
           </DropdownMenuContent>
         </DropdownMenu>
         <DemoPanel />
+        <button
+          type="button"
+          onClick={toggleDark}
+          aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+          aria-pressed={dark}
+          title={dark ? "Light mode" : "Dark mode"}
+          className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+        >
+          {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+        </button>
         <button
           aria-label="Help"
           className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"

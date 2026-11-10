@@ -85,6 +85,10 @@
   --radius: 0.875rem;
   --background: #f9fafb;
   --background-start: #e5ede7;
+  --background-end: #ffffff;
+  --glass: rgba(255, 255, 255, 0.4);
+  --nav-active: rgba(255, 255, 255, 0.8);
+  --scroll-thumb: #d1d5db;
   --foreground: #111827;
   --card: #ffffff;
   --card-foreground: #111827;
@@ -136,39 +140,66 @@
   --shadow-urgent: 0px 0px 1px rgba(220, 38, 38, 0.35), 0px 1px 2px rgba(0, 0, 0, 0.1);
 }
 
+/* Dark mode, from the Helix 3 dark tokens (helix-3/tokens-dark.json): canvas #0f172a, surfaces #1e293b, borders
+   #334155, text #f1f5f9, deeper shadows. The brand green is lightened so links and buttons keep their contrast. */
 .dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  color-scheme: dark;
+  --background: #0f172a;
+  --background-start: #14261f;
+  --background-end: #0f172a;
+  --glass: rgba(15, 23, 42, 0.55);
+  --nav-active: rgba(95, 184, 138, 0.16);
+  --scroll-thumb: #475569;
+  --foreground: #f1f5f9;
+  --card: #1e293b;
+  --card-foreground: #f1f5f9;
+  --popover: #1e293b;
+  --popover-foreground: #f1f5f9;
+  --primary: #5fb88a;
+  --primary-foreground: #0f172a;
+  --secondary: #273449;
+  --secondary-foreground: #e2e8f0;
+  --muted: #273449;
+  --muted-foreground: #94a3b8;
+  --accent: rgba(95, 184, 138, 0.16);
+  --accent-foreground: #8fd3ae;
+  --destructive: #f87171;
+  --destructive-foreground: #0f172a;
+  --border: #334155;
+  --input: #475569;
+  --ring: #5fb88a;
+  --surface: #1e293b;
+  --chart-1: #5fb88a;
+  --chart-2: #7ea2f0;
+  --chart-3: #f5855f;
+  --chart-4: #8fd3ae;
+  --chart-5: #64748b;
+  --sidebar: #0f172a;
+  --sidebar-foreground: #cbd5e1;
+  --sidebar-primary: #5fb88a;
+  --sidebar-primary-foreground: #0f172a;
+  --sidebar-accent: rgba(95, 184, 138, 0.16);
+  --sidebar-accent-foreground: #8fd3ae;
+  --sidebar-border: #334155;
+  --sidebar-ring: #5fb88a;
+  --shadow-card: 0px 0px 1px rgba(0, 0, 0, 0.6), 0px 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-raised: 0px 0px 1px rgba(0, 0, 0, 0.6), 0px 4px 8px rgba(0, 0, 0, 0.45);
+  --shadow-urgent: 0px 0px 1px rgba(248, 113, 113, 0.6), 0px 1px 2px rgba(0, 0, 0, 0.4);
+  --urgent: #f87171;
+  --urgent-foreground: #0f172a;
+  --urgent-soft: rgba(248, 113, 113, 0.14);
+  --warn: #fb923c;
+  --warn-foreground: #0f172a;
+  --warn-soft: rgba(251, 146, 60, 0.14);
+  --info: #7ea2f0;
+  --info-foreground: #0f172a;
+  --info-soft: rgba(96, 165, 250, 0.14);
+  --ok: #34d399;
+  --ok-foreground: #0f172a;
+  --ok-soft: rgba(52, 211, 153, 0.14);
+  --brand: #93b4f5;
+  --brand-foreground: #0f172a;
+  --brand-soft: rgba(96, 165, 250, 0.14);
 }
 
 @layer base {
@@ -179,7 +210,7 @@
   body {
     /* Foundation OS prototype (helix-3/prototypes/foundation-os globals.css): brand-pale fading to white is the one
        background gradient in the app, on body so every page shows it. */
-    background: linear-gradient(to bottom, transparent, #ffffff) var(--background-start);
+    background: linear-gradient(to bottom, transparent, var(--background-end)) var(--background-start);
     background-attachment: fixed;
     color: var(--color-foreground);
     font-family:
@@ -196,7 +227,7 @@
 /* Helix scrollbar: thin, pill thumb, no track (tokens: scrollbar.border-radius 999px). */
 .helix-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #d1d5db transparent;
+  scrollbar-color: var(--scroll-thumb) transparent;
 }
 .helix-scroll::-webkit-scrollbar {
   width: 6px;
@@ -206,7 +237,7 @@
   background: transparent;
 }
 .helix-scroll::-webkit-scrollbar-thumb {
-  background: #d1d5db;
+  background: var(--scroll-thumb);
   border-radius: 999px;
 }
 .helix-scroll::-webkit-scrollbar-thumb:hover {
@@ -237,20 +268,28 @@
 
 /* Community feed category pills (no red — reserved for urgent items) */
 :root {
+  --cat-teal-base: oklch(0.5 0.09 195);
   --cat-teal: oklch(0.5 0.09 195);
   --cat-teal-soft: oklch(0.95 0.03 195);
+  --cat-indigo-base: oklch(0.5 0.11 275);
   --cat-indigo: oklch(0.5 0.11 275);
   --cat-indigo-soft: oklch(0.95 0.035 275);
+  --cat-amber-base: oklch(0.55 0.11 75);
   --cat-amber: oklch(0.55 0.11 75);
   --cat-amber-soft: oklch(0.955 0.04 80);
+  --cat-green-base: oklch(0.5 0.11 152);
   --cat-green: oklch(0.5 0.11 152);
   --cat-green-soft: oklch(0.945 0.04 152);
+  --cat-violet-base: oklch(0.5 0.11 315);
   --cat-violet: oklch(0.5 0.11 315);
   --cat-violet-soft: oklch(0.955 0.03 315);
+  --cat-slate-base: oklch(0.46 0.03 250);
   --cat-slate: oklch(0.46 0.03 250);
   --cat-slate-soft: oklch(0.945 0.012 250);
+  --cat-sky-base: oklch(0.5 0.1 235);
   --cat-sky: oklch(0.5 0.1 235);
   --cat-sky-soft: oklch(0.95 0.035 235);
+  --cat-moss-base: oklch(0.48 0.07 130);
   --cat-moss: oklch(0.48 0.07 130);
   --cat-moss-soft: oklch(0.95 0.035 130);
 }
@@ -308,4 +347,27 @@
 .official-post {
   border-left: 3px solid color-mix(in oklab, var(--brand) 75%, transparent);
   background-color: color-mix(in oklab, var(--brand-soft) 55%, var(--color-card));
+}
+
+/* Dark-mode overrides for variables declared after the main .dark block (same specificity, so order decides). */
+.dark {
+  --brand: #93b4f5;
+  --brand-foreground: #0f172a;
+  --brand-soft: rgba(96, 165, 250, 0.14);
+  --cat-teal: color-mix(in oklab, var(--cat-teal-base) 45%, white);
+  --cat-teal-soft: color-mix(in oklab, var(--cat-teal-base) 22%, transparent);
+  --cat-indigo: color-mix(in oklab, var(--cat-indigo-base) 45%, white);
+  --cat-indigo-soft: color-mix(in oklab, var(--cat-indigo-base) 22%, transparent);
+  --cat-amber: color-mix(in oklab, var(--cat-amber-base) 45%, white);
+  --cat-amber-soft: color-mix(in oklab, var(--cat-amber-base) 22%, transparent);
+  --cat-green: color-mix(in oklab, var(--cat-green-base) 45%, white);
+  --cat-green-soft: color-mix(in oklab, var(--cat-green-base) 22%, transparent);
+  --cat-violet: color-mix(in oklab, var(--cat-violet-base) 45%, white);
+  --cat-violet-soft: color-mix(in oklab, var(--cat-violet-base) 22%, transparent);
+  --cat-slate: color-mix(in oklab, var(--cat-slate-base) 45%, white);
+  --cat-slate-soft: color-mix(in oklab, var(--cat-slate-base) 22%, transparent);
+  --cat-sky: color-mix(in oklab, var(--cat-sky-base) 45%, white);
+  --cat-sky-soft: color-mix(in oklab, var(--cat-sky-base) 22%, transparent);
+  --cat-moss: color-mix(in oklab, var(--cat-moss-base) 45%, white);
+  --cat-moss-soft: color-mix(in oklab, var(--cat-moss-base) 22%, transparent);
 }
