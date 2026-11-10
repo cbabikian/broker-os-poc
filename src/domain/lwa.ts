@@ -90,7 +90,7 @@ export function proofOptions(lwa: LwaData, account: LwaAccount, now: string): Pr
     backupCode,
     ...(emailCode
       ? {}
-      : { why: `This mailbox is run by an organisation and the account also belongs to ${(account.otherClients ?? []).join(", ") || "other clients"}, so a code sent there is not enough on its own.` }),
+      : { why: "This mailbox is run by an organisation and the account reaches more than that organisation, so a code sent there is not enough on its own." }),
   };
 }
 export const hasAnyProof = (o: ProofOptions) => o.password || o.emailCode || o.backupCode;

@@ -104,6 +104,8 @@ const TAG_TONE: Record<OnbScenario["tag"], "info" | "brand" | "muted"> = { Chang
 function OnboardingScenarios() {
   const navigate = useNavigate();
   const start = (sc: OnbScenario) => {
+    // Every walk starts from the seeded accounts and invitations, so one walk never spoils the next.
+    resetOnboarding();
     if (sc.persona) {
       setActor(sc.persona);
       setClient("all");
@@ -131,7 +133,7 @@ function OnboardingScenarios() {
         </Btn>
       </div>
       <p className="mb-3 text-sm text-muted-foreground">
-        Twelve walks across the seven flows. The sign-in screens stand alone (the person is not inside yet) with a prototype inbox beside them that shows the emails and codes they would receive.
+        Twelve walks across the seven flows. Starting one puts the accounts and invitations back to the seed first. The sign-in screens stand alone (the person is not inside yet) with a prototype inbox beside them that shows the emails and codes they would receive.
       </p>
       <div className="grid gap-4 md:grid-cols-2">
         {ONB_SCENARIOS.map((sc) => (

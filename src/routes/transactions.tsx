@@ -195,11 +195,12 @@ function TransactionsPage() {
                         )}
                       </td>
                     )}
+                    {/* A personal deal has no brokerage review or funding (phase 5). */}
                     <td className="px-4 py-2.5">
-                      <LaneChip lane={t.lane} />
+                      {t.owner === "personal" ? <span className="text-xs text-muted-foreground">No brokerage review</span> : <LaneChip lane={t.lane} />}
                     </td>
                     <td className="px-4 py-2.5">
-                      <FundingChip type={t.fundingType} />
+                      {t.owner === "personal" ? <span className="text-muted-foreground">—</span> : <FundingChip type={t.fundingType} />}
                     </td>
                   </tr>
                 ))}
