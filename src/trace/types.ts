@@ -120,6 +120,8 @@ export type SourceKey =
   | "DAN"
   | "MELWS"
   | "FEEDBACK"
+  | "EMAIL"
+  | "PLATCODE"
   | "PENDO"
   | "ONBCX"
   | "SUPPORT2"

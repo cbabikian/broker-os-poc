@@ -20,7 +20,7 @@ import type { ClaimType, EvidenceStatus, FeatureTrace, MaterialKind, SourceKey, 
 export const SOURCE_KIND: Record<SourceKey, MaterialKind> = {
   GONG: "evidence", WINLOSS: "evidence", SUPPORT: "evidence", SUPPORT2: "evidence", USAGE: "evidence",
   USAGESIZE: "evidence", SALES: "evidence", PUC: "evidence", BC: "evidence", OPP: "evidence",
-  FEEDBACK: "evidence", PENDO: "evidence", ONBCX: "evidence", VRS: "evidence",
+  FEEDBACK: "evidence", EMAIL: "evidence", PLATCODE: "code", PENDO: "evidence", ONBCX: "evidence", VRS: "evidence",
   // Customer-configured production data (rule profiles): measures what brokerages set up, not what they say.
   RULES: "evidence",
   // Internal people and internal plans: testimony, not measurement.
@@ -39,6 +39,8 @@ export const SOURCE_ORIGIN: Record<SourceKey, string> = {
   SUPPORT: "salesforce-cases", SUPPORT2: "salesforce-cases", ONBCX: "account-mgmt-escalations",
   USAGE: "workspace-usage-report", USAGESIZE: "workspace-usage-report",
   PENDO: "pendo", FEEDBACK: "in-app-feedback",
+  // Phase 6: escalations that reached Dan by email (customer words; Lone Wolf replies are claims, never cited as evidence).
+  EMAIL: "email-escalations", PLATCODE: "code:platform-api",
   MELWS: "melissa", DAN: "dan", SE: "se-demo", RM: "strategy-docs", IMPL: "strategy-docs", BOS: "strategy-docs",
   TW: "code:transact-workflow", MAP: "capability-map", BOSCAN: "code:back-office", AS: "code:authentisign",
   WSCODE: "code:workspace-main",

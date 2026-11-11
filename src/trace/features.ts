@@ -93,6 +93,14 @@ export const SOURCES: Record<SourceKey, { label: string; file: string }> = {
     label: "Dan + Melissa working session on POC v2, Nov 2",
     file: "intelligence/evidence/transcripts/2026-11-02-dan-melissa-working-session.md",
   },
+  EMAIL: {
+    label: "Escalations by email to Dan, Nov 2025 - Nov 2026 (AOR/MLS, brokerages; customer words only)",
+    file: "BrokerOS/1 Synthesis/Email/2026-11-11-membership-pain-from-email.md",
+  },
+  PLATCODE: {
+    label: "platform-api release_latest @720c3bb (users, offices, roles, licences, teams)",
+    file: "Repo/git/platform-api/release_latest/projects/shared/src/main/java/com/lonewolf/platform/data/model",
+  },
   FEEDBACK: {
     label: "In-app feedback, Nov 2025 - Nov 2026 (Transact 65,900 ratings, avg 3.85)",
     file: "intelligence/evidence/feedback/2025-11_2026-11-in-app-feedback-summary.md",
