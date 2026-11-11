@@ -269,8 +269,16 @@ export const archiveFor = (
   data: AppData,
   txId: string,
   personId: string,
-): ArchiveCopy | undefined =>
-  data.access?.archives.find((x) => x.txId === txId && x.forPersonId === personId);
+): ArchiveCopy | undefined => {
+  // An archive copy stands for "the file stayed with an office they left"; it lapses while they are back in that
+  // office (build critic N1), so moving back returns the live file.
+  const tx = data.transactions.find((t) => t.id === txId);
+  const offices = summitUser(data, personId)?.officeIds ?? [];
+  if (tx && offices.includes(tx.officeId)) return undefined;
+  return [...(data.access?.archives ?? [])]
+    .reverse()
+    .find((x) => x.txId === txId && x.forPersonId === personId);
+};
 
 export function txAccess(
   data: AppData,
@@ -573,7 +581,11 @@ export function previewUpgrade(data: AppData, fromId: string): UpgradePreview | 
   const pre = a.memberUsers.filter((m) => m.clientId === toId && m.preCreatedBy);
   const people = a.memberUsers.filter((m) => m.clientId === fromId && m.status === "active");
   const rows: UpgradeRow[] = people.map((m) => {
-    const sameLwa = pre.find((p) => p.lwaId && p.lwaId === m.lwaId);
+    const sameLwa = pre.find(
+      (p) =>
+        (p.lwaId && p.lwaId === m.lwaId) ||
+        (!p.lwaId && norm(p.email) === norm(m.email) && p.distinctFrom !== m.id),
+    );
     const sameEmailOnly = pre.find(
       (p) => norm(p.email) === norm(m.email) && p.lwaId !== m.lwaId && p.distinctFrom !== m.id,
     );
@@ -673,7 +685,7 @@ export function accessMirror(data: AppData) {
   const supports: Record<string, string[]> = {};
   const scopes: Record<string, Scope> = {};
   const left = (data.access?.archives ?? [])
-    .filter((x) => x.forPersonId)
+    .filter((x) => x.forPersonId && archiveFor(data, x.txId, x.forPersonId))
     .map((x) => `${x.txId}:${x.forPersonId}`);
   if (!data.access || !data.lwa) return { offices, supports, scopes, left };
   for (const u of data.lwa.users) {

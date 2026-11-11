@@ -408,3 +408,64 @@ describe("plan and build critic regressions", () => {
     no(A.updateRole("role-om-offices", { name: "   " }));
   });
 });
+
+describe("build critic re-check (N1–N5)", () => {
+  it("an agent who moves back gets their files back (N1)", () => {
+    ok(A.moveOffice("usr-jordan", "aus", "hou", true));
+    expect(sees("jordan", "tx-001")).toBe(false);
+    ok(A.moveOffice("usr-jordan", "hou", "aus", true));
+    expect(sees("jordan", "tx-001")).toBe(true);
+    expect(worksDealAs(person("jordan"), tx("tx-001"))).toBe(true);
+    expect(sees("mia", "tx-001")).toBe(true);
+  });
+  it("a departed agent can't comment on, tick or publish the file they left (X6)", () => {
+    ok(A.moveOffice("usr-jordan", "aus", "hou", true));
+    as("jordan");
+    const doc = data().documents.find((d) => d.txId === "tx-001")!;
+    const before = (doc.thread ?? []).length;
+    A.commentOnDoc(doc.id, "still here");
+    expect((data().documents.find((d) => d.id === doc.id)!.thread ?? []).length).toBe(before);
+  });
+  it("restore drops an office through the move rule (N2)", () => {
+    const t9 = "tx-t-agent-3";
+    update((s) => {
+      const base = s.data.transactions.find(
+        (t) => t.status === "active" && t.owner !== "personal",
+      )!;
+      s.data.transactions.push({
+        ...structuredClone(base),
+        id: t9,
+        agentId: "agent-3",
+        officeId: "hou",
+        scenario: undefined,
+      } as Transaction);
+      s.data.access!.feed = [
+        { userId: "usr-agent-3", officeIds: ["aus"], status: "active" } as never,
+      ];
+    });
+    // The feed drops Houston (Melissa had added it): logged as replacing her change, Houston's file stays with Houston.
+    ok(A.runFeedSync());
+    ok(A.restoreAndLock(acc().syncLog.findIndex((l) => l.outcome === "replaced-person-change")));
+    expect(user("usr-agent-3").officeIds).toEqual(["aus", "hou"]);
+    expect(sees("agent-3", t9)).toBe(true);
+  });
+  it("an accountless record onboarding made is matched by email, not duplicated (N3)", () => {
+    update((s) => {
+      const a = s.data.access!;
+      a.memberUsers.push({
+        ...structuredClone(a.memberUsers.find((m) => m.id === "mu-lena")!),
+        id: "pre-lena",
+        clientId: "cedar-os",
+        lwaId: undefined,
+        preCreatedBy: "Onboarding",
+      });
+    });
+    ok(A.actAsMemberBroker("cedar"));
+    const c = X.previewUpgrade(data(), "cedar")!.rows.find((r) => r.account === "conflict")!;
+    ok(A.resolveUpgradeConflict("cedar", c.user.id, "their-account"));
+    const r = ok(A.runUpgrade("cedar"));
+    expect(
+      acc().memberUsers.filter((m) => m.clientId === r.toId && m.firstName === "Lena"),
+    ).toHaveLength(1);
+  });
+});

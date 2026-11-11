@@ -151,7 +151,7 @@ function TransactionRecord() {
       </FoundationShell>
     );
   // Phase 6 (critic X6): the record follows the same rule as the list; a file left with an office shows its archive copy.
-  const access = data.access ? txAccess(data, actor, tx) : undefined;
+  const access = data.access ? txAccess(data, actor, tx, client === "personal" ? "all" : client) : undefined;
   if (access && !access.can) {
     const arc = archiveFor(data, tx.id, actor.id);
     return (

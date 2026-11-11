@@ -33,7 +33,7 @@ import {
   templateFor,
 } from "./onboarding";
 import type { State } from "./store";
-import { brokerOSOn, can, canIn, gatesApply, holdersOf, strictFor, worksDealAs, type Action } from "./permissions";
+import { brokerOSOn, can, canIn, gatesApply, holdersOf, strictFor, isOwnLive, worksDealAs, type Action } from "./permissions";
 import { itemsToCreate, mapRows, parseImport, resolveMapping, type ImportSource } from "./importer";
 import { splitForDeal } from "./cap";
 import { assignedReviewer, dueRow, pickReviewer, reviewersFor } from "./lab";
@@ -994,7 +994,7 @@ export function commentOnDoc(docId: string, text: string) {
     const tx = s.data.transactions.find((t) => t.id === doc?.txId);
     const a = actorOf(s);
     if (!doc || !tx || !a || !text.trim() || tx.filedAt) return;
-    const party = a.id === tx.agentId || (a.role === "tc" && canIn(a, "tx.viewAll", tx.officeId));
+    const party = isOwnLive(a, tx) || (a.role === "tc" && canIn(a, "tx.viewAll", tx.officeId));
     if (!party && !allowed(s, "doc.review", tx.officeId)) return;
     (doc.thread ??= []).push({
       id: uid("c"),
@@ -1764,8 +1764,8 @@ export function publishListing(txId: string) {
     const tx = s.data.transactions.find((t) => t.id === txId);
     const a = actorOf(s);
     if (!tx || !a || tx.side !== "seller" || tx.listingPublishedAt) return;
-    if (a.id !== tx.agentId && !canIn(a, "tx.viewAll", tx.officeId)) return;
-    if (a.id !== tx.agentId && a.role === "agent") return;
+    if (!isOwnLive(a, tx) && !canIn(a, "tx.viewAll", tx.officeId)) return;
+    if (!isOwnLive(a, tx) && a.role === "agent") return;
     if (gatesApply(s.data, tx) && (gateBlocks(tx, s.data, "listing").length || tx.answerCheck))
       return;
     tx.listingPublishedAt = now();
@@ -2105,7 +2105,7 @@ export function toggleChecklistItem(txId: string, itemId: string) {
     if (!item || !item.due) return;
     // Critic N9: once submitted, only post-closing steps change until the file is filed.
     if (tx.locked && item.item.phase !== "post_closing") return;
-    if (a.id !== tx.agentId && !canIn(a, "tx.viewAll", tx.officeId)) return;
+    if (!isOwnLive(a, tx) && !canIn(a, "tx.viewAll", tx.officeId)) return;
     const c = (tx.checklist ??= {});
     if (c[itemId]) delete c[itemId];
     else c[itemId] = { by: a.id, at: now() };
@@ -2258,7 +2258,7 @@ export function meterAiView(txId: string, key: string, kind: AiKind) {
   const a = actorOf(st);
   // Critic X16: only someone who can see the file meters it (its agent, or anyone with view-all rights in its office).
   if (!tx || !a || !aiLicensed(st) || tx.aiMetered?.[`${key}:${FIXTURE_VERSION}`]) return;
-  if (!(a.id === tx.agentId || canIn(a, "tx.viewAll", tx.officeId))) return;
+  if (!(isOwnLive(a, tx) || canIn(a, "tx.viewAll", tx.officeId))) return;
   update((s) => {
     const t = s.data.transactions.find((x) => x.id === txId);
     if (!t || t.aiMetered?.[`${key}:${FIXTURE_VERSION}`]) return;

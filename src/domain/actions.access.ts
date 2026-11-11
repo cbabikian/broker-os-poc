@@ -82,7 +82,15 @@ function accessProblems(d: State["data"]): string[] {
   if (!d.lwa!.users.some((u) => u.status === "active" && u.roleId === "broker"))
     out.push("nobody would be left as a managing broker");
   const seen = new Set<string>();
+  const byEmail = new Map<string, string>();
   for (const m of d.access!.memberUsers) {
+    // Build critic N3: the same email twice in one brokerage is a duplicate unless the broker said they're different people.
+    const e = `${m.clientId}|${m.email.toLowerCase()}`;
+    const other = byEmail.get(e);
+    const otherRec = other ? d.access!.memberUsers.find((x) => x.id === other) : undefined;
+    if (other && m.distinctFrom !== other && otherRec?.distinctFrom !== m.id)
+      out.push(`${m.firstName} ${m.lastName} would be in the same brokerage twice`);
+    byEmail.set(e, m.id);
     if (!m.lwaId) continue;
     const k = `${m.clientId}|${m.lwaId}`;
     if (seen.has(k))
@@ -770,13 +778,23 @@ export function restoreAndLock(logIndex: number): AccessRes {
       .map((n) => s.data.offices.find((o) => o.name === n)?.id)
       .filter((x): x is string => Boolean(x));
     if (!wanted.length) return fail("Nothing to restore.");
+    if (wanted.some((o) => s.data.offices.find((x) => x.id === o)?.inactive))
+      return fail("One of those offices is closed now.");
+    if (wanted.some((o) => !u.officeIds.includes(o) && !manageableOffices(s.data, m.a).includes(o)))
+      return fail("You can only add people to offices you manage.");
     const ua = ensure(a, s, u.id)!;
     const lock: Src = { ...(m0.personChange ?? by(m.a, now)), locked: true, at: now };
-    for (const o of wanted) if (!u.officeIds.includes(o)) ua.officeSrc[o] = lock;
-    for (const o of u.officeIds)
-      if (!wanted.includes(o)) ua.officeRemoved = { ...(ua.officeRemoved ?? {}), [o]: lock };
+    for (const o of wanted)
+      if (!u.officeIds.includes(o)) {
+        u.officeIds.push(o);
+        ua.officeSrc[o] = lock;
+        if (ua.officeRemoved) delete ua.officeRemoved[o];
+      }
+    // Build critic N2: an office dropped on restore goes through the move rule (archive copies), like any move.
+    for (const o of [...u.officeIds])
+      if (!wanted.includes(o)) applyMove(s, a, u.id, o, null, false, lock, now);
     for (const o of wanted) if (ua.officeSrc[o]?.by === "person") ua.officeSrc[o] = lock;
-    u.officeIds = wanted;
+    u.officeIds = [...wanted.filter((o) => u.officeIds.includes(o))];
     mirrorPerson(s, u.id);
     a.syncLog.push({
       at: now,
@@ -880,7 +898,7 @@ export function runUpgrade(fromId: string): AccessRes<{ toId: string }> {
       // Same account, or (critic X1) no account of their own yet and one onboarding made on the same email.
       const dup =
         pre.find((x) => x.lwaId && x.lwaId === m.lwaId) ??
-        (!m.lwaId ? pre.find((x) => x.email.toLowerCase() === m.email.toLowerCase()) : undefined);
+        pre.find((x) => (!m.lwaId || !x.lwaId) && x.email.toLowerCase() === m.email.toLowerCase());
       if (dup) {
         if (!m.lwaId && dup.lwaId) m.lwaId = dup.lwaId;
         a.memberUsers = a.memberUsers.filter((x) => x.id !== dup.id);

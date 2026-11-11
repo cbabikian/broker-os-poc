@@ -15,6 +15,11 @@ export interface CriticFinding {
 
 export const CRITIC_RUNS = [
   {
+    date: "2026-11-11",
+    scope: "Phase 6 (access), plan P1–P20 and build X1–X19, N1–N5",
+    file: "products/broker-os/poc-v6/critic-2026-11-11-lab-6.md",
+  },
+  {
     date: "2026-10-29",
     scope: "Agent onboarding branch",
     file: "products/broker-os/agent-onboarding/critic-2026-10-29.md",
@@ -69,6 +74,51 @@ const f = (
 ): CriticFinding => ({ id, sev, state, text });
 
 export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
+  // ---- Phase 6 (access), plan critic P1–P20 (before code) and build critic X1–X19, re-check N1–N5, 2026-11-11
+  "upgrade-broker-os": [
+    f("X1", "blocker", "fixed", "A person with no account and a record onboarding made on their email ended up twice. Matched by email in both directions; a write invariant refuses the same person twice in one brokerage (N3)."),
+    f("X2", "blocker", "fixed", "Anyone could answer an upgrade conflict, and the answer deleted an account. Only the brokerage's signed-in broker answers; the record is repointed and nothing is deleted."),
+    f("X3", "blocker", "fixed", "The upgrade trusted a broker id from the page. It now acts as the signed-in account and refuses anyone who isn't an active broker there. 'Continue as Pat' is a prototype sign-in, labelled."),
+    f("X4", "major", "fixed", "After the upgrade the feed still set roles on the new Broker Pro client. Roles never come from the feed on a Pro client (P20)."),
+    f("X17", "minor", "fixed", "'Different people' rewrote an email. It now records the pair as different people."),
+    f("P12", "blocker", "fixed", "Plan: match on the account only, email-only matches are a question for the broker, the run is atomic and can't run twice."),
+  ],
+  "role-scope": [
+    f("X5", "major", "fixed", "A role edit or the feed could leave no managing broker. Every write keeps one; the feed holds back the last broker's deactivation and logs it."),
+    f("X7", "major", "open", "Scope now narrows the list, 'every deal', working a deal and the all-offices panels. Other office-level actions (document review) still follow the base role, not the scope."),
+    f("X18", "minor", "fixed", "Renaming a role skipped the name checks."),
+    f("P7", "major", "fixed", "Plan: nobody gives a role above their own, a wider scope, or products they don't have."),
+  ],
+  "person-products": [
+    f("X9", "major", "fixed", "Taking Transact from one person changed nothing in the app. Broker OS includes Transact for everyone (D18): it can't be removed, and every role includes it."),
+    f("X14", "minor", "fixed", "Seats ignored invited and pending people, so an invitation could go past the licence."),
+    f("X15", "minor", "open", "The add-person form still takes the base role and one office; products and secondary offices are set from the Access drawer after."),
+    f("P13", "major", "fixed", "Plan: seats hold on every path (product, role edit, invite, reactivate); a refused write changes nothing."),
+  ],
+  "office-management": [
+    f("X6", "major", "fixed", "A departed agent (and their assistant) could still open and work a file left with the office. The record page, worksDealAs and the comment, checklist, listing and AI paths now follow the archive rule."),
+    f("N1", "major", "fixed", "An agent who moved back was locked out of their own files. An archive copy lapses while they're back in that office."),
+    f("X11", "major", "fixed", "Archive copies couldn't be opened. The agent sees them on Transactions and on the record page; the office's list is on Offices."),
+    f("X16", "minor", "fixed", "A move to an office the person already had made archive copies of their own files."),
+    f("P1", "blocker", "fixed", "Plan: the Broker Edition rule removes the agent's access to a file left with the office (archive-based), instead of reassigning it."),
+    f("P17", "minor", "fixed", "Plan: an office closes only when it has no people and no live files."),
+  ],
+  "access-source": [
+    f("X10", "major", "fixed", "The feed silently re-added an office a person had removed. Removals are recorded and the feed shows it as replacing a person's change."),
+    f("N2", "major", "fixed", "Restore and lock dropped offices without the move rule. It now goes through the same move path."),
+    f("X13", "major", "fixed", "Any office manager could run the whole feed. Managing broker only."),
+    f("P4", "major", "fixed", "Plan: every feed outcome is logged with the person's change it replaced, and can be restored and locked."),
+    f("P5", "major", "fixed", "Plan: the feed ending a membership wins over any lock."),
+  ],
+  "team-delegation": [
+    f("X8", "major", "fixed", "An office manager could widen visibility through a team. They change a team only when they manage everyone on it."),
+    f("X12", "major", "fixed", "Agents couldn't name or end their own assistants. 'Who can work on your files' is on their account page; admin controls show only to people allowed to use them."),
+    f("P9", "major", "fixed", "Plan: an assistant is named by the agent or a broker, never by themselves; either side ends it."),
+  ],
+  "why-access": [
+    f("X19", "minor", "fixed", "Tests that couldn't fail (the list compared with itself; an account count taken after the deletion). Rewritten with hand-written expectations."),
+    f("P14", "major", "fixed", "Plan: the personal split is the first rule, and a hand-written access matrix is tested."),
+  ],
   // ---- Phase 5 (onboarding), plan critic P1–P18, 2026-11-09 (before any code)
   "invite-landing": [
     f("X7", "major", "fixed", "A copied link (and the Brought over list) showed the admin whether an address has an account. Without the mail token the link asks for a code first and shows one neutral screen; the list reads the same either way."),

@@ -172,6 +172,8 @@ export const coversOffice = (actor: Person, officeId: string) =>
 /** Phase 6 (critic X6): a file the agent left with an office (Broker Edition rule) is no longer theirs to work. */
 const leftFile = (txId: string | undefined, personId: string) =>
   Boolean(txId && MIRROR.left?.includes(`${txId}:${personId}`));
+/** The file's own agent, unless they left it with an office (build critic X6). */
+export const isOwnLive = (actor: Person, tx: { id?: string; agentId: string }) => actor.id === tx.agentId && !leftFile(tx.id, actor.id);
 export const worksDealAs = (
   actor: Person,
   tx: { id?: string; agentId: string; officeId: string },

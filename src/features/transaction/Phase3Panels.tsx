@@ -4,7 +4,7 @@ import { CalendarClock, Check, FileLock2, Link2, MessageSquare, Plus, Stamp, Tra
 import { BrokerOSTag, Btn, Card, Chip } from "@/components/kit";
 import { addAgentChecklistItem, commentOnDoc, linkDeals, removeChecklistItem, toggleChecklistItem, unlinkDeals } from "@/domain/actions";
 import { dateTime, personOf, relDay, shortDate } from "@/domain/format";
-import { can, canIn } from "@/domain/permissions";
+import { can, canIn, scopeOf } from "@/domain/permissions";
 import { checklistFor, checklistLevel, CONDITION_BECAUSE, LEVEL_LABEL, licenseExpired, PHASE_LABEL, PHASES } from "@/domain/requirements";
 import { useActor, useData } from "@/domain/store";
 import type { DocFile, Phase, RejectReason, Transaction } from "@/domain/types";
@@ -451,7 +451,7 @@ export function mergedHistory(tx: Transaction, docs: DocFile[]) {
   return rows.sort((a, b) => (a.at < b.at ? 1 : -1));
 }
 
-export const canSeeAllOffices = (a: ReturnType<typeof useActor>) => can(a, "tx.viewAll");
+export const canSeeAllOffices = (a: ReturnType<typeof useActor>) => can(a, "tx.viewAll") && scopeOf(a) === "all"; // phase 6: an office- or own-scoped role is not "all offices"
 
 /** Documents with no checklist item: amendments uploaded loose, for example (critic N6). */
 export function OtherDocs({ tx }: { tx: Transaction }) {
