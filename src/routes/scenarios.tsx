@@ -13,7 +13,8 @@ import { lwaSignInPassword, lwaSignOut, resetOnboarding, resetScenario, setActor
 import { DEMO_PASSWORD } from "@/domain/seed.5";
 import { ONB_SCENARIOS, type OnbScenario } from "@/features/lwa/scenarios";
 import { personOf } from "@/domain/format";
-import { useData } from "@/domain/store";
+import { resetDemo, useData } from "@/domain/store";
+import { ACCESS_SCENARIOS, type AccessScenario } from "@/features/access/scenarios";
 import { SCENARIOS, type Scenario } from "@/features/ai/scenarios";
 import { Ai4cTag } from "@/features/ai/Ai4cBits";
 import { TraceTag } from "@/trace/TraceUI";
@@ -48,6 +49,7 @@ function Scenarios() {
       </div>
       )}
       <OnboardingScenarios />
+      <AccessScenarios />
       {!aiHidden() && (
       <>
       <h2 className="mb-1 mt-8 text-lg font-semibold">AI reads the file (4c)</h2>
@@ -159,6 +161,46 @@ function OnboardingScenarios() {
             <div className="mt-3">
               <Btn size="sm" onClick={() => start(sc)}>
                 <Play className="size-3.5" /> Start{sc.persona ? ` as ${sc.persona[0]!.toUpperCase()}${sc.persona.slice(1)}` : sc.signInAs ? " signed in as Harper" : " signed out"}
+              </Btn>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Phase 6: access built around the person. Starting a walk resets the demo data. */
+function AccessScenarios() {
+  const navigate = useNavigate();
+  const data = useData();
+  const start = (sc: AccessScenario) => {
+    resetDemo();
+    setActor(sc.persona);
+    setClient("all");
+    void navigate(sc.start as never);
+  };
+  return (
+    <section className="mt-8" data-testid="access-scenarios">
+      <h2 className="mb-1 text-lg font-semibold">People, roles, products and offices (phase 6)</h2>
+      <p className="mb-3 text-sm text-muted-foreground">Eight walks. Starting one resets the demo data so one walk never spoils the next.</p>
+      <div className="grid gap-4 md:grid-cols-2">
+        {ACCESS_SCENARIOS.map((sc) => (
+          <Card key={sc.id} title={sc.title} action={<><Chip tone={sc.tag === "Changed" ? "info" : "brand"}>{sc.tag}</Chip><TraceTag id={sc.feature} /></>}>
+            <ol className="list-decimal space-y-1 pl-5 text-sm">
+              {sc.steps.map((st, i) => (
+                <li key={i}>{st}</li>
+              ))}
+            </ol>
+            <p className="mt-2 rounded-lg bg-brand-soft/40 px-3 py-2 text-xs">
+              <b>Should happen:</b> {sc.expect}
+            </p>
+            <p className="mt-1.5 px-3 text-xs text-muted-foreground">
+              <b>Today:</b> {sc.today}
+            </p>
+            <div className="mt-3">
+              <Btn size="sm" onClick={() => start(sc)}>
+                <Play className="size-3.5" /> Start as {data.people.find((p) => p.id === sc.persona)?.name.split(" ")[0] ?? sc.persona}
               </Btn>
             </div>
           </Card>

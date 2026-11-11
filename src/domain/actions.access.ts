@@ -210,6 +210,7 @@ function applyMove(s: State, a: AccessData, userId: string, from: string, to: st
   delete ua.officeSrc[from];
   if (to) ua.officeSrc[to] = src;
   mirrorPerson(s, userId);
+  if (!preview.files.length) return "";
   return `${preview.files.length} file${preview.files.length === 1 ? "" : "s"}: ${preview.edition === "lite" ? "moved with the agent; the office keeps archive copies" : "stayed with the office; the agent has archive copies"}`;
 }
 export function moveOffice(userId: string, from: string, to: string | null, makePrimary = false): AccessRes<{ files: string }> {
@@ -395,7 +396,7 @@ export function runFeedSync(): AccessRes<{ applied: number; kept: number; replac
         for (const to of toList) ((u.officeIds.push(to), (ensure(a, s, u.id)!.officeSrc[to] = feedSrc)));
         u.officeIds = [...row.officeIds.filter((o) => u.officeIds.includes(o)), ...u.officeIds.filter((o) => !row.officeIds.includes(o))];
         mirrorPerson(s, u.id);
-        a.syncLog.push({ ...entry, outcome: line.outcome === "replace-person-change" ? "replaced-person-change" : "applied", ...(line.personChange ? { personChange: line.personChange } : {}), ...(outcomes.length ? { fileOutcome: outcomes.join("; ") } : {}) });
+        a.syncLog.push({ ...entry, outcome: line.outcome === "replace-person-change" ? "replaced-person-change" : "applied", ...(line.personChange ? { personChange: line.personChange } : {}), ...(outcomes.filter(Boolean).length ? { fileOutcome: outcomes.filter(Boolean).join("; ") } : {}) });
         if (line.outcome === "replace-person-change") replaced++;
         else applied++;
         continue;

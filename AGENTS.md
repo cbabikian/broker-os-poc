@@ -259,3 +259,13 @@ Auth0 tenant, provider, mailbox or SMS; messages go to a prototype inbox (`data.
 - **Trace:** `cards.5.ts` (committed first, ea1e4b7), reads under session `lab-5`, judge run `lab-5` (24/24), generated
   `citations.lab-5.gen.ts` / `retrieval.lab-5.gen.ts`, `features.5.ts`; filter "Phase 5 (onboarding)" on `/trace`.
 - Tests: `tests/domain5.test.ts`, `tests/relevance5.test.ts`.
+
+## Phase 6: access built around the person (lab run 6)
+
+- **Rules live in `domain/access.ts`** (pure): editions, roles with one scope (`own` / `offices` / `all`), products per person (role defaults − removes + adds), seats, `txAccess` (personal split first, then own unless an archive copy says the file stayed with an office, role scope, team lead, assistant), `previewMove` (D16), `planFeedSync`, `previewUpgrade`.
+- **Writes live in `domain/actions.access.ts`** and go through `write()`: the change runs on a copy and commits only if seats and identity invariants still hold. A refused write changes nothing. Phase 5's `run()` also checks seats.
+- **`visibleTransactions` delegates to `txAccess`** when `data.access` exists, so the list and "Who can see this file" can't disagree. Don't add another visibility rule anywhere else.
+- **One role per person per client.** Never create a role to change one person's products: use `setProduct`.
+- **Every role, office and product line carries a `Src`** (person, feed, upgrade, seed). The feed never writes Summit (Pro) roles or products; a locked person change survives the feed; feed deactivation always wins.
+- **Seed v12** (`seed.6.ts`): Mia (assistant to Jordan), Rachel Nguyen (team lead), Cedar Ridge (Broker Edition) and Pinewood (Broker Lite) as member-benefit brokerages of a fictional association, a pending roster file, and an upgrade with one matched and one conflicting account.
+- **Trace:** `cards.6.ts` → `features.6.ts`; citations and retrieval generated for `lab-6`. Tests: `tests/domain6.test.ts` (hand-written access matrix), `tests/relevance6.test.ts`.

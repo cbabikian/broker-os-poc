@@ -56,6 +56,7 @@ import {
 } from "@/features/transaction/Phase3Panels";
 import { checklistFor } from "@/domain/requirements";
 import { cn } from "@/lib/utils";
+import { WhoCanSeeCard } from "@/components/access/AccessAdmin";
 
 type Tab = "overview" | "documents" | "details" | "checklist" | "history";
 export const Route = createFileRoute("/transactions_/$txId")({
@@ -420,6 +421,7 @@ function TransactionRecord() {
                 <DateRow label="Submitted" v={tx.submittedAt ? dateTime(tx.submittedAt) : "—"} />
               </dl>
             </Card>
+            {can(actor, "users.manage") && tx.owner !== "personal" && <WhoCanSeeCard tx={tx} />}
             {strict &&
               tx.side === "seller" &&
               tx.type === "sale" &&

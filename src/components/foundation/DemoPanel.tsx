@@ -23,7 +23,7 @@ import { TraceToggle } from "@/trace/TraceUI";
 import { Sparkles } from "lucide-react";
 
 /** Demo-only controls: persona, ownership, licenses, brokerage settings, scenarios, reset. */
-const PERSONAS = ["jordan", "ava", "farah", "priya", "marcus", "grace", "melissa"];
+const PERSONAS = ["jordan", "ava", "farah", "priya", "marcus", "grace", "melissa", "mia", "agent-6"];
 
 export function DemoPanel() {
   const data = useData();
@@ -74,7 +74,8 @@ export function DemoPanel() {
           </p>
           <div className="mt-2 grid grid-cols-2 gap-1.5">
             {PERSONAS.map((id) => {
-              const p = data.people.find((x) => x.id === id)!;
+              const p = data.people.find((x) => x.id === id);
+              if (!p) return null;
               return (
                 <button
                   key={id}

@@ -17,6 +17,7 @@ import {
   tracedIn4b,
   tracedIn4c,
   tracedIn5,
+  tracedIn6,
   tracedUnderRules,
 } from "@/trace/phases";
 
@@ -41,7 +42,7 @@ function TracePage() {
     search.tab === "learning" ? "learning" : "features",
   );
   const [phase, setPhase] = useState<
-    "all" | "1" | "2" | "3" | "4a" | "new4a" | "lab" | "4b" | "4c" | "5"
+    "all" | "1" | "2" | "3" | "4a" | "new4a" | "lab" | "4b" | "4c" | "5" | "6"
   >("all");
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<string | null>(null);
@@ -61,6 +62,8 @@ function TracePage() {
                     ? tracedIn4b(f)
                     : phase === "5"
                       ? tracedIn5(f)
+                      : phase === "6"
+                      ? tracedIn6(f)
                       : phase === "4c"
                       ? tracedIn4c(f)
                       : String(phaseOf(f)) === phase)),
@@ -167,6 +170,7 @@ function TracePage() {
                   count: FEATURES.filter(tracedIn4c).length,
                 },
                 { value: "5", label: "Phase 5 (onboarding)", count: FEATURES.filter(tracedIn5).length },
+                { value: "6", label: "Phase 6 (access)", count: FEATURES.filter(tracedIn6).length },
               ]}
             />
           </div>

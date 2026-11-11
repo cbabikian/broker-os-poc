@@ -1,3 +1,4 @@
+import { personHas } from "@/domain/access";
 import { useEffect, useState, type ElementType, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
@@ -117,8 +118,9 @@ function useEntries(): Entry[] {
           : []),
       ],
     },
-    {
-      kind: "group",
+    // Phase 6 (person-products): a product area shows only for people who have that product.
+    ...(personHas(data, actor.id, "authentisign") ? [{
+      kind: "group" as const,
       id: "authentisign",
       label: "Authentisign",
       icon: PenTool,
@@ -128,7 +130,7 @@ function useEntries(): Entry[] {
         { label: "Layouts", to: placeholder("authentisign/layouts") },
         { label: "Custom Messages", to: placeholder("authentisign/custom-messages") },
       ],
-    },
+    }] : []),
     { kind: "item", label: "Relationships", icon: Heart, to: placeholder("relationships") },
     { kind: "item", label: "Analytics", icon: BarChart3, to: placeholder("analytics") },
     { kind: "item", label: "Documents", icon: FileText, to: placeholder("documents") },
@@ -190,6 +192,7 @@ function useEntries(): Entry[] {
     { kind: "item", label: "Spacio", icon: DoorOpen, to: placeholder("connected/spacio") },
     { kind: "section", label: "Prototype" },
     { kind: "item", label: "Scenarios", icon: Sparkles, to: "/scenarios" },
+    ...(data.access ? [{ kind: "item" as const, label: "Upgrade (member benefit)", icon: Rocket, to: "/upgrade" }] : []),
   );
   return entries;
 }

@@ -33,7 +33,7 @@ export function enrichPhase6(d: AppData): AppData {
 
   // A personal assistant (new persona): Jordan names her for his files.
   const mia: Person = { id: "mia", name: "Mia Laurent", initials: "ML", role: "agent", title: "Personal assistant", officeId: "aus", email: "mia.laurent@summitrealty.example" };
-  d.people = [...d.people, mia]; // never mutate the shared seed array: buildSeed runs again on every reset
+  d.people = [...d.people.map((p) => (p.id === "agent-6" ? { ...p, title: "Agent · Nguyen Team lead" } : p)), mia]; // never mutate the shared seed array: buildSeed runs again on every reset
   lwa.accounts.push({ id: "lwa-mia", email: mia.email, emailVerifiedAt: ago(60), firstName: "Mia", lastName: "Laurent", createdAt: ago(60), createdVia: "seed", hasPassword: true, demoPassword: DEMO_PASSWORD, idpLinks: [], personId: "mia" });
   lwa.users.push({ id: "usr-mia", personId: "mia", firstName: "Mia", lastName: "Laurent", email: mia.email, roleId: "agent", officeIds: ["aus"], status: "active", lwaId: "lwa-mia", source: "admin", createdAt: ago(60), createdBy: "melissa" });
 

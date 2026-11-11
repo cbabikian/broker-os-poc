@@ -25,6 +25,7 @@ import { Route as ScenariosRouteImport } from './routes/scenarios'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as TraceRouteImport } from './routes/trace'
 import { Route as TransactionsRouteImport } from './routes/transactions'
+import { Route as UpgradeRouteImport } from './routes/upgrade'
 import { Route as UsersRouteImport } from './routes/users'
 import { Route as OnboardingRecruitIdRouteImport } from './routes/onboarding_.$recruitId'
 import { Route as PSplatRouteImport } from './routes/p.$'
@@ -154,6 +155,11 @@ const TraceRoute = TraceRouteImport.update({
 const TransactionsRoute = TransactionsRouteImport.update({
   id: '/transactions',
   path: '/transactions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UpgradeRoute = UpgradeRouteImport.update({
+  id: '/upgrade',
+  path: '/upgrade',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UsersRoute = UsersRouteImport.update({
@@ -424,6 +430,7 @@ export interface FileRoutesByFullPath {
   '/tasks': typeof TasksRoute
   '/trace': typeof TraceRoute
   '/transactions': typeof TransactionsRoute
+  '/upgrade': typeof UpgradeRoute
   '/users': typeof UsersRoute
   '/onboarding/$recruitId': typeof OnboardingRecruitIdRoute
   '/p/$': typeof PSplatRoute
@@ -492,6 +499,7 @@ export interface FileRoutesByTo {
   '/tasks': typeof TasksRoute
   '/trace': typeof TraceRoute
   '/transactions': typeof TransactionsRoute
+  '/upgrade': typeof UpgradeRoute
   '/users': typeof UsersRoute
   '/onboarding/$recruitId': typeof OnboardingRecruitIdRoute
   '/p/$': typeof PSplatRoute
@@ -561,6 +569,7 @@ export interface FileRoutesById {
   '/tasks': typeof TasksRoute
   '/trace': typeof TraceRoute
   '/transactions': typeof TransactionsRoute
+  '/upgrade': typeof UpgradeRoute
   '/users': typeof UsersRoute
   '/onboarding_/$recruitId': typeof OnboardingRecruitIdRoute
   '/p/$': typeof PSplatRoute
@@ -631,6 +640,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/trace'
     | '/transactions'
+    | '/upgrade'
     | '/users'
     | '/onboarding/$recruitId'
     | '/p/$'
@@ -699,6 +709,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/trace'
     | '/transactions'
+    | '/upgrade'
     | '/users'
     | '/onboarding/$recruitId'
     | '/p/$'
@@ -767,6 +778,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/trace'
     | '/transactions'
+    | '/upgrade'
     | '/users'
     | '/onboarding_/$recruitId'
     | '/p/$'
@@ -836,6 +848,7 @@ export interface RootRouteChildren {
   TasksRoute: typeof TasksRoute
   TraceRoute: typeof TraceRoute
   TransactionsRoute: typeof TransactionsRoute
+  UpgradeRoute: typeof UpgradeRoute
   UsersRoute: typeof UsersRoute
   OnboardingRecruitIdRoute: typeof OnboardingRecruitIdRoute
   PSplatRoute: typeof PSplatRoute
@@ -1000,6 +1013,13 @@ declare module '@tanstack/react-router' {
       path: '/transactions'
       fullPath: '/transactions'
       preLoaderRoute: typeof TransactionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/upgrade': {
+      id: '/upgrade'
+      path: '/upgrade'
+      fullPath: '/upgrade'
+      preLoaderRoute: typeof UpgradeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/users': {
@@ -1372,6 +1392,7 @@ const rootRouteChildren: RootRouteChildren = {
   TasksRoute: TasksRoute,
   TraceRoute: TraceRoute,
   TransactionsRoute: TransactionsRoute,
+  UpgradeRoute: UpgradeRoute,
   UsersRoute: UsersRoute,
   OnboardingRecruitIdRoute: OnboardingRecruitIdRoute,
   PSplatRoute: PSplatRoute,

@@ -3,6 +3,7 @@ import { FEATURES_LAB } from "./features.lab";
 import { FEATURES_4B } from "./features.4b";
 import { FEATURES_4C } from "./features.4c";
 import { FEATURES_5 } from "./features.5";
+import { FEATURES_6 } from "./features.6";
 import type { FeatureTrace, SourceKey } from "./types";
 
 /**
@@ -882,5 +883,6 @@ FEATURES.push(...FEATURES_4B);
 FEATURES.push(...FEATURES_4C);
 // Phase 5 (lab run 5): onboarding.
 FEATURES.push(...FEATURES_5);
+FEATURES.push(...FEATURES_6);
 
 export const featureById = (id: string) => FEATURES.find((f) => f.id === id);

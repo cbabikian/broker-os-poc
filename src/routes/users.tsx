@@ -3,7 +3,7 @@
  * offices first, then the invitation; a funnel that names who is stuck and why; sign-in providers; and the people a
  * legacy product brought over, who need no invitation. A Platform page, not a Broker OS one.
  */
-import { useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ExternalLink, MailPlus, ShieldCheck, UserPlus, Users as UsersIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -16,6 +16,12 @@ import { SSO_PRESETS } from "@/domain/seed.5";
 import { useActor, useData } from "@/domain/store";
 import type { PlatformUser, RoleId } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
+import { AccessDrawer, FeedTab, OfficesTab, ProductsTab, RolesTab, TeamsTab, accessRowSummary } from "@/components/access/AccessAdmin";
+
+/** Phase 6: opens a person's access drawer from any tab. */
+const OpenAccess = createContext<(userId: string) => void>(() => {});
+type Tab = "people" | "roles" | "products" | "offices" | "teams" | "feed" | "providers" | "migration";
+const TABS: Tab[] = ["people", "roles", "products", "offices", "teams", "feed", "providers", "migration"];
 
 export const Route = createFileRoute("/users")({
   head: () => ({ meta: [{ title: "Users | Summit Realty Group" }] }),
@@ -31,7 +37,8 @@ function UsersPage() {
   const data = useData();
   const actor = useActor();
   const { tab: tabParam } = Route.useSearch();
-  const [tab, setTab] = useState<"people" | "providers" | "migration">(tabParam === "providers" || tabParam === "migration" ? tabParam : "people");
+  const [tab, setTab] = useState<Tab>(TABS.includes(tabParam as Tab) ? (tabParam as Tab) : "people");
+  const [openUser, setOpenUser] = useState<string | undefined>();
   if (!can(actor, "users.manage") || !data.lwa)
     return (
       <FoundationShell>
@@ -60,14 +67,31 @@ function UsersPage() {
           onChange={setTab}
           options={[
             { value: "people", label: "People", count: f.total },
+            ...(data.access
+              ? ([
+                  { value: "roles", label: "Roles", count: data.access.roles.filter((r) => r.clientId === "summit").length },
+                  { value: "products", label: "Products & seats" },
+                  { value: "offices", label: "Offices", count: data.offices.filter((o) => !o.inactive).length },
+                  { value: "teams", label: "Teams & assistants" },
+                  { value: "feed", label: "Roster feed" },
+                ] as const)
+              : []),
             { value: "providers", label: "Sign-in providers", count: data.lwa.idps.length },
             { value: "migration", label: "Brought over", count: data.lwa.users.filter((u) => u.legacy).length },
           ]}
         />
       </div>
+      <OpenAccess.Provider value={setOpenUser}>
       {tab === "people" && <People />}
+      {tab === "roles" && <RolesTab />}
+      {tab === "products" && <ProductsTab onOpen={setOpenUser} />}
+      {tab === "offices" && <OfficesTab />}
+      {tab === "teams" && <TeamsTab />}
+      {tab === "feed" && <FeedTab />}
       {tab === "providers" && <Providers />}
       {tab === "migration" && <Migration />}
+      </OpenAccess.Provider>
+      <AccessDrawer userId={openUser} onClose={() => setOpenUser(undefined)} />
     </FoundationShell>
   );
 }
@@ -191,7 +215,9 @@ function UserRow({ u, stage, stuck, fixing, setFixing }: { u: PlatformUser; stag
         {stage === "invited" || stage === "opened" ? <p className="mt-0.5 text-xs text-muted-foreground">Invited {inv?.createdAt.slice(0, 10)} · link works until {inv ? invitationExpiresAt(inv).slice(0, 10) : ""}</p> : null}
       </div>
       <div className="flex items-center gap-2">
-        {mine && u.status !== "deactivated" ? (
+        {data.access ? (
+          <AccessSummary u={u} mine={mine} />
+        ) : mine && u.status !== "deactivated" ? (
           <>
             <Select label={`Role for ${u.firstName}`} value={u.roleId} onChange={(v) => say(setUserAccess(u.id, v, u.officeIds), `${u.firstName} is now ${ROLE_LABEL[v]}`)} options={(roles.includes(u.roleId) ? roles : [u.roleId, ...roles]).map((r) => ({ value: r, label: ROLE_LABEL[r] }))} />
             <Select label={`Office for ${u.firstName}`} value={u.officeIds[0]!} onChange={(v) => say(setUserAccess(u.id, u.roleId, [v]), `${u.firstName} moved to ${officeName(v)}`)} options={offices.map((o) => ({ value: o, label: officeName(o) }))} />
@@ -334,5 +360,25 @@ function Migration() {
         })}
       </ul>
     </Card>
+  );
+}
+
+function AccessSummary({ u, mine }: { u: PlatformUser; mine: boolean }) {
+  const data = useData();
+  const open = useContext(OpenAccess);
+  const sum = accessRowSummary(data, u);
+  const officeName = (id: string) => data.offices.find((o) => o.id === id)?.name ?? id;
+  return (
+    <span className="flex items-center gap-2">
+      <span className="text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">{sum.role}</span> · {u.officeIds.map(officeName).join(" + ")}
+        <span className="block">{sum.products.join(", ")}</span>
+      </span>
+      {mine && u.status !== "deactivated" && (
+        <Btn size="sm" variant="outline" onClick={() => open(u.id)}>
+          Access
+        </Btn>
+      )}
+    </span>
   );
 }
