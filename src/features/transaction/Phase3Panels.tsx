@@ -137,8 +137,8 @@ export function LinkedDealCard({ tx }: { tx: Transaction }) {
           </p>
           <p className="text-xs text-muted-foreground">
             Each agent keeps their own payout request and CDA, and neither sees the other's split.
-            Counting the sale's volume once is a Back Office / Broker Metrics rule (unknown, to
-            confirm); this prototype doesn't report volume.
+            How the sale's volume is credited across the two sides is not decided (Back Office /
+            Broker Metrics rule, to confirm); the Production tab counts each side's own file.
           </p>
           {canLink && (
             <Btn size="sm" variant="ghost" onClick={() => unlinkDeals(tx.id)}>

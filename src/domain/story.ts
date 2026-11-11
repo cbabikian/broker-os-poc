@@ -94,7 +94,7 @@ export function brokerSetup(data: AppData): SetupStep[] {
   const since = data.setup?.startedAt ?? "";
   const offices = data.offices.length;
   const roles = data.access?.roles.filter((r) => r.clientId === "summit").length ?? 0;
-  const invites = (data.lwa?.invitations ?? []).filter((i) => i.createdAt >= since);
+  const invites = (data.lwa?.invitations ?? []).filter((i) => i.createdAt >= since && !i.revokedAt && !i.supersededBy);
   const rules = data.brokerageRules.length;
   const agents = data.people.filter((p) => p.role === "agent" && !p.inactive);
   const capped = agents.filter((p) => p.capPlan).length;

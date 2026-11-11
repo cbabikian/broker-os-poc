@@ -17,7 +17,7 @@ export function RequiredDetailsBanner({ tx, strict }: { tx: Transaction; strict:
   const [addr, setAddr] = useState("");
   const missing = strict ? missingDetails(data, tx) : [];
   if (!missing.length) return null;
-  const mine = actor.id === tx.agentId;
+  const mine = actor.id === tx.agentId || actor.role === "tc" || actor.role === "broker";
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950" data-testid="required-details">
       <MapPin className="size-4" />

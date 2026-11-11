@@ -79,7 +79,8 @@ export function setTxAddress(txId: string, address: string): StoryRes {
   const a = actorOf(st);
   const tx = st.data.transactions.find((t) => t.id === txId);
   if (!a || !tx) return fail("Not found");
-  if (a.id !== tx.agentId) return fail("Only the agent on the file sets the property here.");
+  // Build critic X12: whoever may submit the file (the agent, a TC or the broker) may set its property.
+  if (a.id !== tx.agentId && a.role !== "tc" && a.role !== "broker") return fail("Only the agent on the file, a TC or the broker sets the property.");
   if (tx.locked || tx.filedAt || tx.status === "released") return fail("The file is locked.");
   if (!address.trim()) return fail("Enter the property address.");
   update((s) => {
@@ -128,7 +129,8 @@ export function setPolicy(patch: { requiredDetails?: RequiredDetail[]; startDead
 
 export function setPayoutTarget(t: "backoffice" | "quickbooks"): StoryRes {
   if (!manages(getState())) return fail("Only the managing broker chooses where payouts are recorded.");
-  update((s) => void (s.data.settings.payoutTarget = t));
+  // Build critic X5: the target is what postCDA follows (Back Office on, or QuickBooks with Broker OS-made CDAs).
+  update((s) => { s.data.settings.payoutTarget = t; s.data.settings.backOffice = t === "backoffice"; });
   return { ok: true };
 }
 

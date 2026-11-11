@@ -4,7 +4,7 @@ import { CheckCircle2, Circle, ExternalLink, FileWarning, KeyRound, Link2, Minus
 import { Btn, Card, Chip } from "@/components/kit";
 import { startFileFromMls } from "@/domain/actions";
 import { money as fmtMoney, personOf } from "@/domain/format";
-import { can } from "@/domain/permissions";
+import { can, canIn } from "@/domain/permissions";
 import { productionFor, setupFor, startFlags } from "@/domain/story";
 import { useActor, useData } from "@/domain/store";
 import { TraceTag } from "@/trace/TraceUI";
@@ -49,7 +49,8 @@ export function StartFlagsCard() {
   const all = startFlags(data);
   const staff = actor.role !== "agent" && can(actor, "reports.view");
   const mine = all.filter((f) => f.listing.agentId === actor.id);
-  const list = staff ? all : mine;
+  // Build critic X7: staff see flags for the offices they cover, like the Associates report.
+  const list = staff ? all.filter((f) => canIn(actor, "reports.view", f.agent?.officeId ?? "")) : mine;
   if (!list.length) return null;
   const h = data.settings.startDeadlineHours ?? 48;
   return (
@@ -81,7 +82,7 @@ export function MyProduction() {
     <div data-walk-anchor="production"><Card className="mb-4" title={<span className="flex items-center gap-2">My production this year <TraceTag id="referral-production" /></span>}>
       <div className="grid grid-cols-3 gap-3 text-sm" data-testid="my-production">
         <div><p className="text-xs text-muted-foreground">Volume closed</p><p className="text-lg font-semibold tabular-nums">{fmtMoney(row.volume)}</p></div>
-        <div><p className="text-xs text-muted-foreground">Closings</p><p className="text-lg font-semibold tabular-nums">{row.units}</p></div>
+        <div><p className="text-xs text-muted-foreground">Closings</p><p className="text-lg font-semibold tabular-nums">{row.units}{row.referrals.length ? <span className="ml-1 text-xs font-normal text-muted-foreground">+ {row.referrals.length} referral, not decided</span> : null}</p></div>
         <div><p className="text-xs text-muted-foreground">Referral fees</p><p className="text-lg font-semibold tabular-nums">{fmtMoney(row.referralFees)}</p></div>
       </div>
       {row.referrals.map((r) => {

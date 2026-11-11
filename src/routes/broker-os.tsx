@@ -38,13 +38,21 @@ function ClaimLine({ c }: { c: Claim }) {
         {c.text}
         {c.inDevelopment && <InDev />}
         {c.walk && (
-          <button type="button" onClick={() => jump(c.walk!.id, c.walk!.step)} title={`Opens the ${c.walk.id} walk at step ${c.walk.step} (resets the demo data)`}
+          <button type="button" onClick={() => jump(c.walk!.id, c.walk!.step)} title={`Opens step ${c.walk.step} of the ${WALKS.find((w) => w.id === c.walk!.id)!.pillar} walk (resets the demo data)`}
             className="ml-2 text-[12px] font-semibold text-sky-700 underline-offset-2 hover:underline" data-claim-step={`${c.walk.id}:${c.walk.step}`}>
-            see it: step {c.walk.step} of the {WALKS.find((w) => w.id === c.walk!.id)!.pillar} walk
+            See it ▸
           </button>
         )}
       </span>
     </li>
+  );
+}
+
+function FlowLink({ c }: { c: Claim }) {
+  const go = useWalkNav();
+  return (
+    <button type="button" className="ml-2 text-[12px] font-semibold text-sky-700 hover:underline" data-claim-step={`${c.walk!.id}:${c.walk!.step}`}
+      onClick={() => { replayTo(c.walk!.id, c.walk!.step); go(WALKS.find((w) => w.id === c.walk!.id)!.steps[c.walk!.step - 1]!.nav(getState().data)); }}>See it ▸</button>
   );
 }
 
@@ -98,7 +106,8 @@ function CorporatePage() {
           <ol className="mt-5 flex flex-col gap-3 md:flex-row md:items-center">
             {by("flow").map((c, i) => (
               <li key={c.id} className="flex items-center gap-3" data-claim={c.id}>
-                <span className="rounded-xl border border-slate-200 px-4 py-3 font-semibold">{i + 1}. {c.text}</span>
+                <span className="rounded-xl border border-slate-200 px-4 py-3 font-semibold">{i + 1}. {c.text}
+                  {c.walk && <FlowLink c={c} />}</span>
                 {i < 2 && <ArrowRight className="hidden size-5 text-slate-400 md:block" />}
               </li>
             ))}

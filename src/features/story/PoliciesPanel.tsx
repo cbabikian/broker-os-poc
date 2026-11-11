@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Btn, Card, Chip } from "@/components/kit";
-import { setPolicy } from "@/domain/actions";
+import { setCapTracking, setPolicy } from "@/domain/actions";
 import { can } from "@/domain/permissions";
 import { useActor, useData } from "@/domain/store";
 import { TraceTag } from "@/trace/TraceUI";
@@ -51,6 +51,10 @@ export function PoliciesPanel() {
             <dd className="mt-1 text-xs text-muted-foreground">Exemptions follow each checklist item below: only items marked exemptible can be exempted.</dd>
           </div>
         </dl>
+        <label className="mt-4 flex items-center gap-2 text-sm" data-testid="cap-switch">
+          <input type="checkbox" aria-label="Cap tracking" checked={Boolean(st.capTracking)} disabled={!edit} onChange={(e) => setCapTracking(e.target.checked)} />
+          <span><b>Cap tracking</b> <span className="text-muted-foreground">On by default: the last split is cut to what's left on each agent's cap, and agent and broker are told.</span></span>
+        </label>
         {edit && <div className="mt-3"><Btn size="sm" onClick={save}>Save policies</Btn></div>}
       </Card>
     </div>

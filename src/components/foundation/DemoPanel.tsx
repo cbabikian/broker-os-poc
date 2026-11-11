@@ -172,7 +172,7 @@ export function DemoPanel() {
             )}
             <Row
               label="Cap tracking module"
-              hint="Proposed (D11): cap ledger, CDA recalculation, cap notices. Off by default."
+              hint="On by default (D23): cap ledger, split cut to the remainder, cap notices. Only the managing broker can switch it."
             >
               <Switch
                 checked={Boolean(data.settings.capTracking)}

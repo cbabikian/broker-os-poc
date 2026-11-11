@@ -22,7 +22,6 @@ export const AUDIENCE =
   "For growing, multi-office brokerages where agents do their own paperwork and staff approve and pay them, whichever system you run today.";
 
 export const CLAIMS: Claim[] = [
-  { id: "flow-same", section: "hero", text: "Agents keep the submit, approve and pay flow they know", walk: { id: "pay", step: 2 } },
   // The pain (no customer names, no numbers)
   { id: "pain-cap", section: "pain", text: "Someone pulls cap reports every morning, and an agent still gets overpaid.", walk: { id: "pay", step: 6 } },
   { id: "pain-referral", section: "pain", text: "Referral deals count twice in production.", walk: { id: "pay", step: 9 } },
@@ -56,6 +55,7 @@ export const CLAIMS: Claim[] = [
   { id: "flow-3", section: "flow", text: "Payout, cap and referrals applied", walk: { id: "pay", step: 6 } },
   // Why move
   { id: "why-day", section: "why", text: "Change the back office, not the agent's day", walk: { id: "pay", step: 4 } },
+  { id: "why-books", section: "why", text: "Your accounting stays where it is: the cap is applied on the deal before the payout is recorded", walk: { id: "pay", step: 6 } },
   { id: "why-import", section: "why", text: "Checklists and templates come across from the system you run today", inDevelopment: true },
   { id: "why-setup", section: "why", text: "A setup checklist on Home takes a new managing broker from roster to first invitation", walk: { id: "people", step: 1 } },
   // Reporting

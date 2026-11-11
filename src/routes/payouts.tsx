@@ -74,7 +74,7 @@ function FundingPage() {
         title="Payouts"
         subtitle={
           data.settings.backOffice
-            ? "Approved files move through Confirmation, Payouts and Filing. The CDA posts to Back Office, which calculates splits, caps and fees; Broker OS never calculates pay."
+            ? (data.settings.capTracking ? "Approved files move through Confirmation, Payouts and Filing. The CDA posts to Back Office, which calculates splits and fees; with cap tracking on, the last split is cut to what is left on the agent's cap before it posts." : "Approved files move through Confirmation, Payouts and Filing. The CDA posts to Back Office, which calculates splits, caps and fees; Broker OS never calculates pay.")
             : "Approved files move through Confirmation, Payouts and Filing. QuickBooks doesn't make a disbursement, so Broker OS generates the CDA and contribution letters for title; the journal entry posts to QuickBooks (sync not built yet)."
         }
         actions={
@@ -240,7 +240,7 @@ function FundingPage() {
                   )}
                   {t.linkedTxId && (
                     <p className="mt-1 text-[11px] text-info">
-                      In-house deal: this side has its own CDA; volume counts once in reports.
+                      In-house deal: this side has its own CDA. How the sale's volume is credited across the two sides is not decided here.
                     </p>
                   )}
                   {c.cap && data.settings.backOffice && !data.settings.capTracking && (

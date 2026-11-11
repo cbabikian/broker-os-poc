@@ -105,6 +105,35 @@ describe("Rules: start the file within 48 h (D23; VRS p85: listings and purchase
   });
 });
 
+describe("Build critic fixes (X1, X4, X5, X12)", () => {
+  it("X1: a non-exemptible item can't be exempted by request and decision", () => {
+    W.replayTo("rules", 9);
+    as("jordan"); A.requestExemption("tx-w7-land", "tx-045", "x");
+    expect(tx("tx-w7-land").exemptions.some((e) => e.ruleId === "tx-045")).toBe(false);
+    update((s) => void s.data.transactions.find((t) => t.id === "tx-w7-land")!.exemptions.push({ ruleId: "tx-045", state: "requested", reason: "x", requestedBy: "jordan" }));
+    as("priya"); A.decideExemption("tx-w7-land", "tx-045", true);
+    expect(tx("tx-w7-land").exemptions.find((e) => e.ruleId === "tx-045")!.state).toBe("requested");
+  });
+  it("X4: a revoked invitation doesn't count as inviting people", () => {
+    A.startDayOne("melissa");
+    const r = A.createUser({ firstName: "Tess", lastName: "Ng", email: "tess.ng@inbox.example", roleId: "agent", officeIds: ["aus"], sendInvite: true });
+    expect(r.ok).toBe(true);
+    if (r.ok) A.revokeInvitation(r.userId);
+    expect(brokerSetup(data()).find((s) => s.id === "invite")!.state).toBe("todo");
+  });
+  it("X5: the payout target is what payouts follow", () => {
+    as("melissa"); A.setPayoutTarget("quickbooks");
+    expect(data().settings.backOffice).toBe(false);
+    A.setPayoutTarget("backoffice");
+    expect(data().settings.backOffice).toBe(true);
+  });
+  it("X12: a TC who can submit the file can set its property; another agent can't", () => {
+    update((s) => void (s.data.transactions.find((t) => t.id === WALK_PAY_A)!.address = ""));
+    as("jordan"); expect(A.setTxAddress(WALK_PAY_A, "x").ok).toBe(false);
+    as("dana"); expect(A.setTxAddress(WALK_PAY_A, "715 Elm Creek Dr").ok).toBe(true);
+  });
+});
+
 describe("Integrations and notices: refused in the domain for the wrong persona (P8)", () => {
   it("quick links: broker only", () => {
     const n = data().settings.quickLinks!.length;
@@ -167,14 +196,28 @@ describe("Guided walks", () => {
     expect(getState().session.actorId).toBe("farah");
     expect(tx(WALK_PAY_A).lane).toBe("submission_required");
   });
-  it("Reset goes back to the demo seed at step 1", () => {
-    W.startWalk("rules"); for (let i = 0; i < 6; i++) W.next();
-    W.resetWalk();
-    const seen = structuredClone(getState().data);
-    resetDemo();
-    const fresh = structuredClone(getState().data);
-    if (seen.lwa && fresh.lwa) { seen.lwa.session = null; fresh.lwa.session = null; }
-    expect(seen).toEqual(fresh);
+  it("Reset goes back to the walk's seed at step 1 (compared with the state captured when the walk first opened)", () => {
+    for (const id of ["rules", "people"] as const) {
+      W.startWalk(id);
+      const first = structuredClone(getState());
+      for (let i = 0; i < 6; i++) W.next();
+      expect(getState().data).not.toEqual(first.data);
+      W.resetWalk();
+      expect(getState().data).toEqual(first.data);
+      expect(getState().session.walk).toEqual({ id, step: 1 });
+    }
+  });
+  it("Pay step 5: posting the second payout first is caught (the walk stops instead of telling the wrong numbers)", () => {
+    W.replayTo("pay", 5);
+    as(W.who(data(), "stage.funding", "sat")); A.postCDA(WALK_PAY_B); // off-script order
+    expect(W.next()).toBe("stuck");
+  });
+  it("the People walk starts as a day-one brokerage, so its first step shows the invite step not yet done", () => {
+    W.startWalk("people");
+    expect(data().setup?.dayOne).toBe(true);
+    expect(brokerSetup(data()).find((s) => s.id === "invite")!.state).toBe("todo");
+    W.next();
+    expect(brokerSetup(data()).find((s) => s.id === "invite")!.state).toBe("done");
   });
   it("a step that can't run says so and Restore this step puts it back (no dead end)", () => {
     W.startWalk("pay"); W.next(); // step 2: submit both

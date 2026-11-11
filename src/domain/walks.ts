@@ -28,7 +28,7 @@ export interface WalkStep {
   nav: (d: AppData) => Nav;
   act?: { label: string; run: () => void; done: (d: AppData) => boolean };
 }
-export interface Walk { id: WalkId; pillar: "Pay" | "Rules" | "People"; title: string; promise: string; steps: WalkStep[] }
+export interface Walk { id: WalkId; pillar: "Pay" | "Rules" | "People"; title: string; promise: string; steps: WalkStep[]; /** Applied to the demo seed before step 1. */ setup?: () => void }
 
 const STAFF = ["priya", "tomas", "grace", "marcus", "dana", "melissa"];
 /** First staff persona who may do this in that office (so the walk follows the permission rules, never bypasses them). */
@@ -51,7 +51,8 @@ const LAND = "tx-w7-land";
 const exemptibleRule = (d: AppData) => {
   const t = tx(d, LAND);
   if (!t) return undefined;
-  return computeRequirements(t, d, true).find((r) => r.rule.level === "required" && r.rule.exemptible && r.status !== "exempt")?.rule;
+  // Build critic X2: pinned to the brokerage-services notice (exemptible), with a reason that fits it.
+  return computeRequirements(t, d, true).find((r) => r.rule.id === "tx-056" && r.rule.exemptible)?.rule;
 };
 
 const LINE = "Run the brokerage, not the spreadsheets.";
@@ -81,7 +82,7 @@ export const WALKS: Walk[] = [
           done: (d) => [WALK_PAY_A, WALK_PAY_B].every((id) => Boolean(tx(d, id)?.funding)) } },
       { title: "Payouts: the first closing", persona: (d) => who(d, "stage.funding", "sat"), nav: () => ({ to: "/payouts", hash: WALK_PAY_A }),
         notice: "The cap is read as the payout is approved: the brokerage takes its full $450, leaving $150.",
-        act: { label: "Post the first payout", run: () => as(who(getState().data, "stage.funding", "sat"), () => A.postCDA(WALK_PAY_A)), done: (d) => stageDone(d, WALK_PAY_A, "funding") } },
+        act: { label: "Post the first payout", run: () => as(who(getState().data, "stage.funding", "sat"), () => A.postCDA(WALK_PAY_A)), done: (d) => { const l = d.capLedger ?? []; const ia = l.findIndex((e) => e.txId === WALK_PAY_A), ib = l.findIndex((e) => e.txId === WALK_PAY_B); return ia >= 0 && (ib < 0 || ia < ib); } } },
       { title: "The second is cut to what's left", persona: (d) => who(d, "stage.funding", "sat"), nav: () => ({ to: "/payouts", hash: WALK_PAY_B }),
         notice: "The plan would take $600; only $150 is left, so the split is cut to $150. No overpayment to refund later.",
         act: { label: "Post the second payout", run: () => as(who(getState().data, "stage.funding", "sat"), () => A.postCDA(WALK_PAY_B)), done: (d) => stageDone(d, WALK_PAY_B, "funding") } },
@@ -92,7 +93,7 @@ export const WALKS: Walk[] = [
       { title: "A referral counts once", persona: () => "melissa", nav: () => ({ to: "/reports", search: { tab: "production" } }),
         notice: "Avery closed 1500 W 6th St; Jordan referred it. Production counts the sale once, to Avery. Jordan's row shows the referral fee." },
       { title: "Jordan sees the referral, not the volume", persona: () => "jordan", nav: () => ({ to: "/", hash: "production" }),
-        notice: "Jordan's own numbers show the referral and its fee, not $500,000 of volume. Whether a referral also counts as a unit is not decided yet." },
+        notice: "Jordan's own numbers show the referral and its fee, not $500,000 of volume, so year-end numbers are right without retraining agents. (Whether a referral also counts as a closing is still open.)" },
     ],
   },
   {
@@ -117,8 +118,8 @@ export const WALKS: Walk[] = [
         notice: "The agent sees the same flag on Home and starts the file from it, address filled in.",
         act: { label: "Start the file", run: () => as("agent-3", () => void A.startFileFromMls("ML8120477")), done: (d) => Boolean(d.mlsListings.find((l) => l.mlsId === "ML8120477")?.txId) } },
       { title: "An exemption where the rule allows it", persona: () => "jordan", nav: () => ({ to: "/transactions/$txId", params: { txId: LAND }, search: { tab: "documents" } }),
-        notice: "Some items can still be exempted, and the request goes to the reviewer.",
-        act: { label: "Request an exemption", run: () => as("jordan", () => { const r = exemptibleRule(getState().data); if (r) A.requestExemption(LAND, r.id, "Vacant land: no structure on the lot"); }),
+        notice: "The brokerage-services notice is exemptible: the seller signed one with the brokerage last spring, so Jordan asks for an exemption and it goes to the reviewer.",
+        act: { label: "Request an exemption", run: () => as("jordan", () => { const r = exemptibleRule(getState().data); if (r) A.requestExemption(LAND, r.id, "Signed IABS already on file from this seller's listing with us last spring"); }),
           done: (d) => (tx(d, LAND)?.exemptions.length ?? 0) > 0 } },
       { title: "None where it doesn't", persona: () => "jordan", nav: () => ({ to: "/transactions/$txId", params: { txId: LAND }, search: { tab: "documents" } }),
         notice: "Items the brokerage marked not exemptible have no exemption button. The rule holds without anyone chasing it." },
@@ -126,9 +127,11 @@ export const WALKS: Walk[] = [
   },
   {
     id: "people", pillar: "People", title: "Set up once, leave cleanly", promise: "Set people up once",
+    // Build critic X3: the walk starts as a day-one brokerage, so Home's setup checklist is the real starting point.
+    setup: () => A.startDayOne("melissa"),
     steps: [
       { title: "Setup starts on Home", persona: () => "melissa", nav: () => ({ to: "/" }),
-        notice: `${LINE} People: Melissa's setup checklist on Home takes her to Users. One invitation carries Noah's role, office and products.`,
+        notice: `${LINE} People: Melissa's brokerage is new. Her setup checklist on Home takes her to Users, where one invitation carries Noah's role, office and products.`,
         act: { label: "Add Noah and send the invitation", run: () => as("melissa", () => {
           const r = A.createUser({ firstName: "Noah", lastName: "Walsh", email: NOAH, roleId: "agent", officeIds: ["aus"], sendInvite: true });
           if (r.ok) A.setProduct(r.userId, "cloudcma", true);
@@ -144,7 +147,7 @@ export const WALKS: Walk[] = [
       { title: "Where Noah stands", persona: () => "melissa", nav: () => ({ to: "/onboarding" }),
         notice: "Every new agent is in one pipeline with what's done and what's waiting. No spreadsheet beside it." },
       { title: "A notice to acknowledge", persona: () => "melissa", nav: () => ({ to: "/notices" }),
-        notice: "Policy changes reach agents from the brokerage, not through complaints, and the brokerage sees who read them.",
+        notice: "A change reaches every agent from the brokerage, with a record of who read it, instead of staff hearing about it later as complaints.",
         act: { label: "Send the notice", run: () => as("melissa", () => A.sendNotice({ title: NOTICE, body: "Start the file in Broker OS within 48 hours of a listing going on the market or a purchase going under contract.", audience: { officeIds: ["aus"], roles: ["agent"] }, requireAck: true })),
           done: (d) => d.notices.some((n) => n.title === NOTICE) } },
       { title: "Noah acknowledges", persona: (d) => noahPerson(d) ?? "jordan", nav: () => ({ to: "/notices" }),
@@ -182,6 +185,7 @@ function enter(w: Walk, n: number) {
 export function startWalk(id: WalkId) {
   const w = walkById(id)!;
   resetDemo();
+  w.setup?.();
   snaps = {};
   seedSnap = structuredClone(getState());
   enter(w, 1);

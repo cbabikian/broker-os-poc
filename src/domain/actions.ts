@@ -364,6 +364,10 @@ export function requestExemption(txId: string, ruleId: string, reason: string) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
     if (!tx || !writable(tx) || !worksDeal(s, tx) || !reason.trim()) return;
+    // Phase 7 (build critic X1): only an item the rule marks exemptible can be requested; anything else goes
+    // through the reviewer's waiver (waiveRequirement), which needs review.waive / review.mandatory.
+    const rule = allRules(s.data).find((r) => r.id === ruleId);
+    if (!rule?.exemptible) return;
     tx.exemptions = tx.exemptions.filter((e) => e.ruleId !== ruleId);
     tx.exemptions.push({ ruleId, state: "requested", reason, requestedBy: s.session.actorId });
     tx.history.push({ at: now(), by: s.session.actorId, text: "Exemption requested" });
@@ -375,6 +379,8 @@ export function decideExemption(txId: string, ruleId: string, grant: boolean) {
     const tx = s.data.transactions.find((t) => t.id === txId);
     const ex = tx?.exemptions.find((e) => e.ruleId === ruleId);
     if (!tx || !ex || !writable(tx) || !allowed(s, "exemption.decide", tx.officeId)) return;
+    // Phase 7 (build critic X1): a plain exemption on a non-exemptible item is never granted; waivers keep their path.
+    if (!ex.waiver && !allRules(s.data).find((r) => r.id === ruleId)?.exemptible) return;
     // 4a (A): a proposed waiver on a mandatory / non-exemptible item is approved by the mandatory right only.
     if (ex.waiver && !ex.waiver.approvedBy) {
       if (!allowed(s, "review.mandatory", tx.officeId)) return;

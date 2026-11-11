@@ -32,7 +32,7 @@ export function ProductionReport() {
               <td className="px-4 py-2 font-medium">{r.agent.name}</td>
               <td className="px-4 py-2 text-muted-foreground">{officeOf(data, r.agent.officeId)?.name}</td>
               <td className="px-4 py-2 text-right tabular-nums">{money(r.volume)}</td>
-              <td className="px-4 py-2 text-right tabular-nums">{r.units}</td>
+              <td className="px-4 py-2 text-right tabular-nums">{r.units}{r.referrals.length ? <span className="block text-[11px] text-muted-foreground">+ {r.referrals.length} referral: not decided</span> : null}</td>
               <td className="px-4 py-2 text-right tabular-nums">{r.referralFees ? money(r.referralFees) : "–"}</td>
               <td className="px-4 py-2 text-xs text-muted-foreground">
                 {r.referrals.length

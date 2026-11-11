@@ -173,7 +173,7 @@ function ReportsPage() {
             </table>
           </Card>
           <p className="mt-3 text-xs text-muted-foreground">
-            Production metrics (volume, GCI, leaderboards) stay in Broker Metrics.
+            Production counted once is on the Production tab; leaderboards and GCI stay in Broker Metrics.
           </p>
         </>
       )}
