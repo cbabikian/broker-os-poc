@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
+import { CoachBar } from "@/features/story/CoachBar";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { hydrateFromStorage } from "@/domain/store";
 
@@ -131,6 +132,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <StoreHydrator />
       <Outlet />
+      <CoachBar />
       <Toaster position="bottom-right" duration={3500} closeButton richColors={false} />
     </QueryClientProvider>
   );

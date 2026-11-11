@@ -22,7 +22,8 @@ export const tracedIn4c = (f: FeatureTrace) => f.traceRun === "lab-4c";
 /** Phase 5 (lab run 5): onboarding. */
 export const tracedIn5 = (f: FeatureTrace) => f.traceRun === "lab-5";
 export const tracedIn6 = (f: FeatureTrace) => f.traceRun === "lab-6";
-export const tracedUnderRules = (f: FeatureTrace) => tracedIn4a(f) || tracedIn4b(f) || tracedIn4c(f) || tracedIn5(f) || tracedIn6(f);
+export const tracedIn7 = (f: FeatureTrace) => f.traceRun === "lab-7";
+export const tracedUnderRules = (f: FeatureTrace) => tracedIn4a(f) || tracedIn4b(f) || tracedIn4c(f) || tracedIn5(f) || tracedIn6(f) || tracedIn7(f);
 
 export interface PhaseSummary {
   phase: PocPhase;
@@ -172,7 +173,7 @@ export const EVOLUTION: EvolutionScenario[] = [
     p1: "The page says 'Post to QuickBooks (not built)'. No CDA.",
     p2: "Clearer labels (critic K6b), still no CDA for title.",
     p3: "The agent's funding request lists a home-warranty contribution. Marcus generates the CDA and a contribution letter; the agent's copy is watermarked. Only the QuickBooks journal is still not built.",
-    route: "/funding",
+    route: "/payouts",
     v2Route: "/v2/funding",
     v1Route: "/v1/funding",
     features: ["cda-generation", "funding-cda", "qbo-sync"],
@@ -213,7 +214,7 @@ export const EVOLUTION: EvolutionScenario[] = [
 ];
 
 export const featuresByPhase = () => {
-  const out: Record<PocPhase, FeatureTrace[]> = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+  const out: Record<PocPhase, FeatureTrace[]> = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] };
   for (const f of FEATURES) out[phaseOf(f)].push(f);
   return out;
 };

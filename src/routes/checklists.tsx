@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ListChecks, Lock, Plus, Trash2 } from "lucide-react";
+import { PoliciesPanel } from "@/features/story/PoliciesPanel";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
 import {
   BrokerOSTag,
@@ -94,6 +95,7 @@ function ChecklistsPage() {
           </>
         }
       />
+      <PoliciesPanel />
       <div className="mb-4">
         <Segmented
           value={view}

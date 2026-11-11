@@ -182,7 +182,7 @@ export function SubmissionWizard({
                   {money(tx.price)}
                 </Field>
                 <Field label="Closing date">{shortDate(tx.closingDate)}</Field>
-                <Field label="Funding type (required)">
+                <Field label="Payout timing (required)">
                   <div className="flex gap-2">
                     {(["table", "standard"] as const).map((f) => (
                       <button
@@ -196,7 +196,7 @@ export function SubmissionWizard({
                             : "border-border",
                         )}
                       >
-                        {f === "table" ? "Table funded" : "Standard funding"}
+                        {f === "table" ? "Paid at the table" : "Paid after closing"}
                       </button>
                     ))}
                   </div>
@@ -204,7 +204,7 @@ export function SubmissionWizard({
                 <Field label="Commission">{tx.commissionPct}%</Field>
               </dl>
               <p className="mt-3 text-xs text-muted-foreground">
-                Funding type drives the reviewer's queue and the review email (table-funded files go
+                Payout timing drives the reviewer's queue and the review email (files paid at the table go
                 first).
               </p>
             </>
@@ -229,7 +229,7 @@ export function SubmissionWizard({
             ) : (
               <Btn
                 disabled={!gate.ok || !partiesOk || !detailsOk}
-                title={!detailsOk ? "Choose a funding type" : gate.reason}
+                title={!detailsOk ? "Choose when the agent is paid" : gate.reason}
                 onClick={() => {
                   submitForReview(tx.id);
                   onOpenChange(false);

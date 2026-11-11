@@ -159,7 +159,7 @@ function ReviewsPage() {
         <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="In review" value={inReview.length} />
           <Stat
-            label="Table-funded, closing ≤ 2 days"
+            label="Paid at the table, closing ≤ 2 days"
             value={urgentTable}
             tone={urgentTable ? "urgent" : "default"}
           />
@@ -232,7 +232,7 @@ function ReviewsPage() {
                 value: l,
                 label:
                   l === "approved"
-                    ? "Funding & filing"
+                    ? "Payouts & filing"
                     : l === "broker_approval"
                       ? "Broker approval"
                       : l === "pending_review" && strict && tiers === 2
@@ -274,12 +274,12 @@ function ReviewsPage() {
                 />
                 <TraceTag id="queue-split" />
                 <Select
-                  label="Funding"
+                  label="Payouts"
                   value={funding}
                   onChange={setFunding}
                   options={[
-                    { value: "all", label: "Any funding" },
-                    { value: "table", label: "Table funded" },
+                    { value: "all", label: "Any payout timing" },
+                    { value: "table", label: "Paid at the table" },
                     { value: "standard", label: "Standard" },
                   ]}
                 />

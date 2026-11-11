@@ -3,7 +3,7 @@
  * with, the amendment's own execution, the chain with earlier amendments, what the model could not find, and what
  * confirming would move downstream (predictions). Confirming a term uses the deal's own paths (closing check, change
  * request on a locked file, validated write otherwise); dashboards move only after that. The G answers never move
- * from here (plan critic P10). A file past funding shows the reading read-only.
+ * from here (plan critic P10). A file past payout shows the reading read-only.
  */
 import { aiOn } from "@/domain/aiVisibility";
 import { useEffect, useState } from "react";
@@ -81,7 +81,7 @@ export function AmendmentReadingPanel({
           : term.writes
             ? `${term.label} updated to ${term.to}`
             : `${term.label} confirmed and recorded on the file`
-        : "Couldn't confirm: you don't work this deal, the file is past funding, or the value didn't validate",
+        : "Couldn't confirm: you don't work this deal, the file is past payout, or the value didn't validate",
     );
   };
 
@@ -96,7 +96,7 @@ export function AmendmentReadingPanel({
       <p className="mt-1 text-xs text-muted-foreground">
         {r.doc?.name ?? amendmentDocId}
         {r.doc ? ` · uploaded ${dateTime(r.doc.uploadedAt)}` : ""}
-        {r.pastFunding ? " · file is past funding: read-only" : ""}
+        {r.pastFunding ? " · file is past payout: read-only" : ""}
       </p>
 
       {/* Changed terms */}

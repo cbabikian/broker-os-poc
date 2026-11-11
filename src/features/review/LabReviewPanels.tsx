@@ -24,7 +24,7 @@ import { useActor, useData } from "@/domain/store";
 import type { ReviewPoint } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
 
-const POINT_LABEL: Record<ReviewPoint, string> = { submission: "At submission", funding: "At funding" };
+const POINT_LABEL: Record<ReviewPoint, string> = { submission: "At submission", funding: "At payout" };
 
 const dueTone = (r: DueRow): "muted" | "warn" | "urgent" | "ok" =>
   r.late ? "urgent" : r.state === "no_closing_date" ? "warn" : r.daysLeft !== undefined && r.daysLeft <= 7 ? "warn" : "muted";
@@ -74,7 +74,7 @@ export function DueByClosingPanel({ office }: { office: string }) {
           Hypothesis: nobody asked for this. The evidence shows files that reach closing unsubmitted and brokerages
           that review at payment time; the bet is that a due date derived from closing, with a nudge, gets files in
           earlier. Review point per office ("at submission": due {reviewLeadDays(data)} days before closing; "at
-          funding": due on the closing date, review happens on executed documents):{" "}
+          payout": due on the closing date, review happens on executed documents):{" "}
           {data.offices.map((o) => (
             <span key={o.id} className="mr-2 inline-flex items-center gap-1">
               {o.code}

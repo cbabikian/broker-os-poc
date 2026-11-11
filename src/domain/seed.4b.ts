@@ -5,7 +5,7 @@
  *  F  the "amendment uploaded" deal (phase 3) carries the AI's reading of the amendment, waiting for the agent.
  *  G  the land listing (4a) gets two documents whose extracts disagree with the typed answers (the contract says
  *     cash; financing was never answered), so the reader has something to propose.
- *  H  the waiting-on-funding request carries a typed price $2,500 under the contract, so the draft flags it;
+ *  H  the waiting-on-payout request carries a typed price $2,500 under the contract, so the draft flags it;
  *     the admin drafts with one click.
  */
 import { extractFor, simulateAmendment, simulatePhaseAnswers, simulatePreReview } from "./ai";
@@ -78,7 +78,7 @@ export function enrichPhase4b(d: AppData): AppData {
   }
 
   // ---- H · the request's typed price differs from the contract (what the price flag compares).
-  const waiting = d.transactions.find((t) => t.scenario === "Approved, waiting on funding");
+  const waiting = d.transactions.find((t) => t.scenario === "Approved, waiting on payout");
   if (waiting?.funding && waiting.funding.requestedPrice === undefined) waiting.funding.requestedPrice = waiting.price - 2500;
 
   // ---- G · proposed answers on the land listing (4a).

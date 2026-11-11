@@ -11,13 +11,16 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as BrokerOsRouteImport } from './routes/broker-os'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as ChecklistsRouteImport } from './routes/checklists'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as FundingRouteImport } from './routes/funding'
+import { Route as IntegrationsRouteImport } from './routes/integrations'
 import { Route as LwaRouteImport } from './routes/lwa'
 import { Route as NoticesRouteImport } from './routes/notices'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PayoutsRouteImport } from './routes/payouts'
 import { Route as PromosRouteImport } from './routes/promos'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ReviewsRouteImport } from './routes/reviews'
@@ -87,6 +90,11 @@ const AccountRoute = AccountRouteImport.update({
   path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BrokerOsRoute = BrokerOsRouteImport.update({
+  id: '/broker-os',
+  path: '/broker-os',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CalendarRoute = CalendarRouteImport.update({
   id: '/calendar',
   path: '/calendar',
@@ -107,6 +115,11 @@ const FundingRoute = FundingRouteImport.update({
   path: '/funding',
   getParentRoute: () => rootRouteImport,
 } as any)
+const IntegrationsRoute = IntegrationsRouteImport.update({
+  id: '/integrations',
+  path: '/integrations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LwaRoute = LwaRouteImport.update({
   id: '/lwa',
   path: '/lwa',
@@ -120,6 +133,11 @@ const NoticesRoute = NoticesRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PayoutsRoute = PayoutsRouteImport.update({
+  id: '/payouts',
+  path: '/payouts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PromosRoute = PromosRouteImport.update({
@@ -416,13 +434,16 @@ const V3TransactionsTxIdRoute = V3TransactionsTxIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/broker-os': typeof BrokerOsRoute
   '/calendar': typeof CalendarRoute
   '/checklists': typeof ChecklistsRoute
   '/community': typeof CommunityRoute
   '/funding': typeof FundingRoute
+  '/integrations': typeof IntegrationsRoute
   '/lwa': typeof LwaRoute
   '/notices': typeof NoticesRoute
   '/onboarding': typeof OnboardingRoute
+  '/payouts': typeof PayoutsRoute
   '/promos': typeof PromosRoute
   '/reports': typeof ReportsRoute
   '/reviews': typeof ReviewsRoute
@@ -485,13 +506,16 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/broker-os': typeof BrokerOsRoute
   '/calendar': typeof CalendarRoute
   '/checklists': typeof ChecklistsRoute
   '/community': typeof CommunityRoute
   '/funding': typeof FundingRoute
+  '/integrations': typeof IntegrationsRoute
   '/lwa': typeof LwaRoute
   '/notices': typeof NoticesRoute
   '/onboarding': typeof OnboardingRoute
+  '/payouts': typeof PayoutsRoute
   '/promos': typeof PromosRoute
   '/reports': typeof ReportsRoute
   '/reviews': typeof ReviewsRoute
@@ -555,13 +579,16 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/broker-os': typeof BrokerOsRoute
   '/calendar': typeof CalendarRoute
   '/checklists': typeof ChecklistsRoute
   '/community': typeof CommunityRoute
   '/funding': typeof FundingRoute
+  '/integrations': typeof IntegrationsRoute
   '/lwa': typeof LwaRoute
   '/notices': typeof NoticesRoute
   '/onboarding': typeof OnboardingRoute
+  '/payouts': typeof PayoutsRoute
   '/promos': typeof PromosRoute
   '/reports': typeof ReportsRoute
   '/reviews': typeof ReviewsRoute
@@ -626,13 +653,16 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/account'
+    | '/broker-os'
     | '/calendar'
     | '/checklists'
     | '/community'
     | '/funding'
+    | '/integrations'
     | '/lwa'
     | '/notices'
     | '/onboarding'
+    | '/payouts'
     | '/promos'
     | '/reports'
     | '/reviews'
@@ -695,13 +725,16 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/account'
+    | '/broker-os'
     | '/calendar'
     | '/checklists'
     | '/community'
     | '/funding'
+    | '/integrations'
     | '/lwa'
     | '/notices'
     | '/onboarding'
+    | '/payouts'
     | '/promos'
     | '/reports'
     | '/reviews'
@@ -764,13 +797,16 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/account'
+    | '/broker-os'
     | '/calendar'
     | '/checklists'
     | '/community'
     | '/funding'
+    | '/integrations'
     | '/lwa'
     | '/notices'
     | '/onboarding'
+    | '/payouts'
     | '/promos'
     | '/reports'
     | '/reviews'
@@ -834,13 +870,16 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
+  BrokerOsRoute: typeof BrokerOsRoute
   CalendarRoute: typeof CalendarRoute
   ChecklistsRoute: typeof ChecklistsRoute
   CommunityRoute: typeof CommunityRoute
   FundingRoute: typeof FundingRoute
+  IntegrationsRoute: typeof IntegrationsRoute
   LwaRoute: typeof LwaRoute
   NoticesRoute: typeof NoticesRoute
   OnboardingRoute: typeof OnboardingRoute
+  PayoutsRoute: typeof PayoutsRoute
   PromosRoute: typeof PromosRoute
   ReportsRoute: typeof ReportsRoute
   ReviewsRoute: typeof ReviewsRoute
@@ -917,6 +956,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/broker-os': {
+      id: '/broker-os'
+      path: '/broker-os'
+      fullPath: '/broker-os'
+      preLoaderRoute: typeof BrokerOsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/calendar': {
       id: '/calendar'
       path: '/calendar'
@@ -945,6 +991,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FundingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/integrations': {
+      id: '/integrations'
+      path: '/integrations'
+      fullPath: '/integrations'
+      preLoaderRoute: typeof IntegrationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lwa': {
       id: '/lwa'
       path: '/lwa'
@@ -964,6 +1017,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/payouts': {
+      id: '/payouts'
+      path: '/payouts'
+      fullPath: '/payouts'
+      preLoaderRoute: typeof PayoutsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/promos': {
@@ -1378,13 +1438,16 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
+  BrokerOsRoute: BrokerOsRoute,
   CalendarRoute: CalendarRoute,
   ChecklistsRoute: ChecklistsRoute,
   CommunityRoute: CommunityRoute,
   FundingRoute: FundingRoute,
+  IntegrationsRoute: IntegrationsRoute,
   LwaRoute: LwaRoute,
   NoticesRoute: NoticesRoute,
   OnboardingRoute: OnboardingRoute,
+  PayoutsRoute: PayoutsRoute,
   PromosRoute: PromosRoute,
   ReportsRoute: ReportsRoute,
   ReviewsRoute: ReviewsRoute,

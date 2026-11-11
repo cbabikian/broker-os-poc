@@ -3,6 +3,7 @@ import { Sparkles } from "lucide-react";
 import { TopBar } from "./TopBar";
 import { SideNav } from "./SideNav";
 import { AspenColumn } from "./AspenPanel";
+import { useSession } from "@/domain/store";
 
 const NAV_KEY = "foundation-sidebar-collapsed";
 
@@ -26,6 +27,7 @@ export function FoundationShell({
   wide?: boolean;
 }) {
   const [navCollapsed, setNavCollapsed] = useState(false);
+  const walking = Boolean(useSession().walk);
   const [aspenOpen, setAspenOpen] = useState(false);
 
   useEffect(() => {
@@ -47,7 +49,7 @@ export function FoundationShell({
     });
 
   return (
-    <div className="flex min-h-screen w-full">
+    <div className={walking ? "flex min-h-screen w-full pb-44 md:pb-32" : "flex min-h-screen w-full"}>
       <SideNav collapsed={navCollapsed} onToggle={toggleNav} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />

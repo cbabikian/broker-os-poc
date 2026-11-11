@@ -268,7 +268,8 @@ describe("phase 2 critic regressions (P1-P15)", () => {
 
   it("P4/P6: offboarding validates the receiver and leaves submitted deals with the agent", () => {
     as("grace");
-    for (const bad of ["nobody", "jordan", "melissa", "agent-7"]) {
+    // Phase 7 (VRS p152): the managing broker is now a valid receiver, so "melissa" left this list.
+    for (const bad of ["nobody", "jordan", "agent-7"]) {
       expect(
         A.startOffboarding({
           personId: "agent-1",

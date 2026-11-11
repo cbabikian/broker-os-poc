@@ -184,7 +184,7 @@ export const LaneChip = ({ lane }: { lane: ReviewLane }) => (
 export const FundingChip = ({ type }: { type?: "table" | "standard" | undefined }) =>
   type ? (
     <Chip tone={type === "table" ? "brand" : "muted"}>
-      {type === "table" ? "Table funded" : "Standard funding"}
+      {type === "table" ? "Paid at the table" : "Paid after closing"}
     </Chip>
   ) : null;
 

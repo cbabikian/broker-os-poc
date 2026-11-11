@@ -124,6 +124,9 @@ export function TopBar() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <Link to="/broker-os" className="hidden rounded-full border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-secondary lg:inline-flex" data-testid="story-link">
+          Broker OS story
+        </Link>
         <DemoPanel />
         <button
           type="button"

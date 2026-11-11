@@ -155,12 +155,12 @@ export const SCENARIOS: Scenario[] = [
   {
     id: "h-stale",
     flow: "H",
-    title: "Funding request on the pre-amendment price, wrong split, wrong title company",
+    title: "Payout request on the pre-amendment price, wrong split, wrong title company",
     persona: "marcus",
     txId: "tx-4c-pkg-h1",
-    start: { to: "/funding" },
+    start: { to: "/payouts" },
     steps: [
-      "On Funding, the Lantana Ridge card shows the reconciliation: 3 facts disagree with the documents.",
+      "On Payouts, the Lantana Ridge card shows the reconciliation: 3 facts disagree with the documents.",
       "Price: the request says $680,000; Amendment 1 changed it to $672,500 (line quoted). Split: 80/20 on the request vs the 70/30 plan. Title company differs from the contract.",
       "The referral agrees: 25% of 3% of $672,500 matches the signed referral agreement.",
       "Mark the price 'Checked: fix the request'. The CDA figures themselves still come from the request and Back Office.",
@@ -179,9 +179,9 @@ export const SCENARIOS: Scenario[] = [
     title: "Referral fee on the request with no referral agreement on file",
     persona: "melissa",
     txId: "tx-4c-pkg-g1",
-    start: { to: "/funding" },
+    start: { to: "/payouts" },
     steps: [
-      "Houston has no office manager, so the managing broker handles its funding; open Funding.",
+      "Houston has no office manager, so the managing broker handles its payouts; open Payouts.",
       "The Brazos Bend card shows a blocking disagreement: a $2,100 referral payee on the request and no referral agreement among the documents.",
       "Everything else (price, closing, title, commission rate, split) agrees.",
     ],

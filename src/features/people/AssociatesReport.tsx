@@ -1,3 +1,4 @@
+import { startFlags } from "@/domain/story";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Lock, StickyNote } from "lucide-react";
@@ -25,12 +26,9 @@ export function AssociatesReport() {
     .map((p) => ({ p, d: daysFrom(data.now, p.licenseExpires) }))
     .filter((x) => x.d != null && x.d <= 90)
     .sort((a, b) => a.d! - b.d!);
-  const noFile = data.mlsListings.filter((l) => {
-    const hours = (new Date(data.now).getTime() - new Date(l.listedAt).getTime()) / 3_600_000;
-    return (
-      hours > 72 && !data.transactions.some((t) => t.address === l.address && t.side === "seller")
-    );
-  });
+  // Phase 7: the M12 "listing with no file" count now reads the brokerage's start-the-file rule (48 h by default,
+  // listings and purchases) instead of a fixed 72 h on listings.
+  const noFile = startFlags(data).filter((f) => canIn(actor, "reports.view", f.agent?.officeId ?? ""));
   const gone = data.offboardings;
 
   return (
@@ -53,9 +51,9 @@ export function AssociatesReport() {
           tone={lic.some((x) => x.d! < 0) ? "urgent" : "default"}
         />
         <Stat
-          label="MLS listings with no file"
+          label="Files not started"
           value={noFile.length}
-          hint="listed over 72 h ago"
+          hint={`past the ${data.settings.startDeadlineHours ?? 48} h start-the-file rule`}
           tone={noFile.length ? "warn" : "default"}
         />
       </div>
@@ -152,7 +150,7 @@ export function AssociatesReport() {
         </Card>
         <Card title="On the MLS, no file at Summit" action={<TraceTag id="associate-reports" />}>
           <ul className="space-y-1.5 text-sm">
-            {noFile.map((l) => (
+            {noFile.map(({ listing: l }) => (
               <li key={l.mlsId} className="flex items-center gap-2">
                 <span className="min-w-0 flex-1">
                   {l.address}

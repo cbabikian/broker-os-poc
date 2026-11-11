@@ -1,15 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Building2 } from "lucide-react";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
 import { BrokerOSTag, Card, EmptyState, PageHeader, Segmented, Stat } from "@/components/kit";
 import { AssociatesReport } from "@/features/people/AssociatesReport";
+import { ProductionReport } from "@/features/story/ProductionReport";
 import { daysFrom } from "@/domain/format";
 import { brokerOSOn, can } from "@/domain/permissions";
 import { useActor, useData, useSession } from "@/domain/store";
 import { TraceTag } from "@/trace/TraceUI";
 
 export const Route = createFileRoute("/reports")({
+  validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s["tab"] === "string" ? { tab: s["tab"] } : {}),
   head: () => ({ meta: [{ title: "Office Reports | Broker OS" }] }),
   component: ReportsPage,
 });
@@ -19,7 +21,9 @@ export const Route = createFileRoute("/reports")({
  * (volume, GCI, leaderboards) stay in Broker Metrics.
  */
 function ReportsPage() {
-  const [tab, setTab] = useState<"deals" | "associates">("deals");
+  const search = Route.useSearch();
+  const [tab, setTab] = useState<"deals" | "associates" | "production">((search.tab as "production") ?? "deals");
+  useEffect(() => { if (search.tab) setTab(search.tab as "production"); }, [search.tab]);
   const data = useData();
   const actor = useActor();
   const { client } = useSession();
@@ -101,10 +105,13 @@ function ReportsPage() {
           options={[
             { value: "deals", label: "Deals & review" },
             { value: "associates", label: "Associates" },
+            { value: "production", label: "Production" },
           ]}
         />
       </div>
-      {tab === "associates" ? (
+      {tab === "production" ? (
+        <ProductionReport />
+      ) : tab === "associates" ? (
         <AssociatesReport />
       ) : (
         <>

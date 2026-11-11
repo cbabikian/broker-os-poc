@@ -4,10 +4,10 @@
  * viewer shows the fixture text), so every AI surface in the app is a replay of the recorded model output:
  *  pkg-clean  Austin · in review · nothing wrong (the control)
  *  pkg-e1     Austin · in review · the first look has five planted defects, two of which conflict about financing
- *  pkg-f1     San Antonio (seller side) · approved, funding requested on stale figures · two amendments to confirm
+ *  pkg-f1     San Antonio (seller side) · approved, payout requested on stale figures · two amendments to confirm
  *  pkg-f2     San Antonio · unsubmitted · amendment converts the deal to cash (the financing answer is stale)
- *  pkg-g1     Houston · approved, funding requested · land deal whose typed answers are wrong; referral with no agreement
- *  pkg-h1     Austin · approved, funding requested on the pre-amendment price with the wrong split and title company
+ *  pkg-g1     Houston · approved, payout requested · land deal whose typed answers are wrong; referral with no agreement
+ *  pkg-h1     Austin · approved, payout requested on the pre-amendment price with the wrong split and title company
  * The deal record each package carries (what the brokerage "holds") is copied as-is, stale values included.
  * Data version 10.
  */
@@ -77,10 +77,10 @@ interface Plan {
 const PLAN: Record<string, Plan> = {
   "pkg-clean": { lane: "pending_review", locked: true, stagesDone: 0, phase: "contract", scenario: "4c · clean package in review (control: the first look finds nothing)", submittedDaysAgo: 1 },
   "pkg-e1": { lane: "pending_review", locked: true, stagesDone: 0, phase: "contract", scenario: "4c · first look: missing initials, uninitialed strike-out, unit mismatch, unsigned disclosure, cash vs financing", submittedDaysAgo: 2 },
-  "pkg-f1": { lane: "approved", locked: true, stagesDone: 2, phase: "pre_closing", funding: true, scenario: "4c · two amendments read whole on an approved file; funding request still on the old price", submittedDaysAgo: 12 },
+  "pkg-f1": { lane: "approved", locked: true, stagesDone: 2, phase: "pre_closing", funding: true, scenario: "4c · two amendments read whole on an approved file; payout request still on the old price", submittedDaysAgo: 12 },
   "pkg-f2": { lane: "none", locked: false, stagesDone: 0, phase: "contract", scenario: "4c · amendment converts the deal to cash; the typed financing answer is stale" },
   "pkg-g1": { lane: "approved", locked: true, stagesDone: 2, phase: "pre_closing", funding: true, scenario: "4c · land deal: typed answers wrong (financed, land); referral payee with no agreement on file", submittedDaysAgo: 9 },
-  "pkg-h1": { lane: "approved", locked: true, stagesDone: 2, phase: "pre_closing", funding: true, scenario: "4c · funding request on the pre-amendment price, 80/20 split vs the 70/30 plan, wrong title company", submittedDaysAgo: 10 },
+  "pkg-h1": { lane: "approved", locked: true, stagesDone: 2, phase: "pre_closing", funding: true, scenario: "4c · payout request on the pre-amendment price, 80/20 split vs the 70/30 plan, wrong title company", submittedDaysAgo: 10 },
 };
 
 export function enrichPhase4c(d: AppData): AppData {

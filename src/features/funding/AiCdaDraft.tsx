@@ -1,5 +1,5 @@
 /**
- * 4b (H): the AI drafts the CDA from the funding request and flags anomalies (split vs plan, cap remainder,
+ * 4b (H): the AI drafts the CDA from the payout request and flags anomalies (split vs plan, cap remainder,
  * referral fee with no referral party, price mismatch, no title company). The funding admin clears each
  * blocking flag after checking it, then approves; approval posts through postCDA so every rule there applies.
  * Gong call 44 (the system creates the DA, emailed to title) is the bar; Back Office cap disputes show what

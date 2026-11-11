@@ -16,6 +16,7 @@ import {
   StageTrack,
 } from "@/components/kit";
 import { advancePhase, markFellThrough } from "@/domain/actions";
+import { RequiredDetailsBanner } from "@/features/story/TxStory";
 import { dateTime, money, officeOf, personOf, relDay, shortDate, txKind } from "@/domain/format";
 import { brokerOSOn, strictFor, can } from "@/domain/permissions";
 import {
@@ -243,6 +244,7 @@ function TransactionRecord() {
         <ArrowLeft className="size-4" /> Transactions
       </Link>
 
+      <RequiredDetailsBanner tx={tx} strict={strictFor(data, client, tx)} />
       {/* Header */}
       <div className="surface-card mb-4 p-5">
         <div className="flex flex-wrap items-start gap-4">
@@ -250,7 +252,7 @@ function TransactionRecord() {
             <p className="text-xs text-muted-foreground">
               {txKind(tx)} · {tx.ref} · {officeOf(data, tx.officeId)?.name}
             </p>
-            <h1 className="mt-0.5 text-2xl font-semibold tracking-tight">{tx.address}</h1>
+            <h1 className="mt-0.5 text-2xl font-semibold tracking-tight">{tx.address || "Property not set"}</h1>
             <p className="text-sm text-muted-foreground">{tx.city}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {tx.status === "fell_through" && <Chip tone="urgent">Fell through</Chip>}
@@ -496,7 +498,7 @@ function TransactionRecord() {
               <Card title="Review stages" action={<BrokerOSTag />}>
                 <StageTrack stages={tx.stages} />
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Approval and Confirmation by Compliance; Funding and Filing by the office manager.
+                  Approval and Confirmation by Compliance; Payouts and Filing by the office manager.
                 </p>
               </Card>
             )}
@@ -581,11 +583,11 @@ function TransactionRecord() {
               <DateRow label={tx.type === "lease" ? "Monthly rent" : "Price"} v={money(tx.price)} />
               <DateRow label="Commission" v={`${tx.commissionPct}%`} />
               <DateRow
-                label="Funding"
+                label="Payouts"
                 v={
                   tx.fundingType
                     ? tx.fundingType === "table"
-                      ? "Table funded"
+                      ? "Paid at the table"
                       : "Standard"
                     : "Not set"
                 }

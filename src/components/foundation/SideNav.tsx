@@ -2,6 +2,7 @@ import { personHas } from "@/domain/access";
 import { useEffect, useState, type ElementType, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+  Link2,
   MessagesSquare,
   GalleryHorizontal,
   ArrowLeftRight,
@@ -144,7 +145,7 @@ function useEntries(): Entry[] {
         ? [{ kind: "item" as const, label: "Community", icon: MessagesSquare, to: "/community" }]
         : []),
       ...(can(actor, "stage.funding") || can(actor, "reports.view")
-        ? [{ kind: "item" as const, label: "Funding", icon: BadgeDollarSign, to: "/funding" }]
+        ? [{ kind: "item" as const, label: "Payouts", icon: BadgeDollarSign, to: "/payouts" }]
         : []),
       ...(can(actor, "onboarding.manage") ||
       data.recruits.some((r) => r.personId === actor.id && r.status === "open")
@@ -177,6 +178,7 @@ function useEntries(): Entry[] {
     entries.push(
       { kind: "section", label: "Administration" },
       { kind: "item", label: "Users", icon: UserCog, to: "/users" },
+      ...(data.licenses.brokerOS ? [{ kind: "item" as const, label: "Integrations", icon: Link2, to: "/integrations" }] : []),
     );
 
   entries.push(

@@ -171,7 +171,7 @@ export function enrichPhase4a(d: AppData): AppData {
   });
 
   // ---- D · cap plans (Back Office owns these in production) and a ledger of this year's brokerage shares.
-  d.settings.capTracking ??= false;
+  d.settings.capTracking ??= true;
   const plans: Array<[string, number, number, string]> = [
     ["jordan", 10000, 10, "2026-01-05"],
     ["agent-2", 10000, 10, "2024-03-11"],
@@ -185,9 +185,9 @@ export function enrichPhase4a(d: AppData): AppData {
     p.plan = `${100 - pct}/${pct} cap`;
     p.capPlan = { cap, brokeragePct: pct, postCapPct: 0, joinedAt, label: `${100 - pct}/${pct} to a $${cap.toLocaleString("en-US")} cap` };
   }
-  // The "Approved, waiting on funding" deal is Jordan's, so posting its CDA shows the cut-to-remainder
+  // The "Approved, waiting on payout" deal is Jordan's, so posting its CDA shows the cut-to-remainder
   // (critic Q18: the request, the uploads and the history move with it).
-  const waiting = d.transactions.find((t) => t.scenario === "Approved, waiting on funding");
+  const waiting = d.transactions.find((t) => t.scenario === "Approved, waiting on payout");
   if (waiting && waiting.officeId === "aus" && waiting.agentId !== "jordan") {
     const prev = waiting.agentId;
     waiting.agentId = "jordan";

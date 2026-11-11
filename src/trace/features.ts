@@ -4,6 +4,7 @@ import { FEATURES_4B } from "./features.4b";
 import { FEATURES_4C } from "./features.4c";
 import { FEATURES_5 } from "./features.5";
 import { FEATURES_6 } from "./features.6";
+import { FEATURES_7 } from "./features.7";
 import type { FeatureTrace, SourceKey } from "./types";
 
 /**
@@ -339,7 +340,7 @@ export const FEATURES: FeatureTrace[] = [
   {
     id: "funding-cda",
     title: "Funding request → CDA, by funding recipe",
-    route: "/funding",
+    route: "/payouts",
     area: "Broker OS",
     status: "partial",
     decisions: ["D2", "D5"],
@@ -884,5 +885,6 @@ FEATURES.push(...FEATURES_4C);
 // Phase 5 (lab run 5): onboarding.
 FEATURES.push(...FEATURES_5);
 FEATURES.push(...FEATURES_6);
+FEATURES.push(...FEATURES_7);
 
 export const featureById = (id: string) => FEATURES.find((f) => f.id === id);

@@ -293,8 +293,8 @@ describe("4a C: reviewer roles per office; rejections become owned tasks", () =>
 });
 
 describe("4a D: commission cap tracking (optional module, proposed D11)", () => {
-  it("is off by default and prorates a join-year cap by the months left", () => {
-    expect(data().settings.capTracking).toBe(false);
+  it("is on by default (phase 7, D23 supersedes D11's off) and prorates a join-year cap by the months left", () => {
+    expect(data().settings.capTracking).toBe(true);
     const farah = data().people.find((p) => p.id === "farah")!;
     expect(proratedCap(farah.capPlan!, data().now)).toBe(Math.round((10000 * 3) / 12)); // joined Oct 20
     const jordan = capStatus(data(), "jordan")!;
@@ -309,6 +309,8 @@ describe("4a D: commission cap tracking (optional module, proposed D11)", () => 
   });
 
   it("with the module off, posting a CDA writes no ledger entry", () => {
+    as("melissa");
+    A.setCapTracking(false); // phase 7: on by default, so the brokerage turns it off first
     as("marcus");
     const before = (data().capLedger ?? []).length;
     A.postCDA("tx-007");
@@ -318,7 +320,7 @@ describe("4a D: commission cap tracking (optional module, proposed D11)", () => 
   it("with the module on, the CDA cuts the last split to the remainder and notifies the broker and the agent", () => {
     as("melissa");
     A.setCapTracking(true);
-    const t = tx("tx-007"); // Jordan's deal waiting on funding
+    const t = tx("tx-007"); // Jordan's deal waiting on payout
     expect(t.agentId).toBe("jordan");
     const preview = splitForDeal(data(), t, data().people.find((p) => p.id === "jordan"))!;
     expect(preview.planned).toBeGreaterThan(1350);

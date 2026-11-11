@@ -5,6 +5,7 @@ import { enrichPhase4b } from "./seed.4b";
 import { enrichPhase4c } from "./seed.4c";
 import { enrichPhase5 } from "./seed.5";
 import { enrichPhase6 } from "./seed.6";
+import { enrichPhase7 } from "./seed.7";
 import { TX_STATE_DEFAULTS } from "./rules.tx";
 import { buildOffboardPlan, seedRecruits, templateById } from "./onboarding";
 import type {
@@ -78,7 +79,7 @@ const person = (
 const STAFF: Person[] = [
   person("melissa", "Melissa Davis", "broker", "Managing Broker", "aus"),
   person("priya", "Priya Shah", "reviewer", "Compliance Reviewer", "aus"),
-  person("marcus", "Marcus Lee", "office_manager", "Office Manager · Funding", "aus"),
+  person("marcus", "Marcus Lee", "office_manager", "Office Manager · Payouts", "aus"),
   person("dana", "Dana Whitfield", "tc", "Transaction Coordinator", "aus"),
   person("tomas", "Tomás Rivera", "reviewer", "Compliance Reviewer", "hou"),
   person("grace", "Grace Kim", "office_manager", "Office Manager", "sat"),
@@ -269,7 +270,7 @@ const SCENARIOS: Spec[] = [
     conditions: { financed: true },
   },
   {
-    scenario: "Approved, waiting on funding",
+    scenario: "Approved, waiting on payout",
     agentId: "agent-3",
     type: "sale",
     side: "buyer",
@@ -422,7 +423,7 @@ export const BROKERAGE_RULES: RuleItem[] = [
     side: "buyer",
     phase: "pre_closing",
     level: "required",
-    docType: "Funding",
+    docType: "Payouts",
     exemptible: false,
     source: "brokerage",
   },
@@ -433,7 +434,7 @@ export const BROKERAGE_RULES: RuleItem[] = [
     side: "seller",
     phase: "pre_closing",
     level: "required",
-    docType: "Funding",
+    docType: "Payouts",
     exemptible: false,
     source: "brokerage",
   },
@@ -648,7 +649,7 @@ export function buildSeed(): AppData {
       });
       tx.history.push({ at: day(0, 8), by: agent.id, text: "Requested a sale price change" });
     }
-    if (s.scenario === "Approved, waiting on funding")
+    if (s.scenario === "Approved, waiting on payout")
       tx.funding = { requestedAt: day(0, 7), by: agent.id, recipe: "table" };
     transactions.push(tx);
   });
@@ -686,7 +687,7 @@ export function buildSeed(): AppData {
       due: day(3),
     },
     {
-      title: "Review October funding batch",
+      title: "Review October payout batch",
       source: "department",
       assigneeId: "marcus",
       fromId: "melissa",
@@ -828,7 +829,7 @@ export function buildSeed(): AppData {
       });
     }
 
-  return enrichPhase6(enrichPhase5(enrichPhase4c(enrichPhase4b(enrichLab(enrichPhase4a(enrichPhase3({
+  return enrichPhase7(enrichPhase6(enrichPhase5(enrichPhase4c(enrichPhase4b(enrichLab(enrichPhase4a(enrichPhase3({
     version: 6,
     now: DEMO_NOW,
     offices: OFFICES,
@@ -958,5 +959,5 @@ export function buildSeed(): AppData {
         status: "new",
       },
     ],
-  })))))));
+  }))))))));
 }

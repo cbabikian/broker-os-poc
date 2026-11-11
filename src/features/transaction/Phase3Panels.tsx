@@ -42,7 +42,7 @@ export function ClosingCheckBanner({ tx, onAnswer }: { tx: Transaction; onAnswer
           Uploaded {relDay(data.now, tx.closingCheck.at)}. Closing still shows{" "}
           {shortDate(tx.closingDate)}
           {tx.fundingType === "table"
-            ? " · table funded: the CDA has to reach title before closing"
+            ? " · paid at the table: the CDA has to reach title before closing"
             : ""}
           . Reviewers see this flag in their queue until it's answered.
         </p>
@@ -85,7 +85,7 @@ export function FileStatusBanner({ tx }: { tx: Transaction }) {
       <div className="mb-4 flex items-center gap-3 rounded-2xl border border-urgent/40 bg-urgent-soft px-4 py-3 text-sm">
         <span className="flex-1">
           {personOf(data, tx.agentId)?.name}'s licence expired{" "}
-          {shortDate(personOf(data, tx.agentId)?.licenseExpires)}. Submission and funding wait until
+          {shortDate(personOf(data, tx.agentId)?.licenseExpires)}. Submission and payouts wait until
           staff record the renewal (Office Reports → Associates).
         </span>
         <TraceTag id="associate-reports" />
@@ -94,7 +94,7 @@ export function FileStatusBanner({ tx }: { tx: Transaction }) {
   return null;
 }
 
-/** In-house deals (M8): two files, two funding requests, revenue counted once. */
+/** In-house deals (M8): two files, two payout requests, revenue counted once. */
 export function LinkedDealCard({ tx }: { tx: Transaction }) {
   const data = useData();
   const actor = useActor();
@@ -136,7 +136,7 @@ export function LinkedDealCard({ tx }: { tx: Transaction }) {
             ({other.side} side, {personOf(data, other.agentId)?.name}).
           </p>
           <p className="text-xs text-muted-foreground">
-            Each agent keeps their own funding request and CDA, and neither sees the other's split.
+            Each agent keeps their own payout request and CDA, and neither sees the other's split.
             Counting the sale's volume once is a Back Office / Broker Metrics rule (unknown, to
             confirm); this prototype doesn't report volume.
           </p>
@@ -167,7 +167,7 @@ export function LinkedDealCard({ tx }: { tx: Transaction }) {
   );
 }
 
-/** Documents Broker OS generated (no Back Office): funding request, CDA, contribution letters. */
+/** Documents Broker OS generated (no Back Office): payout request, CDA, contribution letters. */
 export function GeneratedDocs({ tx }: { tx: Transaction }) {
   const data = useData();
   const actor = useActor();
@@ -175,7 +175,7 @@ export function GeneratedDocs({ tx }: { tx: Transaction }) {
   if (!docs.length) return null;
   const isAgent = actor.id === tx.agentId;
   const label = {
-    funding_request: "Funding request",
+    funding_request: "Payout request",
     cda: "CDA",
     contribution_letter: "Contribution letter",
   };

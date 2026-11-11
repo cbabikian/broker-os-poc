@@ -241,7 +241,7 @@ describe("4c H: reconciliation flags, never figures", () => {
     as("marcus");
     A.decideCheck(t.id, "price", price.source.documentId, price.source.lineStart, "checked", "request to be corrected");
     expect(reconciliation(data(), tx(t.id))!.disagree.find((c) => c.fact === "price")!.decision!.how).toBe("checked");
-    // Nothing on the funding request or the CDA figures changed.
+    // Nothing on the payout request or the CDA figures changed.
     expect(tx(t.id).funding!.requestedPrice).toBe(680000);
     expect(tx(t.id).price).toBe(672500);
   });

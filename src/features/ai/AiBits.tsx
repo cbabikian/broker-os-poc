@@ -17,7 +17,7 @@ export const AI_KIND_LABEL: Record<AiKind, string> = {
   cda_draft: "CDA draft",
   first_look: "First look (4c)",
   amendment_read: "Amendment read whole (4c)",
-  reconciliation: "Funding reconciliation (4c)",
+  reconciliation: "Payout reconciliation (4c)",
 };
 
 export function AiTag({ className }: { className?: string }) {

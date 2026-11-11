@@ -13,7 +13,7 @@ import { useActor, useData, useSession } from "@/domain/store";
 import { TraceTag } from "@/trace/TraceUI";
 import { Ai4cTag } from "./Ai4cBits";
 
-const KIND: Record<string, string> = { E: "First look", F: "Amendment", G: "Answers", H: "Funding" };
+const KIND: Record<string, string> = { E: "First look", F: "Amendment", G: "Answers", H: "Payouts" };
 
 export function AiHomeSummary() {
   const data = useData();

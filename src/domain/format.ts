@@ -56,7 +56,7 @@ export const LANE_LABEL: Record<ReviewLane, string> = {
 export const STAGE_LABEL: Record<StageId, string> = {
   approval: "Approval",
   confirmation: "Confirmation",
-  funding: "Funding",
+  funding: "Payouts",
   filing: "Filing",
 };
 

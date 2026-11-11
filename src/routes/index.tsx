@@ -36,6 +36,7 @@ import { SponsoredSlot } from "@/features/home/SponsoredSlot";
 import { CommunitySnippet } from "@/features/home/CommunitySnippet";
 import { CapProgressCard } from "@/features/funding/CapLedger";
 import { NextOnYourDeals } from "@/features/transaction/NextAction";
+import { MyProduction, SetupChecklist, StartFlagsCard, YourTools } from "@/features/story/HomeCards";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Home | Foundation" }] }),
@@ -71,6 +72,9 @@ function Home() {
         </p>
       </div>
       <RecoveryNudge />
+      {client !== "personal" && strict && <SetupChecklist />}
+      {client !== "personal" && strict && <StartFlagsCard />}
+      {client !== "personal" && actor.role === "agent" && <MyProduction />}
 
       {/* Home banner at the top (Dan, Oct 31). Agents only; compact so their work stays in view. */}
       {client !== "personal" && strict && <SponsoredSlot />}
@@ -91,6 +95,7 @@ function Home() {
       {client !== "personal" && strict && (
         <div className="mt-4 space-y-4">
           <CapProgressCard />
+          <YourTools />
           <CommunitySnippet />
         </div>
       )}
@@ -275,7 +280,7 @@ function ReviewerHome({ strict }: { strict: boolean }) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Files to review" value={inReview.length} />
         <Stat
-          label="Table-funded, closing ≤ 2 days"
+          label="Paid at the table, closing ≤ 2 days"
           value={tableSoon}
           tone={tableSoon ? "urgent" : "default"}
         />
@@ -327,7 +332,7 @@ function LeaderHome({ strict }: { strict: boolean }) {
         />
         <Stat label="In review" value={inReview} />
         <Stat
-          label="Funding & filing"
+          label="Payouts & filing"
           value={toFund.length}
           tone={toFund.length ? "warn" : "default"}
         />
@@ -337,12 +342,12 @@ function LeaderHome({ strict }: { strict: boolean }) {
         <Card
           title={
             <span className="flex items-center gap-2">
-              Ready for {actor.role === "tc" ? "review" : "funding & filing"} <BrokerOSTag />
+              Ready for {actor.role === "tc" ? "review" : "payouts & filing"} <BrokerOSTag />
             </span>
           }
           action={
-            <Link to="/funding" className="text-sm font-medium text-primary hover:underline">
-              Open funding →
+            <Link to="/payouts" className="text-sm font-medium text-primary hover:underline">
+              Open payouts →
             </Link>
           }
           pad={false}

@@ -203,7 +203,7 @@ export function simulatePhaseAnswers(data: AppData, tx: Transaction): AiAnswerPr
 }
 
 /**
- * H · a drafted CDA from the funding request, with anomaly flags the admin must look at before posting. The
+ * H · a drafted CDA from the payout request, with anomaly flags the admin must look at before posting. The
  * figures come from domain/cda.ts (what the funding page shows) plus the request's contributions; the parties
  * come from the file. Each flag is a real comparison against a record (critic R5).
  */
@@ -264,7 +264,7 @@ export function simulateCdaDraft(data: AppData, tx: Transaction, at: string): Ai
       kind: "price_mismatch",
       severity: "block",
       title: "Price on the request differs from the contract",
-      detail: `Funding request shows $${tx.funding.requestedPrice.toLocaleString("en-US")}; the contract on file says $${tx.price.toLocaleString("en-US")}. Gross is drafted from the contract.`,
+      detail: `Payout request shows $${tx.funding.requestedPrice.toLocaleString("en-US")}; the contract on file says $${tx.price.toLocaleString("en-US")}. Gross is drafted from the contract.`,
     });
   if (!tx.parties.some((p) => p.role === "Title"))
     anomalies.push({ id: "an-title", kind: "missing_title", severity: "warn", title: "No title company on the file", detail: "The CDA has nowhere to go." });

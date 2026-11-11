@@ -100,10 +100,14 @@ export function AgentsTab() {
 
 function StartOffboarding({ person, onDone }: { person: Person; onDone: () => void }) {
   const data = useData();
-  const peers = data.people.filter(
-    (p) =>
-      p.role === "agent" && !p.inactive && p.id !== person.id && p.officeId === person.officeId,
-  );
+  // Phase 7 (VRS p152): the managing broker is offered first, so the files stay on record with the brokerage.
+  const peers = [
+    ...data.people.filter((p) => p.role === "broker" && !p.inactive),
+    ...data.people.filter(
+      (p) =>
+        p.role === "agent" && !p.inactive && p.id !== person.id && p.officeId === person.officeId,
+    ),
+  ];
   const [reason, setReason] = useState("Joining another brokerage");
   const [lastDay, setLastDay] = useState(data.now.slice(0, 10));
   const [to, setTo] = useState(peers[0]?.id ?? "");
@@ -184,6 +188,11 @@ function OffboardCard({ o }: { o: Offboarding }) {
         {o.reason} · open deals to {personOf(data, o.reassignTo)?.name ?? "nobody (none open)"} ·
         started by {personOf(data, o.startedBy)?.name}, {dateTime(o.startedAt)}
       </p>
+      {o.retainedUntil && (
+        <p className="mb-3 rounded-lg bg-secondary/50 px-3 py-2 text-sm" data-testid="retention">
+          {o.retainedFiles ?? 0} file(s) kept by the brokerage until {dateTime(o.retainedUntil).split(",")[0]} ({data.settings.retentionYears ?? 5}-year retention, set in your policies).
+        </p>
+      )}
       {o.status === "open" && may && pending > 0 && <DealPlan o={o} />}
       <ol className="space-y-2.5">
         {o.steps.map((s) => (

@@ -395,10 +395,10 @@ function ReviewFile() {
               {can(actor, `stage.${next}`) ? (
                 next === "funding" ? (
                   <Link
-                    to="/funding"
+                    to="/payouts"
                     className="inline-flex rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
                   >
-                    Open funding
+                    Open payouts
                   </Link>
                 ) : (
                   <Btn onClick={() => completeStage(tx.id, next)}>Complete {STAGE_LABEL[next]}</Btn>

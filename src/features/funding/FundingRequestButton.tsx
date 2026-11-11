@@ -13,12 +13,12 @@ import type { Contribution, Transaction } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
 
 /**
- * Funding request (Melissa WS @6:58): the agent lists what they give back (home warranty, closing
- * costs) and adds a note for the funding reviewer. Each contribution becomes a letter to title.
+ * Payout request (Melissa WS @6:58): the agent lists what they give back (home warranty, closing
+ * costs) and adds a note for the payout reviewer. Each contribution becomes a letter to title.
  */
 export function FundingRequestButton({
   tx,
-  label = "Request funding",
+  label = "Request payout",
   variant,
 }: {
   tx: Transaction;
@@ -40,11 +40,11 @@ export function FundingRequestButton({
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              Funding request <TraceTag id="cda-generation" />
+              Payout request <TraceTag id="cda-generation" />
             </DialogTitle>
             <DialogDescription>
               Splits and fees come from your plan. Add anything you're giving back so title gets a
-              letter for it, and a note for the funding reviewer.
+              letter for it, and a note for the payout reviewer.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -90,8 +90,8 @@ export function FundingRequestButton({
               <Plus className="size-3" /> Add a contribution
             </Btn>
             <textarea
-              aria-label="Note for the funding reviewer"
-              placeholder="Note for the funding reviewer (optional)"
+              aria-label="Note for the payout reviewer"
+              placeholder="Note for the payout reviewer (optional)"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               className="min-h-16 w-full rounded-xl border border-border bg-surface p-2 text-sm"

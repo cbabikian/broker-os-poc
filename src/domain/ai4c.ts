@@ -69,7 +69,7 @@ export function rejectReasonFor(category: AiCategory): RejectReason {
 
 export const TIER_LABEL: Record<number, string> = {
   0: "Regulatory",
-  1: "Blocks closing or funding",
+  1: "Blocks closing or payout",
   2: "Fix before approval",
   3: "Should fix",
   4: "Cosmetic",
@@ -228,7 +228,7 @@ export function amendmentReading(data: AppData, tx: Transaction, amendmentDocId:
             ? `The file already holds ${fmtMoney(n)}; confirming records the amendment as the source and changes no field.`
             : tx.locked
               ? `Change request to compliance: price ${fmtMoney(tx.price)} → ${n ? fmtMoney(n) : t.to} (locked field).`
-              : `Price ${fmtMoney(tx.price)} → ${n ? fmtMoney(n) : t.to}; the funding request and CDA figures follow.`;
+              : `Price ${fmtMoney(tx.price)} → ${n ? fmtMoney(n) : t.to}; the payout request and CDA figures follow.`;
       } else if (t.term === "financingType") {
         effect = "Recorded when confirmed; the financing phase answer is re-read as a separate proposal for the agent (it is not changed here).";
       }
@@ -250,7 +250,7 @@ export function amendmentReading(data: AppData, tx: Transaction, amendmentDocId:
     downstream.push({ effect: "notice", detail: "A critical date moved: title / lawyers' offices need a notice after confirmation (not sent automatically).", from: "deal" });
   }
   if (terms.some((t) => t.term === "price") && tx.funding)
-    downstream.push({ effect: "cda", detail: `The funding request types ${tx.funding.requestedPrice ? fmtMoney(tx.funding.requestedPrice) : "a price"}; the reconciliation will flag it until the request is corrected.`, from: "deal" });
+    downstream.push({ effect: "cda", detail: `The payout request types ${tx.funding.requestedPrice ? fmtMoney(tx.funding.requestedPrice) : "a price"}; the reconciliation will flag it until the request is corrected.`, from: "deal" });
   if (terms.some((t) => t.term === "financingType"))
     downstream.push({ effect: "checklist", detail: "Financing answer re-read: the financing-conditional checklist items would switch off only after the agent confirms the new answer.", from: "deal" });
   const ack = tx.aiReadings?.[amendmentDocId];
@@ -375,7 +375,7 @@ export interface Reconciliation {
 const FACTS: AiFact[] = ["price", "closingDate", "commissionRate", "split", "referral", "titleCompany", "cap"];
 
 const normText = (s: string) => s.replace(/[^a-z0-9]/gi, "").toLowerCase();
-/** What the funding request / record actually holds for a fact (critic X2): the system of record's side of the comparison. */
+/** What the payout request / record actually holds for a fact (critic X2): the system of record's side of the comparison. */
 export function requestSide(data: AppData, tx: Transaction, fact: AiFact): { value: string | undefined; compare: (documentValue: string) => boolean | undefined } {
   const fr = tx.funding;
   const none = { value: undefined, compare: () => undefined };
@@ -414,7 +414,7 @@ export function requestSide(data: AppData, tx: Transaction, fact: AiFact): { val
   }
 }
 
-/** H · what the documents say against what the funding request typed, fact by fact. Flags only; no figures drafted. */
+/** H · what the documents say against what the payout request typed, fact by fact. Flags only; no figures drafted. */
 export function reconciliation(data: AppData, tx: Transaction): Reconciliation | undefined {
   const pkgId = tx.aiPackageId;
   const run = pkgId ? runH(pkgId) : undefined;
@@ -503,8 +503,8 @@ export function aiSummaryFor(data: AppData, actor: Person, visible: Transaction[
           txId: tx.id,
           address: tx.address,
           kind: "H",
-          text: metered(tx, "H") ? `Funding: ${rc.disagree.length} fact${rc.disagree.length === 1 ? "" : "s"} disagree with the documents` : "Funding request check available (one metered call opens it)",
-          to: `/funding#${tx.id}`,
+          text: metered(tx, "H") ? `Payouts: ${rc.disagree.length} fact${rc.disagree.length === 1 ? "" : "s"} disagree with the documents` : "Payout request check available (one metered call opens it)",
+          to: `/payouts#${tx.id}`,
         });
     }
   }

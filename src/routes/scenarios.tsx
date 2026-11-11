@@ -18,13 +18,14 @@ import { ACCESS_SCENARIOS, type AccessScenario } from "@/features/access/scenari
 import { SCENARIOS, type Scenario } from "@/features/ai/scenarios";
 import { Ai4cTag } from "@/features/ai/Ai4cBits";
 import { TraceTag } from "@/trace/TraceUI";
+import { WalksSection } from "@/features/story/WalksSection";
 
 export const Route = createFileRoute("/scenarios")({
   head: () => ({ meta: [{ title: "Scenarios | Broker OS" }] }),
   component: Scenarios,
 });
 
-const FLOW: Record<Scenario["flow"], string> = { E: "First look", F: "Amendment reader", G: "Phase answers", H: "Funding reconciliation" };
+const FLOW: Record<Scenario["flow"], string> = { E: "First look", F: "Amendment reader", G: "Phase answers", H: "Payout reconciliation" };
 
 function Scenarios() {
   const data = useData();
@@ -48,6 +49,7 @@ function Scenarios() {
         )}
       </div>
       )}
+      <WalksSection />
       <OnboardingScenarios />
       <AccessScenarios />
       {!aiHidden() && (

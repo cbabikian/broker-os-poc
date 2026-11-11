@@ -293,7 +293,7 @@ export function LockedTerms({ tx }: { tx: Transaction }) {
   );
 }
 
-/** Funding request on the deal itself (Workspace: request funding → CDA). */
+/** Payout request on the deal itself (Workspace: request funding → CDA). */
 export function FundingPanel({ tx }: { tx: Transaction }) {
   const actor = useActor();
   const data = useData();
@@ -302,7 +302,7 @@ export function FundingPanel({ tx }: { tx: Transaction }) {
   const mine = actor.id === tx.agentId || actor.role === "tc" || can(actor, "stage.funding");
   return (
     <Card
-      title="Funding"
+      title="Payouts"
       action={
         <>
           <TraceTag id="funding-cda" />
@@ -312,7 +312,7 @@ export function FundingPanel({ tx }: { tx: Transaction }) {
     >
       {funded ? (
         <p className="text-sm">
-          <Chip tone="ok">Funded</Chip>{" "}
+          <Chip tone="ok">Paid out</Chip>{" "}
           <span className="text-muted-foreground">
             {tx.funding?.postedTo === "quickbooks"
               ? "Posted to QuickBooks (simulated; sync not built)"
@@ -325,7 +325,7 @@ export function FundingPanel({ tx }: { tx: Transaction }) {
           <Chip tone="info">Requested</Chip>{" "}
           <span className="text-muted-foreground">
             {tx.funding.recipe === "table"
-              ? "Table funded: CDA to title before closing"
+              ? "Paid at the table: CDA to title before closing"
               : "Standard: CDA after closing"}{" "}
             · {personOf(data, tx.funding.by)?.name}, {dateTime(tx.funding.requestedAt)}
           </span>
@@ -333,14 +333,14 @@ export function FundingPanel({ tx }: { tx: Transaction }) {
       ) : approved ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="flex-1 text-sm text-muted-foreground">
-            File approved. Request funding to send the CDA for{" "}
-            {tx.fundingType === "table" ? "table funding" : "standard funding"}.
+            File approved. Request payout to send the CDA for{" "}
+            {tx.fundingType === "table" ? "paid at the table" : "paid after closing"}.
           </p>
           {mine && can(actor, "funding.request") && <FundingRequestButton tx={tx} />}
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Funding opens once the file is approved. Nobody gets paid on an unapproved file.
+          Payouts open once the file is approved. Nobody gets paid on an unapproved file.
         </p>
       )}
     </Card>

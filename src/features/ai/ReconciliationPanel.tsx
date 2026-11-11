@@ -1,7 +1,7 @@
 /**
- * 4c (H): the funding request checked against the documents, fact by fact: price, closing date, commission rate,
+ * 4c (H): the payout request checked against the documents, fact by fact: price, closing date, commission rate,
  * split, referral, title company, cap. Flags only, with the line each document value came from; the CDA figures
- * still come from the funding request and Back Office (plan critic P9: no second source of truth for money). The
+ * still come from the payout request and Back Office (plan critic P9: no second source of truth for money). The
  * admin marks a disagreement checked (request to be corrected) or cleared (the request is right after all).
  */
 import { aiOn } from "@/domain/aiVisibility";
@@ -38,13 +38,13 @@ export function ReconciliationPanel({ tx, canFund, onFocus }: { tx: Transaction;
     if (rc && aiOn(data)) meterAiView(tx.id, "H", "reconciliation");
   }, [tx.id, aiOn(data), Boolean(rc)]);
   if (!rc || !tx.funding) return null;
-  if (!aiOn(data)) return <AiPriceCard what="Checking the funding request against the documents" />;
+  if (!aiOn(data)) return <AiPriceCard what="Checking the payout request against the documents" />;
   const key = (c: CheckItem) => `${c.fact}:${c.source.documentId}:${c.source.lineStart}`;
   const row = (c: CheckItem) => (
     <li key={key(c)} className={`rounded-xl border p-2.5 ${c.decision ? "border-border bg-secondary/40" : c.blocks ? "border-urgent/40 bg-urgent-soft/30" : "border-warn/40 bg-warn-soft/30"}`}>
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-sm font-medium">{FACT_LABEL[c.fact] ?? c.fact}</p>
-        <Chip tone={c.blocks ? "urgent" : c.severity === "check" ? "warn" : "muted"}>{c.severity === "blocks" ? "Blocks funding" : c.severity === "check" ? "Check" : "Info"}</Chip>
+        <Chip tone={c.blocks ? "urgent" : c.severity === "check" ? "warn" : "muted"}>{c.severity === "blocks" ? "Blocks the payout" : c.severity === "check" ? "Check" : "Info"}</Chip>
         <ConfidenceChip value={c.confidence} />
       </div>
       <div className="mt-1 grid gap-1 text-xs sm:grid-cols-2">
@@ -92,12 +92,12 @@ export function ReconciliationPanel({ tx, canFund, onFocus }: { tx: Transaction;
     <div className="surface-card p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Scale className="size-4 text-brand" />
-        <p className="text-sm font-semibold">Funding request vs the documents</p>
+        <p className="text-sm font-semibold">Payout request vs the documents</p>
         <Ai4cTag />
         <TraceTag id="ai-cda-depth" className="ml-auto" />
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
-        <Chip tone={rc.openBlocks ? "urgent" : "ok"}>{rc.openBlocks} block funding</Chip>
+        <Chip tone={rc.openBlocks ? "urgent" : "ok"}>{rc.openBlocks} block the payout</Chip>
         <Chip tone={rc.disagree.length - rc.disagree.filter((c) => c.blocks).length ? "warn" : "muted"}>{rc.disagree.length - rc.disagree.filter((c) => c.blocks).length} to check</Chip>
         <Chip tone="ok">{rc.agree.length} agree</Chip>
         {rc.notFound.length > 0 && <Chip tone="muted">{rc.notFound.length} not in the documents</Chip>}
@@ -128,13 +128,13 @@ export function ReconciliationPanel({ tx, canFund, onFocus }: { tx: Transaction;
         <>
           <button type="button" onClick={() => setShowOther(!showOther)} className="mt-2 flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground">
             {showOther ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-            Other things the model noticed ({rc.other.length}) · outside the funding facts
+            Other things the model noticed ({rc.other.length}) · outside the payout facts
           </button>
           {showOther && <ul className="mt-1 space-y-1.5">{rc.other.map(row)}</ul>}
         </>
       )}
       <p className="mt-3 text-[11px] text-muted-foreground">
-        Flags only: the CDA's figures still come from the funding request and Back Office. Each flag shows the line it was read from. One metered call per file.
+        Flags only: the CDA's figures still come from the payout request and Back Office. Each flag shows the line it was read from. One metered call per file.
       </p>
     </div>
   );

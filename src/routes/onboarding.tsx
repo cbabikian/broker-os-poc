@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, FileSignature, Lock, Plus, UserPlus } from "lucide-react";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
@@ -54,6 +54,7 @@ import {
 } from "@/features/onboarding/parts";
 
 export const Route = createFileRoute("/onboarding")({
+  validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s["tab"] === "string" ? { tab: s["tab"] } : {}),
   head: () => ({ meta: [{ title: "Onboarding | Broker OS" }] }),
   component: OnboardingPage,
 });
@@ -97,7 +98,9 @@ type Filter = "open" | RecruitStage;
 function StaffOnboarding() {
   const data = useData();
   const actor = useActor();
-  const [tab, setTab] = useState<"pipeline" | "agents" | "template">("pipeline");
+  const search = Route.useSearch();
+  const [tab, setTab] = useState<"pipeline" | "agents" | "template">((search.tab as "agents") ?? "pipeline");
+  useEffect(() => { if (search.tab) setTab(search.tab as "agents"); }, [search.tab]);
   const [filter, setFilter] = useState<Filter>("open");
   const [inviting, setInviting] = useState(false);
 

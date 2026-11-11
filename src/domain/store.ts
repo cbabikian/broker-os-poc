@@ -22,6 +22,10 @@ export interface Session {
   hiddenPromos?: Record<string, string>;
   /** Banners this viewer was already counted for today (one impression per viewer per day). */
   seenPromos?: Record<string, string>;
+  /** Phase 7: the guided walk in progress (coach bar) and the step on screen (1-based). */
+  walk?: { id: string; step: number };
+  /** Phase 7: show the frozen earlier phases (v1-v3) in the top bar. Off by default (the word check). */
+  showEarlierPhases?: boolean;
 }
 export interface State {
   data: AppData;
@@ -82,6 +86,17 @@ export function update(fn: (draft: State) => void) {
   const draft = structuredClone(state);
   fn(draft);
   state = draft;
+  setTemplateOverrides(state.data.onbTemplate);
+  setReviewGrants(state.data.settings.reviewRights);
+  setAiHidden(state.session.aiHidden);
+  setAccessMirror(accessMirror(state.data));
+  persist();
+  emit();
+}
+
+/** Phase 7: the guided walk's Back and Restore put a whole snapshot (data + session) back. */
+export function restoreState(next: State) {
+  state = next;
   setTemplateOverrides(state.data.onbTemplate);
   setReviewGrants(state.data.settings.reviewRights);
   setAiHidden(state.session.aiHidden);

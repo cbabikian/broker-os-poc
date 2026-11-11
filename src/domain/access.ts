@@ -115,7 +115,7 @@ export function rolePreview(data: AppData, role: RoleDef): string[] {
   } as Person;
   const does: string[] = [];
   if (can(fake, "doc.review")) does.push("review documents");
-  if (can(fake, "stage.funding")) does.push("request and approve funding");
+  if (can(fake, "stage.funding")) does.push("request and approve payouts");
   if (can(fake, "rules.manage")) does.push("manage checklists");
   if (can(fake, "users.manage")) does.push("set people up");
   if (can(fake, "onboarding.manage")) does.push("run onboarding");

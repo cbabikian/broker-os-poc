@@ -2,6 +2,7 @@ import { TX_STATE_DEFAULTS } from "./rules.tx";
 import { TX_MODIFIER_RULES, withModifiers } from "./rules.tx.4a";
 import { agentGates, GATE_LABEL } from "./onboarding";
 import type {
+  RequiredDetail,
   AppData,
   ChecklistItem,
   ConditionKey,
@@ -234,9 +235,18 @@ export function submissionWindowOpen(tx: Transaction) {
   return tx.status === "fell_through" || tx.phase === "pre_closing" || tx.phase === "post_closing";
 }
 
+/** Phase 7: required details the brokerage set that are still empty on this file. */
+export const DETAIL_LABEL: Record<RequiredDetail, string> = { address: "property address" };
+export function missingDetails(data: AppData, tx: Transaction): RequiredDetail[] {
+  return (data.settings.requiredDetails ?? []).filter((k) => k === "address" && !tx.address.trim());
+}
+
 export function canSubmit(tx: Transaction, reqs: Requirement[], data: AppData, strict: boolean) {
   if (tx.locked) return { ok: false, reason: "Submitted and locked for review." };
   if (!strict) return { ok: true, reason: "" };
+  // Phase 7: required details (VRS p87: the property) block before anything else, so the agent sees what to set.
+  const details = missingDetails(data, tx);
+  if (details.length) return { ok: false, reason: `Set the ${details.map((x) => DETAIL_LABEL[x]).join(", ")} first.` };
   if (!submissionWindowOpen(tx)) return { ok: false, reason: "Submission opens at Pre-Closing." };
   if (tx.answerCheck)
     return { ok: false, reason: "Compliance is checking a changed answer on this file." };

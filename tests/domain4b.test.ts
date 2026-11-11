@@ -262,9 +262,9 @@ describe("4b G: phase answers proposed from documents, confirmed by the agent", 
 });
 
 describe("4b H: CDA draft with anomaly flags, approved by the funding admin", () => {
-  const waiting = () => data().transactions.find((t) => t.scenario === "Approved, waiting on funding")!;
+  const waiting = () => data().transactions.find((t) => t.scenario === "Approved, waiting on payout")!;
 
-  it("drafts from the funding request under the licence and meters one call; the draft matches the funding page's figures", () => {
+  it("drafts from the payout request under the licence and meters one call; the draft matches the funding page's figures", () => {
     const t = waiting();
     expect(t.funding).toBeTruthy();
     as("marcus");
@@ -336,7 +336,7 @@ describe("4b H: CDA draft with anomaly flags, approved by the funding admin", ()
 
 describe("4b critic fixes (R1–R18)", () => {
   const amendDeal = () => data().transactions.find((t) => t.scenario === "Amendment uploaded, closing date not confirmed")!;
-  const waiting = () => data().transactions.find((t) => t.scenario === "Approved, waiting on funding")!;
+  const waiting = () => data().transactions.find((t) => t.scenario === "Approved, waiting on payout")!;
 
   it("R1: a broker 'confirming' on a locked file changes nothing and the proposal stays open (returns false)", () => {
     const t = amendDeal();

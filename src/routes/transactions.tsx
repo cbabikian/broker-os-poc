@@ -21,6 +21,7 @@ import { brokerOSOn, can, visibleTransactions } from "@/domain/permissions";
 import { scopeOf } from "@/domain/permissions";
 import { summitUser, supportedAgents } from "@/domain/access";
 import { MyArchiveCopies } from "@/components/access/AccessAdmin";
+import { StartTransaction } from "@/features/story/TxStory";
 import { computeRequirements, PHASE_LABEL, requirementSummary } from "@/domain/requirements";
 import { useActor, useData, useSession } from "@/domain/store";
 import type { Phase } from "@/domain/types";
@@ -94,9 +95,12 @@ function TransactionsPage() {
                   : "Your deals."
         }
         actions={
-          <Chip tone={strict ? "brand" : "muted"}>
-            {strict ? "Broker OS compliance rules on" : "Light Transact"}
-          </Chip>
+          <>
+            <Chip tone={strict ? "brand" : "muted"}>
+              {strict ? "Broker OS compliance rules on" : "Light Transact"}
+            </Chip>
+            {client !== "personal" && <StartTransaction />}
+          </>
         }
       />
       {client !== "personal" && <MyArchiveCopies />}
@@ -173,7 +177,7 @@ function TransactionsPage() {
                   <th className="px-4 py-2.5">Closing</th>
                   {strict && <th className="px-4 py-2.5">Required now</th>}
                   <th className="px-4 py-2.5">Review</th>
-                  <th className="px-4 py-2.5">Funding</th>
+                  <th className="px-4 py-2.5">Payouts</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
