@@ -16,6 +16,11 @@ export interface CriticFinding {
 export const CRITIC_RUNS = [
   {
     date: "2026-11-11",
+    scope: "Phase 7 (story), plan P1–P18, build X1–X13, re-check N1–N4, product-marketing critic (repeat test passed)",
+    file: "products/broker-os/poc-v7/critic-2026-11-11-lab-7.md",
+  },
+  {
+    date: "2026-11-11",
     scope: "Phase 6 (access), plan P1–P20 and build X1–X19, N1–N5",
     file: "products/broker-os/poc-v6/critic-2026-11-11-lab-6.md",
   },
@@ -74,6 +79,39 @@ const f = (
 ): CriticFinding => ({ id, sev, state, text });
 
 export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
+  // ---------- Phase 7 (lab run 7): build X1–X13, re-check N1–N4 (fresh subagents on the diff, no evidence files) ----------
+  "walk-rules": [
+    { id: "X1", sev: "blocker", text: "Non-exemptible items could be exempted through the domain actions; refused now unless the rule is exemptible (waivers keep their path).", state: "fixed" },
+    { id: "X2", sev: "major", text: "The walk exempted an unrelated disclosure with a land reason; now the brokerage-services notice with a fitting reason.", state: "fixed" },
+  ],
+  "walk-people": [
+    { id: "X3", sev: "major", text: "The setup claim pointed at a mature brokerage; the walk now opens on a brokerage just moved to Broker OS (day-one setup).", state: "fixed" },
+    { id: "N1", sev: "minor", text: "Leaving the walk left the demo as a day-one brokerage; exit now restores it.", state: "fixed" },
+    { id: "N3", sev: "minor", text: "The walk setup reset the demo twice; it now changes data only.", state: "fixed" },
+  ],
+  "setup-checklist": [
+    { id: "X4", sev: "major", text: "A revoked invitation still counted as Invite people done.", state: "fixed" },
+    { id: "X5", sev: "major", text: "The payout target was never read; it now sets where payouts are recorded. N2: the Back Office switch keeps it in step.", state: "fixed" },
+    { id: "X4b", sev: "minor", text: "On day one, Offices and Roles read done because the platform supplies them.", state: "accepted" },
+  ],
+  "walk-pay": [
+    { id: "X6", sev: "major", text: "Payouts copy said Broker OS never calculates pay while the walk cuts the split to the cap.", state: "fixed" },
+    { id: "X12b", sev: "minor", text: "Posting the second payout first gave the walk's notes the wrong numbers; the step now stops and offers Restore.", state: "fixed" },
+  ],
+  "start-file-deadline": [{ id: "X7", sev: "major", text: "Flags on Home weren't scoped to the viewer's offices.", state: "fixed" }],
+  "referral-production": [
+    { id: "X8", sev: "major", text: "The referrer's closing count read as decided; shown as not decided beside the number. The count itself still excludes the referral until Dan decides.", state: "accepted" },
+    { id: "X11", sev: "minor", text: "In-house (linked) deals: how volume is credited across the two sides is not decided; copy says so.", state: "accepted" },
+  ],
+  "cap-default-on": [{ id: "X9", sev: "major", text: "The cap switch lived only in the demo panel with a stale label; now in the broker's policies, checked in the domain.", state: "fixed" }],
+  "payouts-rename": [{ id: "X10", sev: "major", text: "Simulated customer documents and recorded AI outputs still say funding (a form title, Texas contract wording, model outputs that are frozen evidence). Product screens don't.", state: "accepted" }],
+  "required-details": [
+    { id: "X12", sev: "minor", text: "Only the agent could set the property; now whoever works the deal (N4: same rule as working it).", state: "fixed" },
+    { id: "X13b", sev: "minor", text: "Required details only apply under Broker OS (Light Transact guides, doesn't block), by design.", state: "accepted" },
+  ],
+  "corporate-page": [
+    { id: "X13", sev: "minor", text: "The claims test checks that each pointer is a real step, not that the step shows the claim; mapping is reviewed by the critics.", state: "accepted" },
+  ],
   // ---- Phase 6 (access), plan critic P1–P20 (before code) and build critic X1–X19, re-check N1–N5, 2026-11-11
   "upgrade-broker-os": [
     f("X1", "blocker", "fixed", "A person with no account and a record onboarding made on their email ended up twice. Matched by email in both directions; a write invariant refuses the same person twice in one brokerage (N3)."),
