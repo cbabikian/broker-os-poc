@@ -4,6 +4,7 @@ import { enrichLab } from "./seed.lab";
 import { enrichPhase4b } from "./seed.4b";
 import { enrichPhase4c } from "./seed.4c";
 import { enrichPhase5 } from "./seed.5";
+import { enrichPhase6 } from "./seed.6";
 import { TX_STATE_DEFAULTS } from "./rules.tx";
 import { buildOffboardPlan, seedRecruits, templateById } from "./onboarding";
 import type {
@@ -827,7 +828,7 @@ export function buildSeed(): AppData {
       });
     }
 
-  return enrichPhase5(enrichPhase4c(enrichPhase4b(enrichLab(enrichPhase4a(enrichPhase3({
+  return enrichPhase6(enrichPhase5(enrichPhase4c(enrichPhase4b(enrichLab(enrichPhase4a(enrichPhase3({
     version: 6,
     now: DEMO_NOW,
     offices: OFFICES,
@@ -957,5 +958,5 @@ export function buildSeed(): AppData {
         status: "new",
       },
     ],
-  }))))));
+  })))))));
 }

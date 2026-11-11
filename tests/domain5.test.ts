@@ -44,7 +44,7 @@ const out = () => A.lwaSignOut();
 
 describe("seed and invariants", () => {
   it("every persona has an account and an active membership that match; data version 11", () => {
-    expect(data().version).toBe(11);
+    expect(data().version).toBeGreaterThanOrEqual(11); // phase 6 bumps it to 12
     expect(L.identityProblems(data())).toEqual([]);
     for (const p of data().people.filter((x) => !x.inactive)) expect(user(`usr-${p.id}`).status, p.id).toBe("active");
   });

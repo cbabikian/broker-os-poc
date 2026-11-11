@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { setTemplateOverrides } from "./onboarding";
-import { setReviewGrants } from "./permissions";
+import { setAccessMirror, setReviewGrants } from "./permissions";
+import { accessMirror } from "./access";
 import { setAiHidden } from "./aiVisibility";
 import { buildSeed } from "./seed";
 import type { AppData, ClientContext } from "./types";
@@ -38,6 +39,7 @@ let state: State = initial();
 setTemplateOverrides(state.data.onbTemplate);
 setReviewGrants(state.data.settings.reviewRights);
   setAiHidden(state.session.aiHidden);
+  setAccessMirror(accessMirror(state.data));
 let hydrated = false;
 // Pages are client-rendered (router defaultSsr: false), so load saved state immediately.
 if (typeof window !== "undefined") queueMicrotask(() => hydrateFromStorage());
@@ -64,6 +66,7 @@ export function hydrateFromStorage() {
         setTemplateOverrides(state.data.onbTemplate);
   setReviewGrants(state.data.settings.reviewRights);
   setAiHidden(state.session.aiHidden);
+  setAccessMirror(accessMirror(state.data));
         emit();
       }
     }
@@ -82,6 +85,7 @@ export function update(fn: (draft: State) => void) {
   setTemplateOverrides(state.data.onbTemplate);
   setReviewGrants(state.data.settings.reviewRights);
   setAiHidden(state.session.aiHidden);
+  setAccessMirror(accessMirror(state.data));
   persist();
   emit();
 }
@@ -95,6 +99,7 @@ export function resetDemo() {
   setTemplateOverrides(state.data.onbTemplate);
   setReviewGrants(state.data.settings.reviewRights);
   setAiHidden(state.session.aiHidden);
+  setAccessMirror(accessMirror(state.data));
   persist();
   emit();
 }

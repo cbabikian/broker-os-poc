@@ -13,6 +13,9 @@ export interface Office {
   name: string;
   city: string;
   code: string;
+  /** Phase 6 office management. */
+  address?: string;
+  inactive?: boolean;
 }
 
 export interface Person {
@@ -635,10 +638,14 @@ export interface AppData {
    * array, so brokerage staff never see them; the owner sees them under View all and Personal.
    */
   personalTransactions?: Transaction[];
+  /** Phase 6: editions, roles and scope, products per person, teams, delegation, feed, upgrade. */
+  access?: AccessData;
 }
 
 import type { ChecklistImport } from "./importer";
 import type { LwaData } from "./lwa.types";
+import type { AccessData } from "./access.types";
+export type * from "./access.types";
 export type * from "./lwa.types";
 export type { ChecklistImport };
 

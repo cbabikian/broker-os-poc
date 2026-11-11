@@ -1,4 +1,5 @@
 import { personalOutOfReach } from "./lwa";
+import { txAccess } from "./access";
 import type { AppData, ClientContext, Person, ReviewGrant, ReviewRight, RoleId, Transaction } from "./types";
 
 export type Action =
@@ -37,7 +38,11 @@ export type Action =
   | "review.assign"
   // Phase 5: set people up (roles, offices, invitations) and configure sign-in providers.
   | "users.manage"
-  | "idp.manage";
+  | "idp.manage"
+  // Phase 6: roles, offices and teams.
+  | "roles.manage"
+  | "offices.manage"
+  | "teams.manage";
 
 const MATRIX: Record<Action, RoleId[]> = {
   "queue.view": ["reviewer", "tc", "office_manager", "broker"],
@@ -80,6 +85,9 @@ const MATRIX: Record<Action, RoleId[]> = {
   // Phase 5: the broker everywhere, an office manager in their own office and never above their own role (lwa.ts).
   "users.manage": ["broker", "office_manager"],
   "idp.manage": ["broker"],
+  "roles.manage": ["broker"],
+  "offices.manage": ["broker"],
+  "teams.manage": ["broker", "office_manager"],
 };
 
 /**
@@ -121,14 +129,27 @@ export function holdersOf(people: Person[], right: ReviewRight, officeId: string
 export const can = (actor: Person, action: Action) =>
   MATRIX[action].includes(actor.role) || granted(actor, action);
 
-/** Office managers act on their own office only; brokers and compliance cover every office. */
+/**
+ * Phase 6: office memberships (primary + secondary) and the agents a person supports (team lead, assistant), mirrored
+ * from the store on every update like the review grants, so can()/canIn()/worksDealAs() stay synchronous.
+ */
+let MIRROR: { offices: Record<string, string[]>; supports: Record<string, string[]> } = { offices: {}, supports: {} };
+export const setAccessMirror = (m: typeof MIRROR) => {
+  MIRROR = m;
+};
+const officesOfPerson = (p: Person) => MIRROR.offices[p.id] ?? [p.officeId];
+
+/** Office managers act on their offices only (primary and secondary); brokers and compliance cover every office. */
 export const coversOffice = (actor: Person, officeId: string) =>
-  actor.role !== "office_manager" || actor.officeId === officeId;
+  actor.role !== "office_manager" || actor.officeId === officeId || officesOfPerson(actor).includes(officeId);
 
 /** can() plus office scope, for records that belong to one office. Per-office grants (4a C) count here. */
 /** 4c (critic X16): the deal's own agent, or a TC / broker covering its office. The one rule for panels and actions. */
 export const worksDealAs = (actor: Person, tx: { agentId: string; officeId: string }) =>
-  actor.id === tx.agentId || ((actor.role === "tc" || actor.role === "broker") && canIn(actor, "tx.viewAll", tx.officeId));
+  actor.id === tx.agentId ||
+  ((actor.role === "tc" || actor.role === "broker") && canIn(actor, "tx.viewAll", tx.officeId)) ||
+  // Phase 6 (D17): a team lead or an assistant works the files of the agents they support, with agent-level actions.
+  (MIRROR.supports[actor.id] ?? []).includes(tx.agentId);
 
 export const canIn = (actor: Person, action: Action, officeId: string) =>
   (MATRIX[action].includes(actor.role) && coversOffice(actor, officeId)) || granted(actor, action, officeId);
@@ -154,6 +175,11 @@ export function visibleTransactions(
   // Phase 5: the person's own client is another client's data (its own array). "personal" shows only those;
   // "all" (View all) shows Summit's and theirs together; "brokerage" shows Summit's only. Nothing disappears
   // without the switcher saying which client is in view.
+  // Phase 6: one rule decides (txAccess), and the "why" panels show the same rule's reasons (critic P14).
+  if (data.access) {
+    const locked = personalOutOfReach(data, actor);
+    return [...data.transactions, ...(data.personalTransactions ?? [])].filter((t) => txAccess(data, actor, t, client, locked).can);
+  }
   const mine = (data.personalTransactions ?? []).filter((t) => t.agentId === actor.id);
   // A session a provider vouched for reaches only that provider's client until the person proves themselves.
   const personal = personalOutOfReach(data, actor) ? [] : mine;

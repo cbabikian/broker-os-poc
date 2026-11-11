@@ -7,6 +7,7 @@
 import { getState, update, type State } from "./store";
 import { can, ROLE_LABEL } from "./permissions";
 import { buildSeed } from "./seed";
+import { seatViolations } from "./access";
 import {
   accountByEmail,
   accountById,
@@ -63,7 +64,14 @@ function run<T>(fn: (s: State, lwa: LwaData, now: string) => Res<T>): Res<T> {
       r = fail("Onboarding data is not loaded");
       return;
     }
+    const before = s.data.access ? structuredClone(s.data) : undefined;
     r = fn(s, s.data.lwa, lwaNow(s.data));
+    // Phase 6 (critic P13): invitations, auto-create and reactivation add people with products; seats hold on every path.
+    if (r.ok && before && seatViolations(s.data).length) {
+      const why = seatViolations(s.data).join("; ");
+      s.data = before;
+      r = fail(`Not enough seats: ${why}. Free a seat or give this person a role with fewer products.`);
+    }
   });
   return r;
 }

@@ -10,6 +10,7 @@ import {
 } from "./requirements";
 import { getState, update } from "./store";
 import { syncLwaSession } from "./actions.lwa";
+export * from "./actions.access";
 import { aiOn as aiShownFor } from "./aiVisibility";
 export * from "./actions.lwa";
 import type {
