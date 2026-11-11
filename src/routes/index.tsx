@@ -94,7 +94,7 @@ function Home() {
       {client !== "personal" && strict && <NoticesModule />}
       {client !== "personal" && strict && (
         <div className="mt-4 space-y-4">
-          <CapProgressCard />
+          <div data-walk-anchor="cap"><CapProgressCard /></div>
           <YourTools />
           <CommunitySnippet />
         </div>

@@ -22,7 +22,11 @@ export function cda(tx: Transaction, agent?: Person, data?: AppData) {
         : 0;
   const n = Number(tx.id.replace(/\D/g, "").slice(-3)) || 0; // 4c ids carry letters: fall back to 0, never NaN
   // 4a (D, critic Q5): with the cap module on, the split line is the module's figure (cut to the remainder).
-  const split = data ? splitForDeal(data, tx, agent) : null;
+  // Phase 7: once the payout is posted, show what the ledger took, not a fresh preview against today's remainder.
+  const posted = data?.capLedger?.find((e) => e.txId === tx.id);
+  const split = posted
+    ? { taken: posted.brokerageShare, cut: posted.cutToRemainder }
+    : data ? splitForDeal(data, tx, agent) : null;
   const lines: Array<{ label: string; amount: number; to: string }> = [
     {
       label: split

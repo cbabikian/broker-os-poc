@@ -75,7 +75,8 @@ function TransactionRecord() {
   const search = Route.useSearch();
   const data = useData();
   const actor = useActor();
-  const { client } = useSession();
+  const session = useSession();
+  const { client } = session;
   // Phase 5: a deal the person's own client owns opens for its owner only (another client's data).
   const personal = personalOutOfReach(data, actor)
     ? undefined
@@ -250,7 +251,7 @@ function TransactionRecord() {
         <div className="flex flex-wrap items-start gap-4">
           <div className="min-w-0 flex-1">
             <p className="text-xs text-muted-foreground">
-              {txKind(tx)} · {tx.ref} · {officeOf(data, tx.officeId)?.name}
+              {txKind(tx)}{tx.conditions.land ? " · Land" : ""}{tx.conditions.manufactured ? " · Manufactured home" : ""} · {tx.ref} · {officeOf(data, tx.officeId)?.name}
             </p>
             <h1 className="mt-0.5 text-2xl font-semibold tracking-tight">{tx.address || "Property not set"}</h1>
             <p className="text-sm text-muted-foreground">{tx.city}</p>
@@ -546,7 +547,7 @@ function TransactionRecord() {
               Texas rules, phase timing, exemptions and the submit gate.
             </p>
           )}
-          {strict && isAgent && !showList ? (
+          {strict && isAgent && !showList && !session.walk ? (
             <div className="mb-3 flex items-center justify-between rounded-lg bg-secondary px-3 py-2 text-xs text-muted-foreground">
               <span>
                 The full list is collapsed (lab hypothesis H3: one next thing instead of a task

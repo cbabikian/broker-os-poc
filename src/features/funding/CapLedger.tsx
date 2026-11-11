@@ -9,11 +9,11 @@ import type { Person, Transaction } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
 import { cn } from "@/lib/utils";
 
-/** 4a (D): the module is proposed (D11), so every surface says so. */
+/** 4a (D): cap tracking. Phase 7 (D23): on by default in Broker OS, so the chip says that instead of "proposed". */
 export function ProposedTag() {
   return (
     <span className="inline-flex items-center gap-1">
-      <Chip tone="warn">Proposed · D11</Chip>
+      <Chip tone="muted">On by default · D23</Chip>
       <TraceTag id="cap-tracking" />
     </span>
   );

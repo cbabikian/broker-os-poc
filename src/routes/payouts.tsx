@@ -101,7 +101,7 @@ function FundingPage() {
             onChange={setView}
             options={[
               { value: "pipeline", label: "Pipeline" },
-              { value: "cap", label: "Cap ledger (proposed)" },
+              { value: "cap", label: "Cap ledger" },
             ]}
           />
         </div>
@@ -115,7 +115,7 @@ function FundingPage() {
           label="Waiting on confirmation"
           value={rows.filter((r) => r.next === "confirmation").length}
         />
-        <Stat label="Ready to fund" value={ready.length} tone={ready.length ? "warn" : "default"} />
+        <Stat label="Ready to pay out" value={ready.length} tone={ready.length ? "warn" : "default"} />
         <Stat
           label="Paid at the table today"
           value={
@@ -177,6 +177,7 @@ function FundingPage() {
               key={t.id}
               title={
                 <Link
+                  data-walk-anchor={t.id}
                   to="/reviews/$txId"
                   params={{ txId: t.id }}
                   className="hover:text-primary hover:underline"

@@ -17,7 +17,7 @@ export function SetupChecklist() {
   const built = s.steps.filter((x) => x.state !== "not-built");
   const done = built.filter((x) => x.state === "done").length;
   // A brokerage already running sees a one-line summary; a day-one brokerage or a new agent sees the list.
-  const compact = s.kind === "broker" && !data.setup?.dayOne && done === built.length;
+  const compact = !data.setup?.dayOne && done === built.length;
   return (
     <Card className="mb-4" title={<span className="flex items-center gap-2">{s.kind === "broker" ? "Set up your brokerage" : "Get started"} <TraceTag id="setup-checklist" /></span>}
       action={<Chip tone={done === built.length ? "ok" : "brand"}>{done} of {built.length} done</Chip>}>
@@ -53,7 +53,7 @@ export function StartFlagsCard() {
   if (!list.length) return null;
   const h = data.settings.startDeadlineHours ?? 48;
   return (
-    <Card className="mb-4" title={<span className="flex items-center gap-2"><FileWarning className="size-4 text-amber-600" /> {staff ? "Files not started" : "Start your file"} <TraceTag id="start-file-deadline" /></span>}
+    <div data-walk-anchor="start-flags"><Card className="mb-4" title={<span className="flex items-center gap-2"><FileWarning className="size-4 text-amber-600" /> {staff ? "Files not started" : "Start your file"} <TraceTag id="start-file-deadline" /></span>}
       action={<Chip tone="muted">Simulated MLS feed · {h} h rule</Chip>}>
       <ul className="divide-y divide-border" data-testid="start-flags">
         {list.map((f) => (
@@ -68,7 +68,7 @@ export function StartFlagsCard() {
           </li>
         ))}
       </ul>
-    </Card>
+    </Card></div>
   );
 }
 
@@ -78,7 +78,7 @@ export function MyProduction() {
   const row = productionFor(data).find((r) => r.agent.id === actor.id);
   if (!row) return null;
   return (
-    <Card className="mb-4" title={<span className="flex items-center gap-2">My production this year <TraceTag id="referral-production" /></span>}>
+    <div data-walk-anchor="production"><Card className="mb-4" title={<span className="flex items-center gap-2">My production this year <TraceTag id="referral-production" /></span>}>
       <div className="grid grid-cols-3 gap-3 text-sm" data-testid="my-production">
         <div><p className="text-xs text-muted-foreground">Volume closed</p><p className="text-lg font-semibold tabular-nums">{fmtMoney(row.volume)}</p></div>
         <div><p className="text-xs text-muted-foreground">Closings</p><p className="text-lg font-semibold tabular-nums">{row.units}</p></div>
@@ -92,7 +92,7 @@ export function MyProduction() {
           </p>
         );
       })}
-    </Card>
+    </Card></div>
   );
 }
 

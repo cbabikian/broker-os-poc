@@ -6,7 +6,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Play } from "lucide-react";
 import { AUDIENCE, CLAIMS, LINE, SUBLINE, type Claim } from "@/domain/claims";
-import { WALKS, type WalkId } from "@/domain/walks";
+import { WALKS, replayTo, type WalkId } from "@/domain/walks";
+import { useWalkNav } from "@/features/story/CoachBar";
+import { getState } from "@/domain/store";
 import { useStartWalk } from "@/features/story/CoachBar";
 import { startDayOne } from "@/domain/actions";
 
@@ -26,17 +28,19 @@ function InDev() {
 }
 
 function ClaimLine({ c }: { c: Claim }) {
-  const start = useStartWalk();
+  const go = useWalkNav();
+  // Opens the walk at the step that shows this claim (replayed from the seed, so Back still works step by step).
+  const jump = (id: WalkId, n: number) => { replayTo(id, n); const w = WALKS.find((x) => x.id === id)!; go(w.steps[n - 1]!.nav(getState().data)); };
   return (
     <li className="flex items-start gap-2 py-1 text-[15px]" data-claim={c.id}>
-      <Check className="mt-1 size-4 shrink-0 text-emerald-600" />
+      {c.inDevelopment ? <span className="mt-2 size-2 shrink-0 rounded-full border border-amber-500" aria-hidden /> : <Check className="mt-1 size-4 shrink-0 text-emerald-600" />}
       <span className="min-w-0">
         {c.text}
         {c.inDevelopment && <InDev />}
         {c.walk && (
-          <button type="button" onClick={() => { start(c.walk!.id); }} title={`Starts the ${c.walk.id} walk (step ${c.walk.step} shows it)`}
+          <button type="button" onClick={() => jump(c.walk!.id, c.walk!.step)} title={`Opens the ${c.walk.id} walk at step ${c.walk.step} (resets the demo data)`}
             className="ml-2 text-[12px] font-semibold text-sky-700 underline-offset-2 hover:underline" data-claim-step={`${c.walk.id}:${c.walk.step}`}>
-            step {c.walk.step} of the {WALKS.find((w) => w.id === c.walk!.id)!.pillar} walk
+            see it: step {c.walk.step} of the {WALKS.find((w) => w.id === c.walk!.id)!.pillar} walk
           </button>
         )}
       </span>

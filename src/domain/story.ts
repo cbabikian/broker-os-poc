@@ -116,11 +116,11 @@ export function agentSetup(data: AppData, personId: string): SetupStep[] {
   const me = data.people.find((p) => p.id === personId);
   const acc = data.lwa?.accounts.find((a) => a.personId === personId);
   const signedIn = Boolean(acc && data.lwa?.session?.lwaId === acc.id);
-  const profile = Boolean(me?.email && (acc?.recovery?.email || acc?.recovery?.phone || me?.licenseExpires));
+  const profile = Boolean(me?.email && (acc?.recovery?.email || acc?.recovery?.phone));
   const files = data.transactions.filter((t) => t.agentId === personId && !isReferral(t)).length;
   return [
     { id: "signin", label: "Sign in", hint: "Your Lone Wolf Account", to: "/account", state: signedIn ? "done" : "todo", status: signedIn ? "Signed in" : "Not signed in" },
-    { id: "profile", label: "Profile", hint: "Licence and a second way back into your account", to: "/account", state: profile ? "done" : "todo", status: profile ? "Complete" : "Add a recovery email or phone" },
+    { id: "profile", label: "Profile", hint: "A second way back into your account", to: "/account", state: profile ? "done" : "todo", status: profile ? "Complete" : "Add a recovery email or phone" },
     { id: "first", label: "First transaction", hint: "Start a file when a listing goes live or a buyer goes under contract", to: "/transactions", state: files ? "done" : "todo", status: files ? `${files} file${files === 1 ? "" : "s"}` : "None yet" },
     { id: "cap", label: "Where my cap stands", hint: "Paid toward your cap this year, on Home", to: "/", state: me?.capPlan ? "done" : "todo", status: me?.capPlan ? me.capPlan.label : "No cap plan yet: ask your broker" },
   ];

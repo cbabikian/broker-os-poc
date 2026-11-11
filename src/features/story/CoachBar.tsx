@@ -15,6 +15,8 @@ export function useWalkNav() {
   return (nav: W.Nav | null) => {
     if (!nav) return;
     void navigate({ to: nav.to, ...(nav.params ? { params: nav.params } : {}), ...(nav.search ? { search: nav.search } : {}), ...(nav.hash ? { hash: nav.hash } : {}) } as never);
+    // Bring the step's record into view above the coach bar.
+    if (nav.hash) setTimeout(() => document.querySelector(`[data-walk-anchor="${nav.hash}"], #${CSS.escape(nav.hash!)}`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 400);
   };
 }
 const navNow = () => { const c = W.current(); return c ? c.step.nav(getState().data) : null; };
