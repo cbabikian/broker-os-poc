@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { setTemplateOverrides } from "./onboarding";
 import { setReviewGrants } from "./permissions";
+import { setAiHidden } from "./aiVisibility";
 import { buildSeed } from "./seed";
 import type { AppData, ClientContext } from "./types";
 
@@ -14,6 +15,8 @@ export interface Session {
   client: ClientContext;
   /** Evidence mode: show trace tags on every traced feature. */
   trace?: boolean;
+  /** Demo: hide every AI surface (Dan, 2026-11-11). */
+  aiHidden?: boolean;
   /** Home banners this viewer hid, with when. */
   hiddenPromos?: Record<string, string>;
   /** Banners this viewer was already counted for today (one impression per viewer per day). */
@@ -34,6 +37,7 @@ const initial = (): State => ({
 let state: State = initial();
 setTemplateOverrides(state.data.onbTemplate);
 setReviewGrants(state.data.settings.reviewRights);
+  setAiHidden(state.session.aiHidden);
 let hydrated = false;
 // Pages are client-rendered (router defaultSsr: false), so load saved state immediately.
 if (typeof window !== "undefined") queueMicrotask(() => hydrateFromStorage());
@@ -59,6 +63,7 @@ export function hydrateFromStorage() {
         state = parsed;
         setTemplateOverrides(state.data.onbTemplate);
   setReviewGrants(state.data.settings.reviewRights);
+  setAiHidden(state.session.aiHidden);
         emit();
       }
     }
@@ -76,6 +81,7 @@ export function update(fn: (draft: State) => void) {
   state = draft;
   setTemplateOverrides(state.data.onbTemplate);
   setReviewGrants(state.data.settings.reviewRights);
+  setAiHidden(state.session.aiHidden);
   persist();
   emit();
 }
@@ -88,6 +94,7 @@ export function resetDemo() {
   if (state.data.lwa) state.data.lwa.session = acc ? { lwaId: acc.id, via: "persona", at: state.data.now } : null;
   setTemplateOverrides(state.data.onbTemplate);
   setReviewGrants(state.data.settings.reviewRights);
+  setAiHidden(state.session.aiHidden);
   persist();
   emit();
 }

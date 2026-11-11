@@ -3,6 +3,7 @@
  * charged function; the meter is what makes the charge real in a demo) and the price card shown when the
  * licence is off.
  */
+import { aiHidden, aiOn } from "@/domain/aiVisibility";
 import { Sparkles } from "lucide-react";
 import { Chip } from "@/components/kit";
 import { useData } from "@/domain/store";
@@ -20,6 +21,7 @@ export const AI_KIND_LABEL: Record<AiKind, string> = {
 };
 
 export function AiTag({ className }: { className?: string }) {
+  if (aiHidden()) return null;
   return (
     <Chip tone="brand" {...(className ? { className } : {})}>
       <Sparkles className="size-3" /> AI suggestion · simulated
@@ -38,10 +40,14 @@ export function useAiMeter() {
       calls.filter((c) => c.kind === k).length,
     ]),
   ) as Record<AiKind, number>;
-  return { month, total: calls.length, byKind, on: data.licenses.aiReview };
+  return { month, total: calls.length, byKind, on: aiOn(data) };
 }
 
+/** Hidden for the AI-off demo: a wrapper, so the meter's own hooks never change count between renders. */
 export function AiMeter({ compact }: { compact?: boolean }) {
+  return aiHidden() ? null : <AiMeterInner {...(compact !== undefined ? { compact } : {})} />;
+}
+function AiMeterInner({ compact }: { compact?: boolean }) {
   const m = useAiMeter();
   if (compact)
     return (
@@ -78,6 +84,7 @@ export function AiMeter({ compact }: { compact?: boolean }) {
 
 /** Shown wherever an AI flow would appear while the licence is off: the flow does nothing without it. */
 export function AiPriceCard({ what }: { what: string }) {
+  if (aiHidden()) return null;
   return (
     <div className="rounded-xl border border-dashed border-brand/40 bg-brand-soft/30 p-3 text-xs">
       <p className="flex items-center gap-1.5 font-semibold">

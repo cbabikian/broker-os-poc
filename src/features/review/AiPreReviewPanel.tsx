@@ -4,6 +4,7 @@
  * Nothing is approved or rejected without a person. Gong calls 7, 29, 31 ask for exactly this check "before it
  * reaches reviewers"; the VRS operations lead would not give AI control, which is why it only suggests.
  */
+import { aiOn } from "@/domain/aiVisibility";
 import { Check, Sparkles, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Btn, Chip } from "@/components/kit";
@@ -17,7 +18,7 @@ import { AiMeter, AiPriceCard, AiTag } from "@/features/ai/AiBits";
 
 export function AiPreReviewPanel({ doc, canReview }: { doc: DocFile; canReview: boolean }) {
   const data = useData();
-  if (!data.licenses.aiReview) return <AiPriceCard what="Pre-review on upload" />;
+  if (!aiOn(data)) return <AiPriceCard what="Pre-review on upload" />;
   const pre = doc.aiPre;
   return (
     <div className="surface-card p-4">

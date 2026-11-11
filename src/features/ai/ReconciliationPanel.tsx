@@ -4,6 +4,7 @@
  * still come from the funding request and Back Office (plan critic P9: no second source of truth for money). The
  * admin marks a disagreement checked (request to be corrected) or cleared (the request is right after all).
  */
+import { aiOn } from "@/domain/aiVisibility";
 import { useEffect, useState } from "react";
 import { AlertOctagon, Check, ChevronDown, ChevronRight, Scale, Sparkles } from "lucide-react";
 import { Btn, Chip } from "@/components/kit";
@@ -34,10 +35,10 @@ export function ReconciliationPanel({ tx, canFund, onFocus }: { tx: Transaction;
   const [showOther, setShowOther] = useState(false);
   const [note, setNote] = useState<Record<string, string>>({});
   useEffect(() => {
-    if (rc && data.licenses.aiReview) meterAiView(tx.id, "H", "reconciliation");
-  }, [tx.id, data.licenses.aiReview, Boolean(rc)]);
+    if (rc && aiOn(data)) meterAiView(tx.id, "H", "reconciliation");
+  }, [tx.id, aiOn(data), Boolean(rc)]);
   if (!rc || !tx.funding) return null;
-  if (!data.licenses.aiReview) return <AiPriceCard what="Checking the funding request against the documents" />;
+  if (!aiOn(data)) return <AiPriceCard what="Checking the funding request against the documents" />;
   const key = (c: CheckItem) => `${c.fact}:${c.source.documentId}:${c.source.lineStart}`;
   const row = (c: CheckItem) => (
     <li key={key(c)} className={`rounded-xl border p-2.5 ${c.decision ? "border-border bg-secondary/40" : c.blocks ? "border-urgent/40 bg-urgent-soft/30" : "border-warn/40 bg-warn-soft/30"}`}>

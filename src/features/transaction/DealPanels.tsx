@@ -1,4 +1,5 @@
 import { FundingRequestButton } from "@/features/funding/FundingRequestButton";
+import { aiOn } from "@/domain/aiVisibility";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { BadgeDollarSign, Check, GraduationCap, Lock, Pencil, Sparkles, X } from "lucide-react";
@@ -48,12 +49,12 @@ export function DealQuestions({ tx, editable, ai4c }: { tx: Transaction; editabl
         which answer added it.
       </p>
       {/* 4b (G): answers proposed from the documents on the file; the agent confirms each one. */}
-      {editable && !ai4c && !data.licenses.aiReview && (
+      {editable && !ai4c && !aiOn(data) && (
         <div className="mb-3">
           <AiPriceCard what="Answers read from your documents" />
         </div>
       )}
-      {editable && !ai4c && data.licenses.aiReview && (
+      {editable && !ai4c && aiOn(data) && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Btn size="sm" variant="outline" disabled={!docsOnFile} onClick={() => aiProposeAnswers(tx.id)}>
             <Sparkles className="size-3" /> Read answers from the documents (1 call)

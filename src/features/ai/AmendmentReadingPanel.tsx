@@ -5,6 +5,7 @@
  * request on a locked file, validated write otherwise); dashboards move only after that. The G answers never move
  * from here (plan critic P10). A file past funding shows the reading read-only.
  */
+import { aiOn } from "@/domain/aiVisibility";
 import { useEffect, useState } from "react";
 import { AlertTriangle, Check, ChevronDown, ChevronRight, FileText, Link2, Sparkles, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -64,10 +65,10 @@ export function AmendmentReadingPanel({
   const r = amendmentReading(data, tx, amendmentDocId);
   const [showUnchanged, setShowUnchanged] = useState(false);
   useEffect(() => {
-    if (r && data.licenses.aiReview) meterAiView(tx.id, `F:${amendmentDocId}`, "amendment_read");
-  }, [tx.id, amendmentDocId, data.licenses.aiReview, Boolean(r)]);
+    if (r && aiOn(data)) meterAiView(tx.id, `F:${amendmentDocId}`, "amendment_read");
+  }, [tx.id, amendmentDocId, aiOn(data), Boolean(r)]);
   if (!r) return null;
-  if (!data.licenses.aiReview) return <AiPriceCard what="Reading the amendment" />;
+  if (!aiOn(data)) return <AiPriceCard what="Reading the amendment" />;
   const works = worksDealAs(actor, tx);
   const writable = !tx.filedAt && tx.status !== "released" && !r.pastFunding;
 

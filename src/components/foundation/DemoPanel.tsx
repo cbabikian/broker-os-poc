@@ -12,6 +12,7 @@ import {
   setAiOnUpload,
   setLicense,
   setReviewTiers,
+  setAiHiddenForDemo,
   setSubmitMode,
 } from "@/domain/actions";
 import { ROLE_LABEL } from "@/domain/permissions";
@@ -19,6 +20,7 @@ import { resetDemo, useData, useSession } from "@/domain/store";
 import { cn } from "@/lib/utils";
 import { VersionSwitch } from "@/components/VersionSwitch";
 import { TraceToggle } from "@/trace/TraceUI";
+import { Sparkles } from "lucide-react";
 
 /** Demo-only controls: persona, ownership, licenses, brokerage settings, scenarios, reset. */
 const PERSONAS = ["jordan", "ava", "farah", "priya", "marcus", "grace", "melissa"];
@@ -54,6 +56,17 @@ export function DemoPanel() {
             >
               Evidence trace
             </Link>
+          </div>
+
+          <div className="mt-3 flex items-center gap-3 rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
+            <Sparkles className={cn("size-4 shrink-0", session.aiHidden ? "text-muted-foreground" : "text-brand")} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">AI recommendations</span>
+              <span className="block text-xs text-muted-foreground">
+                {session.aiHidden ? "Hidden everywhere: no AI panels, badges, summaries or upsell cards." : "Shown where the licence allows."}
+              </span>
+            </span>
+            <Switch aria-label="AI recommendations" checked={!session.aiHidden} onCheckedChange={(v) => setAiHiddenForDemo(!v)} />
           </div>
 
           <p className="mt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -97,6 +110,7 @@ export function DemoPanel() {
                 onCheckedChange={(v) => setClient(v ? "personal" : "all")}
               />
             </Row>
+            {!session.aiHidden && (
             <Row
               label="AI document review"
               hint={`Metered add-on · ${(data.aiCalls ?? []).length} metered calls on record`}
@@ -106,7 +120,8 @@ export function DemoPanel() {
                 onCheckedChange={(v) => setLicense("aiReview", v)}
               />
             </Row>
-            {data.licenses.aiReview && (
+            )}
+            {!session.aiHidden && data.licenses.aiReview && (
               <Row
                 label="AI pre-review on upload"
                 hint="4b: every landing document is pre-reviewed (metered)"

@@ -5,6 +5,7 @@
  * is rejected through the usual path, thread says AI-suggested), overrides or dismisses each finding. The AI approves
  * nothing. "Checked, clean" lists what the model looked at and found in order, so silence is never ambiguous.
  */
+import { aiOn } from "@/domain/aiVisibility";
 import { useEffect, useState } from "react";
 import { Check, ChevronDown, ChevronRight, Sparkles, ThumbsDown, UserCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -60,10 +61,10 @@ export function FirstLookPanel({
   const [note, setNote] = useState<Record<string, string>>({});
   // One metered call the first time anyone opens this report on this file (then it's on the record).
   useEffect(() => {
-    if (fl && data.licenses.aiReview) meterAiView(tx.id, "E", "first_look");
-  }, [tx.id, fl?.packageId, data.licenses.aiReview]);
+    if (fl && aiOn(data)) meterAiView(tx.id, "E", "first_look");
+  }, [tx.id, fl?.packageId, aiOn(data)]);
   if (!fl) return null;
-  if (!data.licenses.aiReview) return <AiPriceCard what="The first-look report" />;
+  if (!aiOn(data)) return <AiPriceCard what="The first-look report" />;
   const levels = (Object.keys(LEVEL_LABEL) as FirstLookLevel[]).filter((l) => fl.byLevel[l]?.length);
 
   const decide = (f: FirstLookItem, how: "accepted" | "overridden" | "dismissed") => {

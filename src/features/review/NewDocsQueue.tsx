@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { aiOn } from "@/domain/aiVisibility";
 import { Link } from "@tanstack/react-router";
 import { Check, Eye, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -53,7 +54,7 @@ export function NewDocsQueue({
   const allRows = newDocRows(data, actor, office);
   const cutoff = recentCutoff(data.now);
   const recent = allRows.filter(({ d }) => d.uploadedAt >= cutoff);
-  const rows = aiClearedFirst(older ? allRows : recent, data.licenses.aiReview);
+  const rows = aiClearedFirst(older ? allRows : recent, aiOn(data));
   const cleared = rows.filter(({ d }) => d.aiPre?.verdict === "clear" && !d.aiPre.outcome).map(({ d }) => d.id);
   const today = rows.filter(({ d }) => d.uploadedAt.slice(0, 10) === data.now.slice(0, 10)).length;
   const visible = rows.filter(({ d }) => picked.has(d.id)).map(({ d }) => d.id);
@@ -84,7 +85,7 @@ export function NewDocsQueue({
         </label>
         <TraceTag id="pre-review" />
         <TraceTag id="bulk-approve" />
-        {data.licenses.aiReview && (
+        {aiOn(data) && (
           <>
             <Chip tone="brand">
               <Sparkles className="size-3" /> {cleared.length} AI-cleared
@@ -102,7 +103,7 @@ export function NewDocsQueue({
               ...data.offices.map((o) => ({ value: o.id, label: o.name })),
             ]}
           />
-          {data.licenses.aiReview && cleared.length > 0 && (
+          {aiOn(data) && cleared.length > 0 && (
             <Btn size="sm" variant="outline" onClick={() => setPicked(new Set(cleared))}>
               <Sparkles className="size-3" /> Select AI-cleared
             </Btn>
@@ -141,7 +142,7 @@ export function NewDocsQueue({
                 <th className="px-4 py-2.5">File</th>
                 <th className="px-4 py-2.5">Agent</th>
                 <th className="px-4 py-2.5">File status</th>
-                {data.licenses.aiReview && <th className="px-4 py-2.5">AI</th>}
+                {aiOn(data) && <th className="px-4 py-2.5">AI</th>}
                 <th className="px-4 py-2.5" />
               </tr>
             </thead>
@@ -187,7 +188,7 @@ export function NewDocsQueue({
                     <td className="px-4 py-2 text-xs text-muted-foreground">
                       {tx.lane === "none" ? "Working" : LANE_LABEL[tx.lane]}
                     </td>
-                    {data.licenses.aiReview && (
+                    {aiOn(data) && (
                       <td className="px-4 py-2 text-xs">
                         {!d.aiPre ? (
                           <span className="text-muted-foreground">not run</span>
@@ -217,7 +218,7 @@ export function NewDocsQueue({
       )}
       <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
         Bulk approve is for documents you have looked at. To reject, open the file: every rejection
-        needs a reason and a note.{data.licenses.aiReview && " AI-cleared is a suggestion from a simulated pre-review; it never approves on its own."}
+        needs a reason and a note.{aiOn(data) && " AI-cleared is a suggestion from a simulated pre-review; it never approves on its own."}
       </p>
     </Card>
   );

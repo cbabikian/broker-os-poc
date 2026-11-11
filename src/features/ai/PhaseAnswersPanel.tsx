@@ -4,6 +4,7 @@
  * state (the agent must answer; it is not a nag). The agent confirms through setCondition like 4b; re-reading is a
  * button (manual), confirmed answers are kept.
  */
+import { aiOn } from "@/domain/aiVisibility";
 import { AlertTriangle, Check, HelpCircle, RefreshCw, Sparkles, X } from "lucide-react";
 import { Btn, Chip } from "@/components/kit";
 import { decideAnswer4c, readAnswers4c } from "@/domain/actions";
@@ -34,10 +35,10 @@ export function PhaseAnswersPanel({
   // Critic X1: a locked file (in review / approved) shows the recorded reading read-only; it is metered like any view.
   const readOnly = tx.locked || !editable;
   useEffect(() => {
-    if (tx.aiPackageId && data.licenses.aiReview && readOnly) meterAiView(tx.id, "G", "phase_answers");
-  }, [tx.id, readOnly, data.licenses.aiReview]);
+    if (tx.aiPackageId && aiOn(data) && readOnly) meterAiView(tx.id, "G", "phase_answers");
+  }, [tx.id, readOnly, aiOn(data)]);
   if (!tx.aiPackageId) return null;
-  if (!data.licenses.aiReview) return <AiPriceCard what="Answers read from your documents" />;
+  if (!aiOn(data)) return <AiPriceCard what="Answers read from your documents" />;
   const items = phaseAnswers(data, tx, strict);
   const read = Boolean(tx.aiAnswers4c) || readOnly;
   const counts = answerCounts(items);

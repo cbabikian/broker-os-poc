@@ -3,6 +3,7 @@
  * to the place it applies (review page, deal Details tab, funding card). Shows only what is open; empty = hidden.
  * Labelled as a suggestion: nothing on this card has happened to a record (plan critic P18).
  */
+import { aiOn } from "@/domain/aiVisibility";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Chip } from "@/components/kit";
@@ -18,7 +19,7 @@ export function AiHomeSummary() {
   const data = useData();
   const actor = useActor();
   const { client } = useSession();
-  if (!brokerOSOn(data, client) || !data.licenses.aiReview) return null;
+  if (!brokerOSOn(data, client) || !aiOn(data)) return null;
   const visible = visibleTransactions(data, actor, client);
   const lines = aiSummaryFor(data, actor, visible, (tx) => strictFor(data, client, tx));
   if (!lines.length) return null;

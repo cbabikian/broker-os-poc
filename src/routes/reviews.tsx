@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { aiOn } from "@/domain/aiVisibility";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ClipboardCheck, Sparkles } from "lucide-react";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
@@ -371,13 +372,13 @@ function ReviewsPage() {
                                 {t.changeRequests.some((c) => c.state === "requested") && (
                                   <Chip tone="warn">Change request</Chip>
                                 )}
-                                {ai > 0 && data.licenses.aiReview && (
+                                {ai > 0 && aiOn(data) && (
                                   <Chip tone="brand">
                                     <Sparkles className="size-3" /> {ai}
                                   </Chip>
                                 )}
                                 {/* 4c: the first look's open findings, where the reviewer picks the next file. */}
-                                {data.licenses.aiReview && (() => {
+                                {aiOn(data) && (() => {
                                   const fl = firstLook(data, t);
                                   if (!fl) return null;
                                   // Critic X9: counts only once the report has been opened (metered); before that, "available".

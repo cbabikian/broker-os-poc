@@ -10,6 +10,7 @@ import {
 } from "./requirements";
 import { getState, update } from "./store";
 import { syncLwaSession } from "./actions.lwa";
+import { aiOn as aiShownFor } from "./aiVisibility";
 export * from "./actions.lwa";
 import type {
   ClientContext,
@@ -85,6 +86,8 @@ export const setActor = (id: string) =>
   });
 export const setClient = (c: ClientContext) => update((s) => void (s.session.client = c));
 export const setTraceMode = (on: boolean) => update((s) => void (s.session.trace = on));
+/** Demo: hide or show every AI surface for this viewer. */
+export const setAiHiddenForDemo = (hidden: boolean) => update((s) => void (s.session.aiHidden = hidden));
 export const setLicense = (key: "brokerOS" | "aiReview", on: boolean) =>
   update((s) => void (s.data.licenses[key] = on));
 export const setSubmitMode = (mode: "block" | "warn") =>
@@ -154,8 +157,8 @@ export function uploadDoc(txId: string, ruleId: string | null, title: string) {
 // ---------- 4b: AI inside the flows (simulated, metered; see domain/ai.ts) ----------
 /** The AI runs only for a Broker OS brokerage under the aiReview licence (D6: a separately charged function). */
 const aiOn = (s: State) =>
-  brokerOSOn(s.data, s.session.client) && s.data.licenses.aiReview && (s.data.settings.aiOnUpload ?? true);
-const aiLicensed = (s: State) => brokerOSOn(s.data, s.session.client) && s.data.licenses.aiReview;
+  brokerOSOn(s.data, s.session.client) && aiShownFor(s.data) && (s.data.settings.aiOnUpload ?? true);
+const aiLicensed = (s: State) => brokerOSOn(s.data, s.session.client) && aiShownFor(s.data);
 /** One metered call. The meter is the product (D6 at risk: reps pitch AI review as included; no metering). */
 function meter(s: State, kind: AiKind, txId: string, docId?: string) {
   (s.data.aiCalls ??= []).push({

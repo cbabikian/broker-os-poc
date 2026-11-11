@@ -3,6 +3,7 @@
  * lists the steps and says what the AI should find (a promise the fixtures keep: tests/aiScenarios.test.ts checks it).
  * A demo tool, not a product feature: the trace labels it a design choice. Reset restores that one deal's subtree.
  */
+import { aiHidden, aiOn } from "@/domain/aiVisibility";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Play, RotateCcw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -33,18 +34,22 @@ function Scenarios() {
         subtitle="Scripted walks through the prototype. Start one as its persona; reset puts the data back the way the demo seeds it."
         actions={<Ai4cTag />}
       />
+      {!aiHidden() && (
       <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <TraceTag id="ai-discoverability" />
         <span>
-          {data.licenses.aiReview ? "AI document review is on." : "AI document review is off: every AI surface shows its price card instead."}
+          {aiOn(data) ? "AI document review is on." : "AI document review is off: every AI surface shows its price card instead."}
         </span>
-        {!data.licenses.aiReview && (
+        {!aiOn(data) && (
           <Btn size="sm" variant="outline" onClick={() => setLicense("aiReview", true)}>
             Turn it on
           </Btn>
         )}
       </div>
+      )}
       <OnboardingScenarios />
+      {!aiHidden() && (
+      <>
       <h2 className="mb-1 mt-8 text-lg font-semibold">AI reads the file (4c)</h2>
       <p className="mb-3 text-sm text-muted-foreground">Scripted walks through the AI, two or more per flow.</p>
       <div className="grid gap-4 md:grid-cols-2">
@@ -72,7 +77,7 @@ function Scenarios() {
                   {...(s.start.search ? { search: s.start.search } : {})}
                   onClick={() => {
                     setActor(s.persona);
-                    if (!data.licenses.aiReview) setLicense("aiReview", true);
+                    if (!aiOn(data)) setLicense("aiReview", true);
                   }}
                 >
                   <Btn size="sm">
@@ -94,6 +99,8 @@ function Scenarios() {
           );
         })}
       </div>
+      </>
+      )}
     </FoundationShell>
   );
 }

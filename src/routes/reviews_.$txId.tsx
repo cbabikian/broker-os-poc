@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { aiOn } from "@/domain/aiVisibility";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, Send, ShieldCheck, ShieldX, X } from "lucide-react";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
@@ -493,7 +494,7 @@ function FileDecision({
 /** Mock rendering of a PDF page with AI highlights. */
 function DocPreview({ doc }: { doc: DocFile }) {
   // 4b: highlights only while the AI add-on is licensed and the suggestion is still open (critic R14).
-  const licensed = useData().licenses.aiReview;
+  const licensed = aiOn(useData());
   const findings = [
     ...(doc.ai?.findings.filter((f) => !f.resolution) ?? []),
     ...(licensed && !doc.aiPre?.outcome ? (doc.aiPre?.findings ?? []) : []),

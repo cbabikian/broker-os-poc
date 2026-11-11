@@ -5,6 +5,7 @@
  * Gong call 44 (the system creates the DA, emailed to title) is the bar; Back Office cap disputes show what
  * the flags are for.
  */
+import { aiOn } from "@/domain/aiVisibility";
 import { AlertTriangle, Check, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Btn, Chip } from "@/components/kit";
@@ -18,7 +19,7 @@ import { TraceTag } from "@/trace/TraceUI";
 export function AiCdaDraftPanel({ tx, canPost }: { tx: Transaction; canPost: boolean }) {
   const data = useData();
   if (!tx.funding || tx.funding.postedAt) return null;
-  if (!data.licenses.aiReview) return <AiPriceCard what="Drafting the CDA" />;
+  if (!aiOn(data)) return <AiPriceCard what="Drafting the CDA" />;
   const d = tx.aiCdaDraft;
   if (!d || d.state === "discarded")
     return (

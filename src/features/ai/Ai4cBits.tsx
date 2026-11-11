@@ -4,6 +4,7 @@
  * and the page-text viewer that highlights the lines a finding cites. No bounding boxes: the fixtures are text
  * with line positions, so the honest region is a line range (plan critic P3).
  */
+import { aiHidden } from "@/domain/aiVisibility";
 import { useEffect, useRef } from "react";
 import { Quote, Sparkles } from "lucide-react";
 import { Chip } from "@/components/kit";
@@ -12,6 +13,7 @@ import type { AiRegion, DocFile } from "@/domain/types";
 import { cn } from "@/lib/utils";
 
 export function Ai4cTag({ className }: { className?: string }) {
+  if (aiHidden()) return null;
   return (
     <span title="Recorded output of a fresh model session over the fictional documents, replayed from fixtures. A stand-in for form-recognition-service, not its output. Line numbers were aligned to the quoted text within two lines where the model's were off.">
       <Chip tone="brand" {...(className ? { className } : {})}>

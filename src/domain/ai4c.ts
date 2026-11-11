@@ -6,6 +6,7 @@
  * reading were confirmed (consequences, as predictions). Nothing here writes; actions.ts does, and only on a person's
  * click. Money is never computed here: H compares, it does not draft (plan critic P9).
  */
+import { aiHidden } from "./aiVisibility";
 import {
   AI_LABEL,
   PHASE_KEYS,
@@ -37,7 +38,7 @@ import type {
 
 export { AI_LABEL };
 
-export const isAiFile = (tx: Transaction) => Boolean(tx.aiPackageId && packageById(tx.aiPackageId));
+export const isAiFile = (tx: Transaction) => !aiHidden() && Boolean(tx.aiPackageId && packageById(tx.aiPackageId));
 
 /** The DocFile on the deal that shows a fixture document. */
 export const docFileFor = (data: AppData, tx: Transaction, pkgDocId: string | undefined) =>
