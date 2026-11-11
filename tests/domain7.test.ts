@@ -207,6 +207,11 @@ describe("Guided walks", () => {
       expect(getState().session.walk).toEqual({ id, step: 1 });
     }
   });
+  it("re-check N1: exiting the People walk gives the demo back (not left as a day-one brokerage)", () => {
+    W.startWalk("people"); W.next(); W.exitWalk();
+    expect(data().setup).toBeUndefined();
+    expect(data().people.some((p) => p.capPlan)).toBe(true);
+  });
   it("Pay step 5: posting the second payout first is caught (the walk stops instead of telling the wrong numbers)", () => {
     W.replayTo("pay", 5);
     as(W.who(data(), "stage.funding", "sat")); A.postCDA(WALK_PAY_B); // off-script order

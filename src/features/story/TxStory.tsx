@@ -7,6 +7,7 @@ import { Btn, Card } from "@/components/kit";
 import { createTransaction, setTxAddress } from "@/domain/actions";
 import { DETAIL_LABEL, missingDetails } from "@/domain/requirements";
 import { useActor, useData } from "@/domain/store";
+import { worksDealAs } from "@/domain/permissions";
 import type { Transaction } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
 
@@ -17,7 +18,7 @@ export function RequiredDetailsBanner({ tx, strict }: { tx: Transaction; strict:
   const [addr, setAddr] = useState("");
   const missing = strict ? missingDetails(data, tx) : [];
   if (!missing.length) return null;
-  const mine = actor.id === tx.agentId || actor.role === "tc" || actor.role === "broker";
+  const mine = worksDealAs(actor, tx);
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950" data-testid="required-details">
       <MapPin className="size-4" />

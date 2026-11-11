@@ -173,7 +173,7 @@ function ReportsPage() {
             </table>
           </Card>
           <p className="mt-3 text-xs text-muted-foreground">
-            Production counted once is on the Production tab; leaderboards and GCI stay in Broker Metrics.
+            The Production tab counts each agent's own closed files, and a referral as a fee, not volume; leaderboards and GCI stay in Broker Metrics.
           </p>
         </>
       )}

@@ -82,7 +82,7 @@ export function MyProduction() {
     <div data-walk-anchor="production"><Card className="mb-4" title={<span className="flex items-center gap-2">My production this year <TraceTag id="referral-production" /></span>}>
       <div className="grid grid-cols-3 gap-3 text-sm" data-testid="my-production">
         <div><p className="text-xs text-muted-foreground">Volume closed</p><p className="text-lg font-semibold tabular-nums">{fmtMoney(row.volume)}</p></div>
-        <div><p className="text-xs text-muted-foreground">Closings</p><p className="text-lg font-semibold tabular-nums">{row.units}{row.referrals.length ? <span className="ml-1 text-xs font-normal text-muted-foreground">+ {row.referrals.length} referral, not decided</span> : null}</p></div>
+        <div><p className="text-xs text-muted-foreground">Closings</p><p className="text-lg font-semibold tabular-nums">{row.units}{row.referrals.length ? <span className="ml-1 text-xs font-normal text-muted-foreground">+ {row.referrals.length} referral{row.referrals.length === 1 ? "" : "s"}, not decided</span> : null}</p></div>
         <div><p className="text-xs text-muted-foreground">Referral fees</p><p className="text-lg font-semibold tabular-nums">{fmtMoney(row.referralFees)}</p></div>
       </div>
       {row.referrals.map((r) => {

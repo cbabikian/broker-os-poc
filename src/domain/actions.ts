@@ -94,7 +94,8 @@ export const setLicense = (key: "brokerOS" | "aiReview", on: boolean) =>
   update((s) => void (s.data.licenses[key] = on));
 export const setSubmitMode = (mode: "block" | "warn") =>
   update((s) => void (s.data.settings.submitMode = mode));
-export const setBackOffice = (on: boolean) => update((s) => void (s.data.settings.backOffice = on));
+// Re-check N2: the demo switch keeps the payout target in step (Back Office on = payouts recorded there).
+export const setBackOffice = (on: boolean) => update((s) => { s.data.settings.backOffice = on; if (s.data.settings.payoutTarget) s.data.settings.payoutTarget = on ? "backoffice" : "quickbooks"; });
 export const setReviewTiers = (n: 1 | 2) =>
   update((s) => {
     s.data.settings.reviewTiers = n;

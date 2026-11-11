@@ -13,7 +13,7 @@ import { canIn, can } from "./permissions";
 import { getState, resetDemo, restoreState, update, type State } from "./store";
 import { DEMO_PASSWORD } from "./seed.5";
 import { computeRequirements } from "./requirements";
-import { REFERRAL_DEAL, WALK_PAY_A, WALK_PAY_B } from "./seed.7";
+import { REFERRAL_DEAL, WALK_PAY_A, WALK_PAY_B, dayOne } from "./seed.7";
 import type { Action } from "./permissions";
 import type { AppData } from "./types";
 
@@ -128,10 +128,11 @@ export const WALKS: Walk[] = [
   {
     id: "people", pillar: "People", title: "Set up once, leave cleanly", promise: "Set people up once",
     // Build critic X3: the walk starts as a day-one brokerage, so Home's setup checklist is the real starting point.
-    setup: () => A.startDayOne("melissa"),
+    // Re-check N3: only the data change; startWalk already reset the demo.
+    setup: () => update((s) => void dayOne(s.data, "melissa")),
     steps: [
       { title: "Setup starts on Home", persona: () => "melissa", nav: () => ({ to: "/" }),
-        notice: `${LINE} People: Melissa's brokerage is new. Her setup checklist on Home takes her to Users, where one invitation carries Noah's role, office and products.`,
+        notice: `${LINE} People: Melissa's brokerage has just moved to Broker OS: its roster and files came across, and her setup checklist on Home shows what's left. It takes her to Users, where one invitation carries Noah's role, office and products.`,
         act: { label: "Add Noah and send the invitation", run: () => as("melissa", () => {
           const r = A.createUser({ firstName: "Noah", lastName: "Walsh", email: NOAH, roleId: "agent", officeIds: ["aus"], sendInvite: true });
           if (r.ok) A.setProduct(r.userId, "cloudcma", true);
@@ -212,7 +213,7 @@ export function next(): "next" | "finished" | "stuck" {
     }
   }
   if (n >= walk.steps.length) {
-    update((s) => void delete s.session.walk);
+    exitWalk();
     return "finished";
   }
   enter(walk, n + 1);
@@ -244,6 +245,9 @@ export function resetWalk() {
 }
 
 export function exitWalk() {
+  const c = current();
+  // Re-check N1: a walk that changed the seed (People starts as a day-one brokerage) gives the demo back as it was.
+  if (c?.walk.setup) { resetDemo(); snaps = {}; }
   update((s) => void delete s.session.walk);
 }
 

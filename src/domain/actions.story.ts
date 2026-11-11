@@ -3,7 +3,7 @@
  * the payout target, quick links and SSO tiles, and the day-one brokerage demo start. Permissions are checked here.
  */
 import { getState, resetDemo, update, type State } from "./store";
-import { can, canIn } from "./permissions";
+import { can, canIn, worksDealAs } from "./permissions";
 import { dayOne } from "./seed.7";
 import { syncLwaSession } from "./actions.lwa";
 const setActor = (id: string) => update((s) => { s.session.actorId = id; syncLwaSession(s); });
@@ -80,7 +80,8 @@ export function setTxAddress(txId: string, address: string): StoryRes {
   const tx = st.data.transactions.find((t) => t.id === txId);
   if (!a || !tx) return fail("Not found");
   // Build critic X12: whoever may submit the file (the agent, a TC or the broker) may set its property.
-  if (a.id !== tx.agentId && a.role !== "tc" && a.role !== "broker") return fail("Only the agent on the file, a TC or the broker sets the property.");
+  // Re-check N4: the same rule as working the deal (agent, TC, broker, team lead or assistant with access to it).
+  if (!worksDealAs(a, tx)) return fail("Only someone who works this file sets the property.");
   if (tx.locked || tx.filedAt || tx.status === "released") return fail("The file is locked.");
   if (!address.trim()) return fail("Enter the property address.");
   update((s) => {
