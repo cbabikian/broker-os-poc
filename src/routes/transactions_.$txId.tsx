@@ -57,6 +57,7 @@ import {
 import { checklistFor } from "@/domain/requirements";
 import { cn } from "@/lib/utils";
 import { WhoCanSeeCard } from "@/components/access/AccessAdmin";
+import { archiveFor, txAccess } from "@/domain/access";
 
 type Tab = "overview" | "documents" | "details" | "checklist" | "history";
 export const Route = createFileRoute("/transactions_/$txId")({
@@ -75,7 +76,9 @@ function TransactionRecord() {
   const actor = useActor();
   const { client } = useSession();
   // Phase 5: a deal the person's own client owns opens for its owner only (another client's data).
-  const personal = personalOutOfReach(data, actor) ? undefined : (data.personalTransactions ?? []).find((t) => t.id === txId && t.agentId === actor.id);
+  const personal = personalOutOfReach(data, actor)
+    ? undefined
+    : (data.personalTransactions ?? []).find((t) => t.id === txId && t.agentId === actor.id);
   const tx = data.transactions.find((t) => t.id === txId);
   const [tab, setTab] = useState<Tab>((search.tab as Tab) ?? "overview");
   const [wizard, setWizard] = useState(false);
@@ -108,16 +111,35 @@ function TransactionRecord() {
   if (!tx && personal)
     return (
       <FoundationShell>
-        <PageHeader eyebrow="Transact · Personal" title={personal.address} subtitle={`${personal.city} · ${personal.ref}`} actions={<Chip tone="info">Personal</Chip>} />
+        <PageHeader
+          eyebrow="Transact · Personal"
+          title={personal.address}
+          subtitle={`${personal.city} · ${personal.ref}`}
+          actions={<Chip tone="info">Personal</Chip>}
+        />
         <Card title="This transaction belongs to your personal client">
           <p className="text-sm text-muted-foreground">
-            You created it under your own account, so Summit Realty Group can't see it and its checklists and reviews don't apply. It shows under <b>View all</b> and <b>Personal</b>. Working inside a personal deal is plain Transact and is not rebuilt in this prototype.
+            You created it under your own account, so Summit Realty Group can't see it and its
+            checklists and reviews don't apply. It shows under <b>View all</b> and <b>Personal</b>.
+            Working inside a personal deal is plain Transact and is not rebuilt in this prototype.
           </p>
           <dl className="mt-3 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
-            <div><dt className="text-xs text-muted-foreground">Price</dt><dd className="font-medium">${personal.price.toLocaleString("en-US")}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">Phase</dt><dd className="font-medium">{PHASE_LABEL[personal.phase]}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">Closing</dt><dd className="font-medium">{personal.closingDate ?? "Not set"}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">Owner</dt><dd className="font-medium">{actor.name} (Personal)</dd></div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Price</dt>
+              <dd className="font-medium">${personal.price.toLocaleString("en-US")}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Phase</dt>
+              <dd className="font-medium">{PHASE_LABEL[personal.phase]}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Closing</dt>
+              <dd className="font-medium">{personal.closingDate ?? "Not set"}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Owner</dt>
+              <dd className="font-medium">{actor.name} (Personal)</dd>
+            </div>
           </dl>
         </Card>
       </FoundationShell>
@@ -128,6 +150,48 @@ function TransactionRecord() {
         <EmptyState title="Transaction not found" />
       </FoundationShell>
     );
+  // Phase 6 (critic X6): the record follows the same rule as the list; a file left with an office shows its archive copy.
+  const access = data.access ? txAccess(data, actor, tx) : undefined;
+  if (access && !access.can) {
+    const arc = archiveFor(data, tx.id, actor.id);
+    return (
+      <FoundationShell>
+        <PageHeader
+          eyebrow="Transact"
+          title={arc ? arc.snapshot.address : "You can't open this file"}
+          subtitle={arc ? `Archive copy · ${arc.snapshot.ref} · read only` : undefined}
+          actions={arc ? <Chip tone="muted">Archive</Chip> : undefined}
+        />
+        <Card title={arc ? "This file stayed with the office" : "Why not"}>
+          <ul className="space-y-1 text-sm text-muted-foreground">
+            {access.reasons.map((r) => (
+              <li key={r.code + r.text}>{r.text}</li>
+            ))}
+          </ul>
+          {arc && (
+            <dl className="mt-3 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+              <div>
+                <dt className="text-xs text-muted-foreground">Phase at the time</dt>
+                <dd className="font-medium">{PHASE_LABEL[arc.snapshot.phase as keyof typeof PHASE_LABEL] ?? arc.snapshot.phase}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Price</dt>
+                <dd className="font-medium">${arc.snapshot.price.toLocaleString("en-US")}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Documents</dt>
+                <dd className="font-medium">{arc.snapshot.docs.length}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Copied</dt>
+                <dd className="font-medium">{arc.at.slice(0, 10)}</dd>
+              </div>
+            </dl>
+          )}
+        </Card>
+      </FoundationShell>
+    );
+  }
 
   const strict = strictFor(data, client, tx);
   const grandfathered = strict && !brokerOSOn(data, client);
@@ -442,7 +506,13 @@ function TransactionRecord() {
 
       {tab === "documents" && isAiFile(tx) && strict && (
         <div className="mb-4">
-          <Deal4cDocs tx={tx} selected={doc4c} onSelect={setDoc4c} focus={focus4c} onFocus={focusOn4c} />
+          <Deal4cDocs
+            tx={tx}
+            selected={doc4c}
+            onSelect={setDoc4c}
+            focus={focus4c}
+            onFocus={focusOn4c}
+          />
         </div>
       )}
       {tab === "documents" && (
@@ -477,7 +547,8 @@ function TransactionRecord() {
           {strict && isAgent && !showList ? (
             <div className="mb-3 flex items-center justify-between rounded-lg bg-secondary px-3 py-2 text-xs text-muted-foreground">
               <span>
-                The full list is collapsed (lab hypothesis H3: one next thing instead of a task list). {sum.requiredNow} required now · {sum.onFile} on file · {sum.total} items.
+                The full list is collapsed (lab hypothesis H3: one next thing instead of a task
+                list). {sum.requiredNow} required now · {sum.onFile} on file · {sum.total} items.
               </span>
               <Btn size="sm" variant="ghost" onClick={() => setShowList(true)}>
                 Show all {sum.total} items
@@ -497,7 +568,9 @@ function TransactionRecord() {
 
       {tab === "details" && strict && (
         <div className="mb-4 space-y-4">
-          {isAiFile(tx) && <PhaseAnswersPanel tx={tx} editable={editable} strict={strict} onFocus={focusOn4c} />}
+          {isAiFile(tx) && (
+            <PhaseAnswersPanel tx={tx} editable={editable} strict={strict} onFocus={focusOn4c} />
+          )}
           <DealQuestions tx={tx} editable={editable} ai4c={isAiFile(tx)} />
         </div>
       )}

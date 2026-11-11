@@ -57,6 +57,8 @@ export interface UserAccess {
   roleSrc: Src;
   /** Source of each office membership (primary is PlatformUser.officeIds[0]). */
   officeSrc: Record<string, Src>;
+  /** Offices a person took them out of (critic X10): the feed adding one back replaces a person's change. */
+  officeRemoved?: Record<string, Src>;
   adds: Array<{ product: ProductId; src: Src }>;
   removes: Array<{ product: ProductId; src: Src }>;
 }
@@ -98,7 +100,15 @@ export interface ArchiveCopy {
   reason: string;
   forPersonId?: string;
   forOfficeId?: string;
-  snapshot: { address: string; ref: string; phase: string; status: string; price: number; docs: string[]; parties: string[] };
+  snapshot: {
+    address: string;
+    ref: string;
+    phase: string;
+    status: string;
+    price: number;
+    docs: string[];
+    parties: string[];
+  };
 }
 
 /** A transaction owned by a brokerage on the association's member benefit (another client's data; shown in Feed
@@ -131,7 +141,8 @@ export interface SyncEntry {
   field: "office" | "role" | "status";
   before: string;
   after: string;
-  outcome: "applied" | "kept-locked" | "replaced-person-change" | "ended-by-feed";
+  outcome:
+    "applied" | "kept-locked" | "replaced-person-change" | "ended-by-feed" | "kept-last-broker";
   personChange?: Src;
   fileOutcome?: string;
 }
@@ -164,6 +175,8 @@ export interface MemberUser {
   signIn: "association SSO" | "password" | "MLS SSO";
   /** Created ahead of the upgrade by onboarding in the target client. */
   preCreatedBy?: string;
+  /** The broker confirmed this pre-created record is a different person from this member (critic X17). */
+  distinctFrom?: string;
   src: Src;
 }
 
@@ -176,7 +189,14 @@ export interface AccessData {
   delegations: Delegation[];
   archives: ArchiveCopy[];
   /** Offices of member-benefit brokerages (Summit's stay in AppData.offices). */
-  memberOffices: Array<{ id: string; clientId: string; name: string; city: string; code: string; active: boolean }>;
+  memberOffices: Array<{
+    id: string;
+    clientId: string;
+    name: string;
+    city: string;
+    code: string;
+    active: boolean;
+  }>;
   memberTx: MemberTx[];
   memberUsers: MemberUser[];
   /** The next roster file the association would send (simulated). */

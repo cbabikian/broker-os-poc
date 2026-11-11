@@ -18,6 +18,9 @@ import {
 } from "@/components/kit";
 import { officeOf, personOf, relDay, txKind } from "@/domain/format";
 import { brokerOSOn, can, visibleTransactions } from "@/domain/permissions";
+import { scopeOf } from "@/domain/permissions";
+import { summitUser, supportedAgents } from "@/domain/access";
+import { MyArchiveCopies } from "@/components/access/AccessAdmin";
 import { computeRequirements, PHASE_LABEL, requirementSummary } from "@/domain/requirements";
 import { useActor, useData, useSession } from "@/domain/store";
 import type { Phase } from "@/domain/types";
@@ -53,11 +56,18 @@ function TransactionsPage() {
             .toLowerCase()
             .includes(q.toLowerCase()),
       )
-      .map((t) => ({ t, s: requirementSummary(computeRequirements(t, data, strict && t.owner !== "personal")) }))
+      .map((t) => ({
+        t,
+        s: requirementSummary(computeRequirements(t, data, strict && t.owner !== "personal")),
+      }))
       .sort((a, b) => (a.t.closingDate ?? "9").localeCompare(b.t.closingDate ?? "9"));
   }, [data, actor, client, office, phase, q, strict]);
 
-  const staff = client !== "personal" && can(actor, "tx.viewAll");
+  const scope = scopeOf(actor);
+  const supporting = supportedAgents(data, summitUser(data, actor.id)?.id).map(
+    (x) => data.people.find((p) => p.id === x.personId)?.name ?? "",
+  );
+  const staff = client !== "personal" && can(actor, "tx.viewAll") && scope !== "own";
   // Phase 5 (client-view-all): say which client each deal belongs to, and never hide deals silently.
   const myPersonal = visibleTransactions(data, actor, "personal").length;
   const mySummit = visibleTransactions(data, actor, "brokerage").length;
@@ -74,10 +84,14 @@ function TransactionsPage() {
           client === "personal"
             ? "Deals your own (personal) client owns. Summit Realty Group can't see these."
             : staff
-              ? "Every deal across Summit Realty Group's offices."
+              ? scope === "offices"
+                ? "Every deal in your offices."
+                : "Every deal across Summit Realty Group's offices."
               : showOwner
                 ? "Your deals, whichever client owns them."
-                : "Your deals."
+                : supporting.length
+                  ? `Your deals and the deals of ${supporting.join(", ")}, whom you support.`
+                  : "Your deals."
         }
         actions={
           <Chip tone={strict ? "brand" : "muted"}>
@@ -85,6 +99,7 @@ function TransactionsPage() {
           </Chip>
         }
       />
+      {client !== "personal" && <MyArchiveCopies />}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="relative w-72">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -123,12 +138,21 @@ function TransactionsPage() {
       </div>
 
       {elsewhere > 0 && (
-        <div data-testid="elsewhere" className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-info/30 bg-info-soft/50 px-4 py-2.5 text-sm">
+        <div
+          data-testid="elsewhere"
+          className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-info/30 bg-info-soft/50 px-4 py-2.5 text-sm"
+        >
           <span>
-            Showing <b>{client === "brokerage" ? CLIENT_NAME : "Personal"}</b> only. {elsewhere} more of your {elsewhere === 1 ? "transaction is" : "transactions are"} in{" "}
-            <b>{client === "brokerage" ? "Personal" : CLIENT_NAME}</b>. Nothing was moved or removed.
+            Showing <b>{client === "brokerage" ? CLIENT_NAME : "Personal"}</b> only. {elsewhere}{" "}
+            more of your {elsewhere === 1 ? "transaction is" : "transactions are"} in{" "}
+            <b>{client === "brokerage" ? "Personal" : CLIENT_NAME}</b>. Nothing was moved or
+            removed.
           </span>
-          <button type="button" onClick={() => setClient("all")} className="font-semibold text-primary hover:underline">
+          <button
+            type="button"
+            onClick={() => setClient("all")}
+            className="font-semibold text-primary hover:underline"
+          >
             View all
           </button>
           <TraceTag id="client-view-all" />
@@ -163,7 +187,9 @@ function TransactionsPage() {
                     </td>
                     {showOwner && (
                       <td className="px-4 py-2.5">
-                        <Chip tone={t.owner === "personal" ? "info" : "muted"}>{t.owner === "personal" ? "Personal" : "Summit"}</Chip>
+                        <Chip tone={t.owner === "personal" ? "info" : "muted"}>
+                          {t.owner === "personal" ? "Personal" : "Summit"}
+                        </Chip>
                       </td>
                     )}
                     {staff && (
@@ -197,10 +223,18 @@ function TransactionsPage() {
                     )}
                     {/* A personal deal has no brokerage review or funding (phase 5). */}
                     <td className="px-4 py-2.5">
-                      {t.owner === "personal" ? <span className="text-xs text-muted-foreground">No brokerage review</span> : <LaneChip lane={t.lane} />}
+                      {t.owner === "personal" ? (
+                        <span className="text-xs text-muted-foreground">No brokerage review</span>
+                      ) : (
+                        <LaneChip lane={t.lane} />
+                      )}
                     </td>
                     <td className="px-4 py-2.5">
-                      {t.owner === "personal" ? <span className="text-muted-foreground">—</span> : <FundingChip type={t.fundingType} />}
+                      {t.owner === "personal" ? (
+                        <span className="text-muted-foreground">—</span>
+                      ) : (
+                        <FundingChip type={t.fundingType} />
+                      )}
                     </td>
                   </tr>
                 ))}

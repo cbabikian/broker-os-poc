@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import * as A from "../src/domain/actions";
 import * as X from "../src/domain/access";
-import { visibleTransactions } from "../src/domain/permissions";
+import { visibleTransactions, worksDealAs } from "../src/domain/permissions";
 import { getState, resetDemo, update } from "../src/domain/store";
 import type { Transaction } from "../src/domain/types";
 
@@ -27,7 +27,13 @@ function fileFor(agentId: string, officeId: string): string {
   const id = `tx-t-${agentId}`;
   update((s) => {
     const base = s.data.transactions.find((t) => t.status === "active" && t.owner !== "personal")!;
-    s.data.transactions.push({ ...structuredClone(base), id, agentId, officeId, scenario: undefined } as Transaction);
+    s.data.transactions.push({
+      ...structuredClone(base),
+      id,
+      agentId,
+      officeId,
+      scenario: undefined,
+    } as Transaction);
   });
   return id;
 }
@@ -69,20 +75,31 @@ describe("who sees which file (hand-written matrix, P14)", () => {
     expect(sees("grace", tHou)).toBe(false);
     ok(A.addSecondaryOffice("usr-grace", "hou"));
     expect(sees("grace", tHou)).toBe(true);
-    expect(X.txAccess(data(), person("grace"), tx(tHou)).reasons.map((r) => r.code)).toContain("scope-offices");
+    expect(X.txAccess(data(), person("grace"), tx(tHou)).reasons.map((r) => r.code)).toContain(
+      "scope-offices",
+    );
   });
   it("the personal split comes first: nobody else sees an agent's personal client", () => {
-    const personal = (data().personalTransactions ?? [])[0];
-    if (!personal) return;
+    const personal = (data().personalTransactions ?? [])[0]!;
+    expect(personal).toBeDefined();
     const other = data().people.find((p) => p.id !== personal.agentId && p.role === "broker")!;
     expect(X.txAccess(data(), other, personal).can).toBe(false);
     expect(visibleTransactions(data(), other).some((t) => t.id === personal.id)).toBe(false);
   });
-  it("visibleTransactions agrees with txAccess", () => {
-    for (const pid of ["jordan", "mia", "melissa", "agent-6"]) {
-      const list = visibleTransactions(data(), person(pid)).map((t) => t.id);
-      for (const t of data().transactions) expect(list.includes(t.id), `${pid} ${t.id}`).toBe(sees(pid, t.id));
-    }
+  it("the transaction list follows the same rules (hand-written: Mia sees exactly Jordan's Summit files)", () => {
+    const jordans = data()
+      .transactions.filter((t) => t.agentId === "jordan" && t.status !== "released")
+      .map((t) => t.id)
+      .sort();
+    expect(jordans.length).toBeGreaterThan(3);
+    expect(
+      visibleTransactions(data(), person("mia"))
+        .map((t) => t.id)
+        .sort(),
+    ).toEqual(jordans);
+    expect(visibleTransactions(data(), person("melissa")).length).toBe(
+      data().transactions.filter((t) => t.status !== "released").length + 0,
+    );
   });
 });
 
@@ -103,14 +120,18 @@ describe("roles and products per person (no 'Agent 1 / Agent 2' roles)", () => {
     no(A.setProduct(agents[free]!, "cloudcma", true));
     expect(X.seatViolations(data())).toEqual([]);
     // A role edit that would go over is refused, and nothing changes.
-    const r = ok(A.createRole({ name: "Agent + CMA", base: "agent", scope: "own", defaults: ["transact"] }));
+    const r = ok(
+      A.createRole({ name: "Agent + CMA", base: "agent", scope: "own", defaults: ["transact"] }),
+    );
     ok(A.assignRole("usr-agent-8", r.roleId));
     no(A.updateRole(r.roleId, { defaults: ["transact", "cloudcma"] }));
     expect(acc().roles.find((x) => x.id === r.roleId)!.defaults).toEqual(["transact"]);
   });
   it("templates are locked; a role in use can't be deleted", () => {
     no(A.updateRole("role-agent", { scope: "all" }));
-    const r = ok(A.createRole({ name: "Showing agent", base: "agent", scope: "own", defaults: ["transact"] }));
+    const r = ok(
+      A.createRole({ name: "Showing agent", base: "agent", scope: "own", defaults: ["transact"] }),
+    );
     ok(A.assignRole("usr-agent-8", r.roleId));
     no(A.deleteRole(r.roleId));
     ok(A.assignRole("usr-agent-8", "role-agent"));
@@ -165,9 +186,13 @@ describe("offices and the D16 move rule", () => {
 describe("teams and assistants are a scope of people (D17)", () => {
   it("only a broker or an office manager changes a team (P8)", () => {
     as("agent-6");
-    no(A.setTeamMembers("team-nguyen", ["usr-agent-9", "usr-agent-12", "usr-jordan"], "usr-agent-6"));
+    no(
+      A.setTeamMembers("team-nguyen", ["usr-agent-9", "usr-agent-12", "usr-jordan"], "usr-agent-6"),
+    );
     as("melissa");
-    ok(A.setTeamMembers("team-nguyen", ["usr-agent-9", "usr-agent-12", "usr-jordan"], "usr-agent-6"));
+    ok(
+      A.setTeamMembers("team-nguyen", ["usr-agent-9", "usr-agent-12", "usr-jordan"], "usr-agent-6"),
+    );
     expect(sees("agent-6", "tx-001")).toBe(true);
   });
   it("an agent names their own assistant; an assistant can't grant themselves (P9)", () => {
@@ -206,17 +231,34 @@ describe("the roster feed (P4, P5, P6, P20)", () => {
     expect(X.seatUse(data(), "authentisign")).toBe(before - 1);
   });
   it("the feed never writes Pro roles or products", () => {
-    const roles = Object.fromEntries(data().lwa!.users.map((u) => [u.id, X.roleOfUser(data(), u.id)?.id]));
+    const roles = Object.fromEntries(
+      data().lwa!.users.map((u) => [u.id, X.roleOfUser(data(), u.id)?.id]),
+    );
     const prods = JSON.stringify(data().lwa!.users.map((u) => X.productsOf(data(), u.id)));
     ok(A.runFeedSync());
-    for (const u of data().lwa!.users) if (u.status === "active") expect(X.roleOfUser(data(), u.id)?.id).toBe(roles[u.id]);
-    expect(JSON.stringify(data().lwa!.users.filter((u) => u.id !== "usr-agent-13").map((u) => X.productsOf(data(), u.id)))).toBe(
-      JSON.stringify(JSON.parse(prods).filter((_: unknown, i: number) => data().lwa!.users[i]?.id !== "usr-agent-13")),
+    for (const u of data().lwa!.users)
+      if (u.status === "active") expect(X.roleOfUser(data(), u.id)?.id).toBe(roles[u.id]);
+    expect(
+      JSON.stringify(
+        data()
+          .lwa!.users.filter((u) => u.id !== "usr-agent-13")
+          .map((u) => X.productsOf(data(), u.id)),
+      ),
+    ).toBe(
+      JSON.stringify(
+        JSON.parse(prods).filter(
+          (_: unknown, i: number) => data().lwa!.users[i]?.id !== "usr-agent-13",
+        ),
+      ),
     );
   });
   it("member-benefit office moves follow D16: Edition keeps files, Lite lets the agent take them", () => {
-    const omar = acc().memberTx.filter((t) => t.agentId === "mu-omar").map((t) => [t.id, t.officeId] as const);
-    const ivy = acc().memberTx.filter((t) => t.agentId === "mu-ivy").map((t) => t.id);
+    const omar = acc()
+      .memberTx.filter((t) => t.agentId === "mu-omar")
+      .map((t) => [t.id, t.officeId] as const);
+    const ivy = acc()
+      .memberTx.filter((t) => t.agentId === "mu-ivy")
+      .map((t) => t.id);
     ok(A.runFeedSync());
     for (const [id, o] of omar) expect(acc().memberTx.find((t) => t.id === id)!.officeId).toBe(o);
     for (const id of ivy) expect(acc().memberTx.find((t) => t.id === id)!.officeId).toBe("pin-n");
@@ -225,24 +267,144 @@ describe("the roster feed (P4, P5, P6, P20)", () => {
 });
 
 describe("upgrade to Broker OS keeps one account per person (D15, D18, P10–P12)", () => {
-  it("refuses while a conflict remains, then upgrades without duplicates", () => {
-    no(A.runUpgrade("cedar", "mu-pat"));
-    const pv = X.previewUpgrade(data(), "cedar")!;
-    const c = pv.rows.find((r) => r.account === "conflict")!;
+  it("only the brokerage's signed-in broker answers conflicts and runs it (X2, X3)", () => {
+    const accounts = data().lwa!.accounts.length; // before anything, so a deletion anywhere shows (X19)
+    const c = X.previewUpgrade(data(), "cedar")!.rows.find((r) => r.account === "conflict")!;
+    no(A.resolveUpgradeConflict("cedar", c.user.id, "their-account")); // Melissa is not Cedar's broker
+    no(A.runUpgrade("cedar"));
+    ok(A.actAsMemberBroker("cedar"));
+    no(A.runUpgrade("cedar")); // conflict first
     ok(A.resolveUpgradeConflict("cedar", c.user.id, "their-account"));
-    no(A.runUpgrade("cedar", "mu-omar")); // not a broker
-    const accounts = data().lwa!.accounts.length;
     const txs = acc().memberTx.filter((t) => t.clientId === "cedar").length;
-    const r = ok(A.runUpgrade("cedar", "mu-pat"));
+    const r = ok(A.runUpgrade("cedar"));
     expect(data().lwa!.accounts.length).toBe(accounts);
     expect(acc().memberTx.filter((t) => t.clientId === r.toId).length).toBe(txs);
-    const lwas = acc().memberUsers.filter((m) => m.clientId === r.toId).map((m) => m.lwaId);
+    const inNew = acc().memberUsers.filter((m) => m.clientId === r.toId);
+    const lwas = inNew.map((m) => m.lwaId).filter(Boolean);
     expect(new Set(lwas).size).toBe(lwas.length);
-    expect(acc().memberUsers.some((m) => m.clientId === r.toId && m.preCreatedBy && m.lwaId === "lwa-pat")).toBe(false);
-    no(A.runUpgrade("cedar", "mu-pat")); // already done
+    // X1: nobody twice, by account or by email.
+    const emails = inNew.map((m) => m.email.toLowerCase());
+    expect(new Set(emails).size).toBe(emails.length);
+    no(A.runUpgrade("cedar")); // already done
     // Sam works at both: only his Cedar link moves; Pinewood and the association membership stay (P10).
     expect(acc().memberUsers.find((m) => m.id === "mu-sam-p")!.clientId).toBe("pinewood");
     expect(acc().memberUsers.find((m) => m.id === "mu-sam-c")!.clientId).toBe(r.toId);
     expect(X.clientById(data(), "cedar")!.benefitOf).toBe("hcar");
+  });
+  it("a person with no account adopts the one onboarding made on their email (X1)", () => {
+    update((s) => {
+      const a = s.data.access!;
+      s.data.lwa!.accounts.push({
+        ...structuredClone(s.data.lwa!.accounts.find((x) => x.id === "lwa-pat")!),
+        id: "lwa-theo",
+        email: "theo.grant@cedarridge.example",
+        firstName: "Theo",
+        lastName: "Grant",
+      });
+      a.memberUsers.push({
+        ...structuredClone(a.memberUsers.find((m) => m.id === "mu-theo")!),
+        id: "pre-theo",
+        clientId: "cedar-os",
+        lwaId: "lwa-theo",
+        preCreatedBy: "Onboarding",
+      });
+    });
+    expect(
+      X.previewUpgrade(data(), "cedar")!.rows.find((r) => r.user.id === "mu-theo")!.account,
+    ).toBe("matched");
+    ok(A.actAsMemberBroker("cedar"));
+    const c = X.previewUpgrade(data(), "cedar")!.rows.find((r) => r.account === "conflict")!;
+    ok(A.resolveUpgradeConflict("cedar", c.user.id, "different-people"));
+    const r = ok(A.runUpgrade("cedar"));
+    const theo = acc().memberUsers.filter((m) => m.clientId === r.toId && m.firstName === "Theo");
+    expect(theo).toHaveLength(1);
+    expect(theo[0]!.lwaId).toBe("lwa-theo");
+  });
+  it("after the upgrade the feed never sets roles there (X4)", () => {
+    ok(A.actAsMemberBroker("cedar"));
+    const c = X.previewUpgrade(data(), "cedar")!.rows.find((r) => r.account === "conflict")!;
+    ok(A.resolveUpgradeConflict("cedar", c.user.id, "their-account"));
+    ok(A.runUpgrade("cedar"));
+    A.setActor("melissa");
+    expect(X.planFeedSync(data()).some((l) => l.userId === "mu-lena" && l.field === "role")).toBe(
+      false,
+    );
+    ok(A.runFeedSync());
+    expect(acc().memberUsers.find((m) => m.id === "mu-lena")!.role).toBe("agent");
+  });
+});
+
+describe("plan and build critic regressions", () => {
+  it("a managing broker always remains (X5)", () => {
+    const r = ok(
+      A.createRole({ name: "Broker plus", base: "broker", scope: "all", defaults: ["transact"] }),
+    );
+    ok(A.assignRole("usr-melissa", r.roleId));
+    no(A.updateRole(r.roleId, { base: "agent" }));
+    expect(user("usr-melissa").roleId).toBe("broker");
+    update(
+      (s) =>
+        void s.data.access!.feed.push({
+          userId: "usr-melissa",
+          officeIds: ["aus"],
+          status: "inactive",
+        } as never),
+    );
+    ok(A.runFeedSync());
+    expect(user("usr-melissa").status).toBe("active");
+    expect(acc().syncLog.some((l) => l.outcome === "kept-last-broker")).toBe(true);
+  });
+  it("a departed agent and their assistant can't work a file left with the office (X6)", () => {
+    ok(A.moveOffice("usr-jordan", "aus", "hou", true));
+    expect(worksDealAs(person("jordan"), tx("tx-001"))).toBe(false);
+    expect(worksDealAs(person("mia"), tx("tx-001"))).toBe(false);
+  });
+  it("an own-files role doesn't work other agents' deals (X7)", () => {
+    const r = ok(
+      A.createRole({ name: "TC own", base: "tc", scope: "own", defaults: ["transact"] }),
+    );
+    ok(A.assignRole("usr-dana", r.roleId));
+    expect(worksDealAs(person("dana"), tx("tx-003"))).toBe(false);
+    expect(visibleTransactions(data(), person("dana")).some((t) => t.id === "tx-003")).toBe(false);
+  });
+  it("an office manager can't use a team to reach outside their offices (X8)", () => {
+    as("grace");
+    no(A.createTeam("Reach", "usr-agent-1", ["usr-agent-4"])); // Hannah: San Antonio + Austin
+    ok(A.createTeam("San Antonio buyers", "usr-agent-1", ["usr-agent-7"]));
+  });
+  it("Transact can't be taken from one person under Broker OS (X9)", () => {
+    no(A.setProduct("usr-jordan", "transact", false));
+    no(A.createRole({ name: "Agent", base: "agent", scope: "own", defaults: ["transact"] }));
+  });
+  it("the feed re-adding an office a person removed is a replaced change, and restore puts it back (X10)", () => {
+    ok(A.moveOffice("usr-agent-3", "hou", null));
+    update((s) => {
+      const a = s.data.access!;
+      a.feed = [{ userId: "usr-agent-3", officeIds: ["aus", "hou"], status: "active" } as never];
+    });
+    const line = X.planFeedSync(data())[0]!;
+    expect(line.outcome).toBe("replace-person-change");
+    ok(A.runFeedSync());
+    expect(user("usr-agent-3").officeIds).toEqual(["aus", "hou"]);
+    ok(A.restoreAndLock(acc().syncLog.findIndex((l) => l.outcome === "replaced-person-change")));
+    expect(user("usr-agent-3").officeIds).toEqual(["aus"]);
+    expect(acc().users["usr-agent-3"]!.officeRemoved!.hou!.locked).toBe(true);
+  });
+  it("only a managing broker runs the feed by hand (X13)", () => {
+    as("grace");
+    no(A.runFeedSync());
+  });
+  it("seats count invited and pending people too (X14)", () => {
+    const u = X.seatUse(data(), "authentisign");
+    const active = data().lwa!.users.filter(
+      (x) => x.status === "active" && X.hasProduct(data(), x.id, "authentisign"),
+    ).length;
+    expect(u).toBeGreaterThan(active);
+  });
+  it("no move to an office they're already in (X16); role names stay unique (X18)", () => {
+    no(A.moveOffice("usr-jordan", "aus", "aus"));
+    no(A.moveOffice("usr-agent-3", "hou", "aus"));
+    no(A.updateRole("role-om-offices", { name: "Agent" }));
+    no(A.updateRole("role-om-offices", { name: "   " }));
   });
 });

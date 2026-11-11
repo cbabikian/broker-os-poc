@@ -15,10 +15,19 @@ import { RETRIEVAL_LAB_6 } from "./retrieval.lab-6.gen";
 import { applyRelevance } from "./relevance";
 import type { Citation, FeatureTrace } from "./types";
 
-type Meta = Omit<FeatureTrace, "evidence" | "against" | "card" | "retrieval" | "status"> & { status?: never };
+type Meta = Omit<FeatureTrace, "evidence" | "against" | "card" | "retrieval" | "status"> & {
+  status?: never;
+};
 const SIM =
   "Simulated: no Platform roles, licences, roster feed or upgrade job is called. Roles, seats, offices, teams, the association's roster file and the member-benefit brokerages (Cedar Ridge, Pinewood) are fictional records in the browser.";
-const common = { phase: 6 as const, traceRun: "lab-6" as const, area: "Platform" as const, simulated: SIM, sinceV1: "New in phase 6.", sinceP3: "New in phase 6." };
+const common = {
+  phase: 6 as const,
+  traceRun: "lab-6" as const,
+  area: "Platform" as const,
+  simulated: SIM,
+  sinceV1: "New in phase 6.",
+  sinceP3: "New in phase 6.",
+};
 
 const META: Meta[] = [
   {
@@ -30,10 +39,20 @@ const META: Meta[] = [
     decisions: ["D14", "D15", "D18"],
     why: "Every access screen starts with the client's edition: Transact agent edition (individual, no offices), Broker Lite and Broker Edition (member benefits on the association's client: offices and transfers, the feed runs users), and Broker Pro inside Broker OS (the brokerage runs its own people). What a person can change follows from that line, so nobody hunts for a setting their edition doesn't have.",
     build: [
-      { need: "Edition per client", cls: "unknown", evidence: "Not verified: editions are SKUs on the association's client today (D14). Where the SKU is stored per client wasn't read." },
-      { need: "Broker OS includes full Transact", cls: "build", evidence: "D18: a licensing rule, not a code path found." },
+      {
+        need: "Edition per client",
+        cls: "unknown",
+        evidence:
+          "Not verified: editions are SKUs on the association's client today (D14). Where the SKU is stored per client wasn't read.",
+      },
+      {
+        need: "Broker OS includes full Transact",
+        cls: "build",
+        evidence: "D18: a licensing rule, not a code path found.",
+      },
     ],
-    validate: "Count member-benefit brokerages by edition (Lite vs Edition) from the association clients before sizing the upgrade path.",
+    validate:
+      "Count member-benefit brokerages by edition (Lite vs Edition) from the association clients before sizing the upgrade path.",
   },
   {
     ...common,
@@ -44,10 +63,20 @@ const META: Meta[] = [
     decisions: ["D14"],
     why: "A role gives a starting set of products; any person can then have one added or taken away without a new role. Two agents with different tools are both just 'Agent'. Seats are checked on every path (adding a product, editing a role, inviting, reactivating) and a write that would go over changes nothing. Product areas in the navigation follow the person's own products.",
     build: [
-      { need: "Products on top of the role, per person", cls: "build", evidence: "platform-api release_latest Role.java:53 @720c3bb: licences are attached to the role, so different products mean another role." },
-      { need: "Seat limits per product", cls: "unknown", evidence: "Not verified where seat counts are enforced today." },
+      {
+        need: "Products on top of the role, per person",
+        cls: "build",
+        evidence:
+          "platform-api release_latest Role.java:53 @720c3bb: licences are attached to the role, so different products mean another role.",
+      },
+      {
+        need: "Seat limits per product",
+        cls: "unknown",
+        evidence: "Not verified where seat counts are enforced today.",
+      },
     ],
-    validate: "Count roles per client that differ only in licences (the 'Agent 1 / Agent 2' pattern) in Platform data: that is the size of the cleanup.",
+    validate:
+      "Count roles per client that differ only in licences (the 'Agent 1 / Agent 2' pattern) in Platform data: that is the size of the cleanup.",
   },
   {
     ...common,
@@ -58,8 +87,17 @@ const META: Meta[] = [
     decisions: [],
     why: "Five locked templates (Agent, TC, Compliance Reviewer, Office Manager, Managing Broker) and custom roles copied from them. A role has one base job and one scope in plain words: their own files, files in their offices, or the whole brokerage. Editing a role shows who gains which product and the seats after. Nobody can give a role above their own, a wider scope, or products they don't have.",
     build: [
-      { need: "Scope on a role", cls: "extend", evidence: "platform-api release_latest RolePermission.java:36 @720c3bb: each permission carries a scope; the prototype collapses them to one scope per role." },
-      { need: "Fixed templates plus copies, instead of free-form permission sets", cls: "build", evidence: "Product choice (Dan, 2026-11-11): don't copy today's dynamic role builder." },
+      {
+        need: "Scope on a role",
+        cls: "extend",
+        evidence:
+          "platform-api release_latest RolePermission.java:36 @720c3bb: each permission carries a scope; the prototype collapses them to one scope per role.",
+      },
+      {
+        need: "Fixed templates plus copies, instead of free-form permission sets",
+        cls: "build",
+        evidence: "Product choice (Dan, 2026-11-11): don't copy today's dynamic role builder.",
+      },
     ],
     validate: "Pull the number of custom roles per client and how many differ only in licences.",
   },
@@ -72,10 +110,20 @@ const META: Meta[] = [
     decisions: ["D16"],
     why: "An admin adds and closes offices, gives a person secondary offices, and moves them with a preview of what happens to each file before confirming. The D16 rule decides the files: on Broker Edition and Broker OS the file stays with the office and the agent gets an archive copy; on Broker Lite the agent takes the file and the office keeps the archive. An office can't be closed while it has people or live files.",
     build: [
-      { need: "Secondary offices", cls: "unknown", evidence: "Platform users carry office memberships; whether a 'primary' is distinguished wasn't verified." },
-      { need: "Move preview with the per-edition file rule", cls: "build", evidence: "D16; no preview found." },
+      {
+        need: "Secondary offices",
+        cls: "unknown",
+        evidence:
+          "Platform users carry office memberships; whether a 'primary' is distinguished wasn't verified.",
+      },
+      {
+        need: "Move preview with the per-edition file rule",
+        cls: "build",
+        evidence: "D16; no preview found.",
+      },
     ],
-    validate: "Ask support for ten recent 'files went to the wrong person after a move' tickets and check each against the D16 rule.",
+    validate:
+      "Ask support for ten recent 'files went to the wrong person after a move' tickets and check each against the D16 rule.",
   },
   {
     ...common,
@@ -86,10 +134,19 @@ const META: Meta[] = [
     decisions: ["D14"],
     why: "Each role, office and product line says who set it: a person (and when), the association's roster feed, the upgrade, or setup. An admin can lock a change against the feed. The feed run shows what it will do first; a locked change is kept, a change it replaces is logged with a 'Restore and lock', and the feed ending someone's membership always wins. For a Broker Pro brokerage the feed never touches roles or products.",
     build: [
-      { need: "Source on each value", cls: "build", evidence: "No provenance field found on role or office assignments." },
-      { need: "Lock against the roster feed", cls: "build", evidence: "Not found; the email evidence shows feed overwrites as a repeat cause." },
+      {
+        need: "Source on each value",
+        cls: "build",
+        evidence: "No provenance field found on role or office assignments.",
+      },
+      {
+        need: "Lock against the roster feed",
+        cls: "build",
+        evidence: "Not found; the email evidence shows feed overwrites as a repeat cause.",
+      },
     ],
-    validate: "From the roster service logs, count changes per week that overwrite an admin edit made in the previous 30 days.",
+    validate:
+      "From the roster service logs, count changes per week that overwrite an admin edit made in the previous 30 days.",
   },
   {
     ...common,
@@ -99,7 +156,13 @@ const META: Meta[] = [
     capabilities: ["ops.roster_hr"],
     decisions: ["D17"],
     why: "A team lead sees their members' files; members don't see each other's. An assistant sees one agent's files because that agent (or a managing broker) named them; the assistant can never grant themselves, and either side can end it. Support only reaches what the agent still has: a file the agent left with an office goes out of reach for their assistant too. Only a broker, or an office manager for their offices, changes a team.",
-    build: [{ need: "People-scoped access (team, assistant)", cls: "build", evidence: "D17: today scope is office or client only." }],
+    build: [
+      {
+        need: "People-scoped access (team, assistant)",
+        cls: "build",
+        evidence: "D17: today scope is office or client only.",
+      },
+    ],
     validate: "Ask three brokerages with teams how many assistants share an agent's login today.",
   },
   {
@@ -111,8 +174,17 @@ const META: Meta[] = [
     decisions: ["D15", "D18"],
     why: "The broker sees every person before and after. The rule: one Lone Wolf Account per person before and after. An account onboarding set up early on the same sign-in is matched, not duplicated; a different account on the same email is a question for the broker, and the upgrade waits until it's answered. Offices and transactions come along unchanged; association membership and member benefits stay. The upgrade can't be run twice.",
     build: [
-      { need: "Create the Pro client and move users with SSO intact", cls: "extend", evidence: "D15: done by hand today by syncing users across clients; it creates duplicates when onboarding already set people up." },
-      { need: "Match by account, ask on email-only matches", cls: "build", evidence: "No matching step found." },
+      {
+        need: "Create the Pro client and move users with SSO intact",
+        cls: "extend",
+        evidence:
+          "D15: done by hand today by syncing users across clients; it creates duplicates when onboarding already set people up.",
+      },
+      {
+        need: "Match by account, ask on email-only matches",
+        cls: "build",
+        evidence: "No matching step found.",
+      },
     ],
     validate: "Count duplicate accounts created by the last ten upgrades.",
   },
@@ -120,12 +192,14 @@ const META: Meta[] = [
     ...common,
     id: "why-access",
     title: "Who can see this file, and why",
-    route: "/transactions/:id (Who can see this file); /users → Access → 'Why can they see a file?'",
+    route:
+      "/transactions/:id (Who can see this file); /users → Access → 'Why can they see a file?'",
     capabilities: ["ops.roster_hr"],
     decisions: [],
     why: "Any file lists who can see it with the reason in a sentence (their own, their role's scope and office, the team they lead, the agent who named them, or the move that took it away). The same rules decide the transaction list, so the answer and the screen can't disagree.",
     build: [{ need: "Explain access", cls: "build", evidence: "No explain endpoint found." }],
-    validate: "Tag a week of 'can't see the file' tickets by reason code; the codes here should cover them.",
+    validate:
+      "Tag a week of 'can't see the file' tickets by reason code; the codes here should cover them.",
   },
 ];
 

@@ -9,7 +9,11 @@ export interface AccessScenario {
   title: string;
   tag: AccessTag;
   persona: string;
-  start: { to: "/users"; search: { tab: string } } | { to: "/upgrade" } | { to: "/transactions" } | { to: "/transactions/$txId"; params: { txId: string } };
+  start:
+    | { to: "/users"; search: { tab: string } }
+    | { to: "/upgrade" }
+    | { to: "/transactions" }
+    | { to: "/transactions/$txId"; params: { txId: string } };
   steps: string[];
   expect: string;
   today: string;
@@ -30,7 +34,8 @@ export const ACCESS_SCENARIOS: AccessScenario[] = [
       "Open Products & seats to see who has Cloud CMA and why (role or added, by whom).",
     ],
     expect: "Different products for two agents on the same role; seats never go over.",
-    today: "Products ride on the role, so two agents with different products need 'Agent 1' and 'Agent 2'.",
+    today:
+      "Products ride on the role, so two agents with different products need 'Agent 1' and 'Agent 2'.",
   },
   {
     id: "role-scope",
@@ -45,8 +50,10 @@ export const ACCESS_SCENARIOS: AccessScenario[] = [
       "Add Houston Galleria as a secondary office: 'Why can they see a file?' now explains a Houston file by her secondary office.",
       "Edit the custom role and add Back Office: the box shows who gets it and the seats after.",
     ],
-    expect: "A role is one job plus one scope; a secondary office widens an office-scoped role and moves no files.",
-    today: "Any role and permission set can be built, scope is per permission, and nobody can see the result per person.",
+    expect:
+      "A role is one job plus one scope; a secondary office widens an office-scoped role and moves no files.",
+    today:
+      "Any role and permission set can be built, scope is per permission, and nobody can see the result per person.",
   },
   {
     id: "office-move",
@@ -77,7 +84,8 @@ export const ACCESS_SCENARIOS: AccessScenario[] = [
       "Run it now. In the log, press 'Restore and lock' on Avery.",
       "Wyatt Green's membership ends (the feed always wins on that) and his Authentisign seat frees up.",
     ],
-    expect: "Every value says who set it; nothing a person did disappears without a log line and a way back.",
+    expect:
+      "Every value says who set it; nothing a person did disappears without a log line and a way back.",
     today: "The feed overwrites admin edits and nobody can tell where a role or office came from.",
   },
   {
@@ -92,7 +100,8 @@ export const ACCESS_SCENARIOS: AccessScenario[] = [
       "Switch to Rachel Nguyen (team lead): her own files plus her team's.",
       "As Melissa, Users → Teams & assistants: add Jordan to the Nguyen Team; Rachel now sees his files too.",
     ],
-    expect: "A team or an assistant is a scope of people, granted by the agent or the broker, never by themselves.",
+    expect:
+      "A team or an assistant is a scope of people, granted by the agent or the broker, never by themselves.",
     today: "Assistants share the agent's login or get an office-wide role.",
   },
   {
@@ -109,7 +118,8 @@ export const ACCESS_SCENARIOS: AccessScenario[] = [
       "The result: accounts before and after are the same number; association membership stays.",
     ],
     expect: "One Lone Wolf Account per person before and after.",
-    today: "Users are synced across clients by hand; it creates duplicates when onboarding already set people up.",
+    today:
+      "Users are synced across clients by hand; it creates duplicates when onboarding already set people up.",
   },
   {
     id: "edition",
@@ -118,9 +128,14 @@ export const ACCESS_SCENARIOS: AccessScenario[] = [
     tag: "Changed",
     persona: "melissa",
     start: { to: "/upgrade" },
-    steps: ["Switch between Cedar Ridge (Broker Edition) and Pinewood (Broker Lite).", "Each says what it has today, who runs its users (the feed) and what Broker OS adds."],
-    expect: "The edition line comes first, so nobody hunts for a setting their edition doesn't have.",
-    today: "Editions are SKUs on the association's client; the screens don't say which one applies.",
+    steps: [
+      "Switch between Cedar Ridge (Broker Edition) and Pinewood (Broker Lite).",
+      "Each says what it has today, who runs its users (the feed) and what Broker OS adds.",
+    ],
+    expect:
+      "The edition line comes first, so nobody hunts for a setting their edition doesn't have.",
+    today:
+      "Editions are SKUs on the association's client; the screens don't say which one applies.",
   },
   {
     id: "why",
@@ -129,7 +144,10 @@ export const ACCESS_SCENARIOS: AccessScenario[] = [
     tag: "New platform work",
     persona: "melissa",
     start: { to: "/transactions/$txId", params: { txId: "tx-001" } },
-    steps: ["On the overview, 'Who can see this file' lists everyone with the reason.", "Mia is there as Jordan's assistant; Rachel isn't (Jordan isn't on her team)."],
+    steps: [
+      "On the overview, 'Who can see this file' lists everyone with the reason.",
+      "Mia is there as Jordan's assistant; Rachel isn't (Jordan isn't on her team).",
+    ],
     expect: "The answer and the transaction list come from the same rules.",
     today: "Nobody can answer 'why can she see this' without support.",
   },

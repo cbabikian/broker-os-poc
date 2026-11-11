@@ -2,6 +2,7 @@
  * Phase 5 (recovery-contact, client-view-all): the person's own Lone Wolf Account. Sign-in email, a way back in,
  * ways to sign in, and every client the account belongs to (including ones it no longer does).
  */
+import { MyAssistantsCard } from "@/components/access/AccessAdmin";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { KeyRound, LifeBuoy, Mail, ShieldAlert, UserCircle } from "lucide-react";
@@ -48,6 +49,7 @@ function AccountPage() {
   return (
     <FoundationShell>
       <PageHeader eyebrow="Lone Wolf Account" icon={UserCircle} title={`${acc.firstName} ${acc.lastName}`} subtitle="This account is yours. Brokerages and associations connect to it; they don't own it." />
+      <MyAssistantsCard />
       {scoped && (
         <Card className="mb-4 border border-warn/40">
           <div className="flex flex-wrap items-center gap-3 text-sm">

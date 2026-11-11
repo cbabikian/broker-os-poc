@@ -1,6 +1,14 @@
 import { personalOutOfReach } from "./lwa";
 import { txAccess } from "./access";
-import type { AppData, ClientContext, Person, ReviewGrant, ReviewRight, RoleId, Transaction } from "./types";
+import type {
+  AppData,
+  ClientContext,
+  Person,
+  ReviewGrant,
+  ReviewRight,
+  RoleId,
+  Transaction,
+} from "./types";
 
 export type Action =
   | "queue.view"
@@ -117,12 +125,21 @@ const granted = (actor: Person, action: Action, officeId?: string) => {
   const right = RIGHT_FOR[action];
   if (!right) return false;
   return GRANTS.some(
-    (g) => g.personId === actor.id && g.rights.includes(right) && (g.officeId === "all" || (officeId !== undefined && g.officeId === officeId)),
+    (g) =>
+      g.personId === actor.id &&
+      g.rights.includes(right) &&
+      (g.officeId === "all" || (officeId !== undefined && g.officeId === officeId)),
   );
 };
 /** Everyone who holds a review right in an office (role default or grant). */
 export function holdersOf(people: Person[], right: ReviewRight, officeId: string): Person[] {
-  const action = (Object.keys(RIGHT_FOR) as Action[]).find((a) => RIGHT_FOR[a] === right && a !== "queue.view" && a !== "exemption.decide" && a !== "review.nudge")!;
+  const action = (Object.keys(RIGHT_FOR) as Action[]).find(
+    (a) =>
+      RIGHT_FOR[a] === right &&
+      a !== "queue.view" &&
+      a !== "exemption.decide" &&
+      a !== "review.nudge",
+  )!;
   return people.filter((p) => !p.inactive && canIn(p, action, officeId));
 }
 
@@ -133,7 +150,12 @@ export const can = (actor: Person, action: Action) =>
  * Phase 6: office memberships (primary + secondary) and the agents a person supports (team lead, assistant), mirrored
  * from the store on every update like the review grants, so can()/canIn()/worksDealAs() stay synchronous.
  */
-let MIRROR: { offices: Record<string, string[]>; supports: Record<string, string[]> } = { offices: {}, supports: {} };
+let MIRROR: {
+  offices: Record<string, string[]>;
+  supports: Record<string, string[]>;
+  scopes?: Record<string, "own" | "offices" | "all">;
+  left?: string[];
+} = { offices: {}, supports: {} };
 export const setAccessMirror = (m: typeof MIRROR) => {
   MIRROR = m;
 };
@@ -141,18 +163,39 @@ const officesOfPerson = (p: Person) => MIRROR.offices[p.id] ?? [p.officeId];
 
 /** Office managers act on their offices only (primary and secondary); brokers and compliance cover every office. */
 export const coversOffice = (actor: Person, officeId: string) =>
-  actor.role !== "office_manager" || actor.officeId === officeId || officesOfPerson(actor).includes(officeId);
+  actor.role !== "office_manager" ||
+  actor.officeId === officeId ||
+  officesOfPerson(actor).includes(officeId);
 
 /** can() plus office scope, for records that belong to one office. Per-office grants (4a C) count here. */
 /** 4c (critic X16): the deal's own agent, or a TC / broker covering its office. The one rule for panels and actions. */
-export const worksDealAs = (actor: Person, tx: { agentId: string; officeId: string }) =>
-  actor.id === tx.agentId ||
+/** Phase 6 (critic X6): a file the agent left with an office (Broker Edition rule) is no longer theirs to work. */
+const leftFile = (txId: string | undefined, personId: string) =>
+  Boolean(txId && MIRROR.left?.includes(`${txId}:${personId}`));
+export const worksDealAs = (
+  actor: Person,
+  tx: { id?: string; agentId: string; officeId: string },
+) =>
+  (actor.id === tx.agentId && !leftFile(tx.id, actor.id)) ||
   ((actor.role === "tc" || actor.role === "broker") && canIn(actor, "tx.viewAll", tx.officeId)) ||
   // Phase 6 (D17): a team lead or an assistant works the files of the agents they support, with agent-level actions.
-  (MIRROR.supports[actor.id] ?? []).includes(tx.agentId);
+  ((MIRROR.supports[actor.id] ?? []).includes(tx.agentId) && !leftFile(tx.id, tx.agentId));
 
 export const canIn = (actor: Person, action: Action, officeId: string) =>
-  (MATRIX[action].includes(actor.role) && coversOffice(actor, officeId)) || granted(actor, action, officeId);
+  (MATRIX[action].includes(actor.role) &&
+    coversOffice(actor, officeId) &&
+    withinScope(actor, action, officeId)) ||
+  granted(actor, action, officeId);
+/** Phase 6 (critic X7): a role's scope narrows "every deal" the same way it narrows the list. */
+function withinScope(actor: Person, action: Action, officeId: string) {
+  if (action !== "tx.viewAll") return true;
+  const scope = MIRROR.scopes?.[actor.id];
+  return (
+    !scope || scope === "all" || (scope === "offices" && officesOfPerson(actor).includes(officeId))
+  );
+}
+/** Phase 6: the role scope of a person ("all" without phase 6 data). */
+export const scopeOf = (actor: Person) => MIRROR.scopes?.[actor.id] ?? "all";
 
 export const ROLE_LABEL: Record<RoleId, string> = {
   agent: "Agent",
@@ -178,7 +221,9 @@ export function visibleTransactions(
   // Phase 6: one rule decides (txAccess), and the "why" panels show the same rule's reasons (critic P14).
   if (data.access) {
     const locked = personalOutOfReach(data, actor);
-    return [...data.transactions, ...(data.personalTransactions ?? [])].filter((t) => txAccess(data, actor, t, client, locked).can);
+    return [...data.transactions, ...(data.personalTransactions ?? [])].filter(
+      (t) => txAccess(data, actor, t, client, locked).can,
+    );
   }
   const mine = (data.personalTransactions ?? []).filter((t) => t.agentId === actor.id);
   // A session a provider vouched for reaches only that provider's client until the person proves themselves.
@@ -202,5 +247,6 @@ export const gatesApply = (data: AppData, tx: Transaction) =>
  */
 export const strictFor = (data: AppData, client: ClientContext, tx: Transaction) =>
   // Phase 5: a deal the agent's personal client owns never gets the brokerage's rules, whatever view is open.
-  tx.owner !== "personal" && (brokerOSOn(data, client) ||
-  (client !== "personal" && Boolean(tx.brokerOSAtStart) && tx.status === "active"));
+  tx.owner !== "personal" &&
+  (brokerOSOn(data, client) ||
+    (client !== "personal" && Boolean(tx.brokerOSAtStart) && tx.status === "active"));

@@ -36,18 +36,26 @@ export const EDITION_LABEL: Record<Edition, string> = {
 export const EDITION_GIVES: Record<Edition, string> = {
   agent: "Their own transactions. No offices, no transfers, no user management.",
   lite: "Offices and transaction transfer. Users, roles and offices come from the association's roster feed.",
-  edition: "Offices, transaction transfer and office review. Users, roles and offices come from the association's roster feed.",
+  edition:
+    "Offices, transaction transfer and office review. Users, roles and offices come from the association's roster feed.",
   pro: "Everything in Broker Edition, plus the brokerage manages its own people, roles, products, offices and teams.",
 };
 export const EDITION_RANK: Record<Edition, number> = { agent: 0, lite: 1, edition: 2, pro: 3 };
-export const clientById = (data: AppData, id: string | undefined): ClientRecord | undefined => data.access?.clients.find((c) => c.id === id);
+export const clientById = (data: AppData, id: string | undefined): ClientRecord | undefined =>
+  data.access?.clients.find((c) => c.id === id);
 /** Who manages users on this client: the brokerage itself (Pro) or the association's feed. */
 export const managesOwnUsers = (c: ClientRecord | undefined) => c?.edition === "pro";
 
 // ---------- people ----------
-export const summitUser = (data: AppData, personId: string | undefined): PlatformUser | undefined =>
-  personId ? data.lwa?.users.find((u) => u.personId === personId && u.status !== "deactivated") : undefined;
-export const userById = (data: AppData, userId: string | undefined) => data.lwa?.users.find((u) => u.id === userId);
+export const summitUser = (
+  data: AppData,
+  personId: string | undefined,
+): PlatformUser | undefined =>
+  personId
+    ? data.lwa?.users.find((u) => u.personId === personId && u.status !== "deactivated")
+    : undefined;
+export const userById = (data: AppData, userId: string | undefined) =>
+  data.lwa?.users.find((u) => u.id === userId);
 export const personOfUser = (data: AppData, userId: string | undefined) => {
   const u = userById(data, userId);
   return u?.personId ? data.people.find((p) => p.id === u.personId) : undefined;
@@ -71,11 +79,17 @@ export function roleOfUser(data: AppData, userId: string | undefined): RoleDef |
   const u = userById(data, userId);
   if (!a || !u) return undefined;
   const ua = a.users[u.id];
-  return a.roles.find((r) => r.id === (ua?.roleId ?? templateId(u.roleId))) ?? a.roles.find((r) => r.id === templateId(u.roleId));
+  return (
+    a.roles.find((r) => r.id === (ua?.roleId ?? templateId(u.roleId))) ??
+    a.roles.find((r) => r.id === templateId(u.roleId))
+  );
 }
-export const rolesFor = (data: AppData, clientId = SUMMIT) => (data.access?.roles ?? []).filter((r) => r.clientId === clientId);
+export const rolesFor = (data: AppData, clientId = SUMMIT) =>
+  (data.access?.roles ?? []).filter((r) => r.clientId === clientId);
 export const peopleOnRole = (data: AppData, roleId: string) =>
-  (data.lwa?.users ?? []).filter((u) => u.status !== "deactivated" && roleOfUser(data, u.id)?.id === roleId);
+  (data.lwa?.users ?? []).filter(
+    (u) => u.status !== "deactivated" && roleOfUser(data, u.id)?.id === roleId,
+  );
 
 /** Plain-language preview of a role (feature role-scope). */
 export function rolePreview(data: AppData, role: RoleDef): string[] {
@@ -87,16 +101,34 @@ export function rolePreview(data: AppData, role: RoleDef): string[] {
         ? "Sees live files in the offices they belong to (primary and secondary)."
         : "Sees the live files where they are the agent.",
   );
-  out.push("Plus the files of people they support: their team's members if they lead a team, and agents who named them as an assistant.");
-  const fake = { id: "_", name: "", initials: "", role: role.base, title: "", officeId: "", email: "" } as Person;
+  out.push(
+    "Plus the files of people they support: their team's members if they lead a team, and agents who named them as an assistant.",
+  );
+  const fake = {
+    id: "_",
+    name: "",
+    initials: "",
+    role: role.base,
+    title: "",
+    officeId: "",
+    email: "",
+  } as Person;
   const does: string[] = [];
   if (can(fake, "doc.review")) does.push("review documents");
   if (can(fake, "stage.funding")) does.push("request and approve funding");
   if (can(fake, "rules.manage")) does.push("manage checklists");
   if (can(fake, "users.manage")) does.push("set people up");
   if (can(fake, "onboarding.manage")) does.push("run onboarding");
-  out.push(does.length ? `Can ${does.join(", ")} (from the ${ROLE_LABEL[role.base]} template).` : `Works their own deals (from the ${ROLE_LABEL[role.base]} template).`);
-  out.push(role.defaults.length ? `Gets ${role.defaults.map((p) => PRODUCT_LABEL[p]).join(", ")} by default; any person can have more or fewer.` : "Gets no products by default.");
+  out.push(
+    does.length
+      ? `Can ${does.join(", ")} (from the ${ROLE_LABEL[role.base]} template).`
+      : `Works their own deals (from the ${ROLE_LABEL[role.base]} template).`,
+  );
+  out.push(
+    role.defaults.length
+      ? `Gets ${role.defaults.map((p) => PRODUCT_LABEL[p]).join(", ")} by default; any person can have more or fewer.`
+      : "Gets no products by default.",
+  );
   return out;
 }
 
@@ -119,8 +151,12 @@ export function productsOf(data: AppData, userId: string): ProductLine[] {
   const ua = a?.users[userId];
   if (!a || !role) return [];
   const removed = new Set((ua?.removes ?? []).map((r) => r.product));
-  const out: ProductLine[] = role.defaults.filter((p) => !removed.has(p)).map((p) => ({ product: p, from: "role", src: role.src }));
-  for (const add of ua?.adds ?? []) if (!out.some((o) => o.product === add.product)) out.push({ product: add.product, from: "added", src: add.src });
+  const out: ProductLine[] = role.defaults
+    .filter((p) => !removed.has(p))
+    .map((p) => ({ product: p, from: "role", src: role.src }));
+  for (const add of ua?.adds ?? [])
+    if (!out.some((o) => o.product === add.product))
+      out.push({ product: add.product, from: "added", src: add.src });
   return out;
 }
 export const hasProduct = (data: AppData, userId: string | undefined, p: ProductId) =>
@@ -132,7 +168,9 @@ export const personHas = (data: AppData, personId: string, p: ProductId) => {
   return u ? hasProduct(data, u.id, p) : true;
 };
 export const seatUse = (data: AppData, product: ProductId, clientId = SUMMIT) =>
-  (data.lwa?.users ?? []).filter((u) => u.status === "active" && hasProduct(data, u.id, product)).length;
+  (data.lwa?.users ?? []).filter(
+    (u) => u.status !== "deactivated" && hasProduct(data, u.id, product),
+  ).length;
 export const licence = (data: AppData, product: ProductId, clientId = SUMMIT) =>
   data.access?.licences.find((l) => l.clientId === clientId && l.product === product);
 /** Every product over its seats (critic P13: checked after every write that changes products, whatever the path). */
@@ -152,26 +190,35 @@ export const scopeOfPerson = (data: AppData, person: Person): Scope => {
   return roleOfUser(data, u?.id)?.scope ?? (can(person, "tx.viewAll") ? "all" : "own");
 };
 export function assignableProducts(data: AppData, actor: Person): ProductId[] {
-  if (actor.role === "broker") return (data.access?.licences ?? []).filter((l) => l.clientId === SUMMIT).map((l) => l.product);
+  if (actor.role === "broker")
+    return (data.access?.licences ?? []).filter((l) => l.clientId === SUMMIT).map((l) => l.product);
   const u = summitUser(data, actor.id);
   return u ? productsOf(data, u.id).map((l) => l.product) : [];
 }
 export function mayGiveRole(data: AppData, actor: Person, role: RoleDef): string | undefined {
   if (ROLE_RANK[role.base] > ROLE_RANK[actor.role]) return `${role.name} is above your own role.`;
-  if (SCOPE_RANK[role.scope] > SCOPE_RANK[scopeOfPerson(data, actor)]) return `${role.name} sees more than you do (${SCOPE_LABEL[role.scope]}).`;
+  if (SCOPE_RANK[role.scope] > SCOPE_RANK[scopeOfPerson(data, actor)])
+    return `${role.name} sees more than you do (${SCOPE_LABEL[role.scope]}).`;
   const mine = assignableProducts(data, actor);
   const extra = role.defaults.filter((p) => !mine.includes(p));
-  if (extra.length) return `${role.name} gives ${extra.map((p) => PRODUCT_LABEL[p]).join(", ")}, which you can't give.`;
+  if (extra.length)
+    return `${role.name} gives ${extra.map((p) => PRODUCT_LABEL[p]).join(", ")}, which you can't give.`;
   return undefined;
 }
 
 // ---------- offices ----------
-export const officesOfUser = (data: AppData, userId: string | undefined) => userById(data, userId)?.officeIds ?? [];
+export const officesOfUser = (data: AppData, userId: string | undefined) =>
+  userById(data, userId)?.officeIds ?? [];
 export const officeName = (data: AppData, id: string) =>
-  data.offices.find((o) => o.id === id)?.name ?? data.access?.memberOffices.find((o) => o.id === id)?.name ?? id;
+  data.offices.find((o) => o.id === id)?.name ??
+  data.access?.memberOffices.find((o) => o.id === id)?.name ??
+  id;
 
 // ---------- people they support (D17: a scope of people, additive to any role; critic P3, P9, P17) ----------
-export function supportedAgents(data: AppData, userId: string | undefined): Array<{ personId: string; via: "team" | "assistant"; label: string }> {
+export function supportedAgents(
+  data: AppData,
+  userId: string | undefined,
+): Array<{ personId: string; via: "team" | "assistant"; label: string }> {
   const a = data.access;
   if (!a || !userId || !isActive(data, userId)) return [];
   const out: Array<{ personId: string; via: "team" | "assistant"; label: string }> = [];
@@ -179,7 +226,8 @@ export function supportedAgents(data: AppData, userId: string | undefined): Arra
     if (t.clientId !== SUMMIT || t.leadId !== userId) continue;
     for (const m of t.memberIds) {
       const p = personOfUser(data, m);
-      if (p && isActive(data, m) && m !== userId) out.push({ personId: p.id, via: "team", label: t.name });
+      if (p && isActive(data, m) && m !== userId)
+        out.push({ personId: p.id, via: "team", label: t.name });
     }
   }
   for (const d of a.delegations) {
@@ -208,39 +256,116 @@ export interface AccessAnswer {
   reasons: Array<{ code: ReasonCode; text: string }>;
 }
 const srcText = (s: Src | undefined) =>
-  !s ? "" : s.by === "feed" ? "set by the association's roster feed" : s.by === "upgrade" ? "carried over by the upgrade" : s.by === "seed" ? "set at setup" : `set by ${s.who ?? "a person"}${s.locked ? " (locked against the feed)" : ""}`;
-export const archiveFor = (data: AppData, txId: string, personId: string): ArchiveCopy | undefined =>
+  !s
+    ? ""
+    : s.by === "feed"
+      ? "set by the association's roster feed"
+      : s.by === "upgrade"
+        ? "carried over by the upgrade"
+        : s.by === "seed"
+          ? "set at setup"
+          : `set by ${s.who ?? "a person"}${s.locked ? " (locked against the feed)" : ""}`;
+export const archiveFor = (
+  data: AppData,
+  txId: string,
+  personId: string,
+): ArchiveCopy | undefined =>
   data.access?.archives.find((x) => x.txId === txId && x.forPersonId === personId);
 
-export function txAccess(data: AppData, actor: Person, tx: Transaction, client: ClientContext = "all", personalLocked = false): AccessAnswer {
+export function txAccess(
+  data: AppData,
+  actor: Person,
+  tx: Transaction,
+  client: ClientContext = "all",
+  personalLocked = false,
+): AccessAnswer {
   // 1. Phase 5: the person's own client is another client's data (critic P14: the split is the first rule).
   if (tx.owner === "personal") {
-    if (tx.agentId !== actor.id) return { can: false, reasons: [{ code: "personal-other", text: "Another person's personal transaction: only its owner sees it." }] };
-    if (personalLocked) return { can: false, reasons: [{ code: "personal-locked", text: "Their personal client is out of reach until they confirm it's them (signed in through an organisation)." }] };
-    if (client === "brokerage") return { can: false, reasons: [{ code: "personal-owner", text: `Their own, but the list is showing ${CLIENT_NAME} only.` }] };
-    return { can: true, reasons: [{ code: "personal-owner", text: "Their own personal transaction (their own client, not the brokerage's)." }] };
+    if (tx.agentId !== actor.id)
+      return {
+        can: false,
+        reasons: [
+          {
+            code: "personal-other",
+            text: "Another person's personal transaction: only its owner sees it.",
+          },
+        ],
+      };
+    if (personalLocked)
+      return {
+        can: false,
+        reasons: [
+          {
+            code: "personal-locked",
+            text: "Their personal client is out of reach until they confirm it's them (signed in through an organisation).",
+          },
+        ],
+      };
+    if (client === "brokerage")
+      return {
+        can: false,
+        reasons: [
+          {
+            code: "personal-owner",
+            text: `Their own, but the list is showing ${CLIENT_NAME} only.`,
+          },
+        ],
+      };
+    return {
+      can: true,
+      reasons: [
+        {
+          code: "personal-owner",
+          text: "Their own personal transaction (their own client, not the brokerage's).",
+        },
+      ],
+    };
   }
-  if (client === "personal") return { can: false, reasons: [{ code: "none", text: "The list is showing their personal client only." }] };
-  if (tx.status === "released") return { can: false, reasons: [{ code: "released", text: "Released to a departing agent: no longer in the brokerage's pipeline." }] };
+  if (client === "personal")
+    return {
+      can: false,
+      reasons: [{ code: "none", text: "The list is showing their personal client only." }],
+    };
+  if (tx.status === "released")
+    return {
+      can: false,
+      reasons: [
+        {
+          code: "released",
+          text: "Released to a departing agent: no longer in the brokerage's pipeline.",
+        },
+      ],
+    };
   const reasons: AccessAnswer["reasons"] = [];
   const u = summitUser(data, actor.id);
   const ua = u ? data.access?.users[u.id] : undefined;
   // 2. Own files, unless an Edition-rule move left the file with the office (D16, critic P1).
   if (tx.agentId === actor.id) {
     const arc = archiveFor(data, tx.id, actor.id);
-    if (arc) reasons.push({ code: "left-office", text: `They left ${officeName(data, tx.officeId)}; the file stayed with the office and they have an archive copy (${arc.at.slice(0, 10)}).` });
+    if (arc)
+      reasons.push({
+        code: "left-office",
+        text: `They left ${officeName(data, tx.officeId)}; the file stayed with the office and they have an archive copy (${arc.at.slice(0, 10)}).`,
+      });
     else reasons.push({ code: "own", text: "They are the agent on this file." });
   }
   // 3. Role scope.
   const role = u ? roleOfUser(data, u.id) : undefined;
   const scope: Scope = role?.scope ?? (can(actor, "tx.viewAll") ? "all" : "own");
   const roleName = role?.name ?? ROLE_LABEL[actor.role];
-  if (scope === "all") reasons.push({ code: "scope-all", text: `Role ${roleName}: ${SCOPE_LABEL.all.toLowerCase()} (role ${srcText(ua?.roleSrc)}).` });
+  if (scope === "all")
+    reasons.push({
+      code: "scope-all",
+      text: `Role ${roleName}: ${SCOPE_LABEL.all.toLowerCase()} (role ${srcText(ua?.roleSrc)}).`,
+    });
   if (scope === "offices") {
     const offices = u?.officeIds ?? [actor.officeId];
     if (offices.includes(tx.officeId)) {
       const primary = offices[0] === tx.officeId;
-      reasons.push({ code: "scope-offices", text: `Role ${roleName} sees files in their offices; ${officeName(data, tx.officeId)} is their ${primary ? "primary" : "secondary"} office (${srcText(ua?.officeSrc[tx.officeId])}).` });
+      reasons.push({
+        code: "scope-offices",
+        text: `Role ${roleName} sees files in their offices; ${officeName(data, tx.officeId)} is their ${primary ? "primary" : "secondary"} office (${srcText(ua?.officeSrc[tx.officeId])}).`,
+      });
     }
   }
   // 4. People they support.
@@ -248,10 +373,18 @@ export function txAccess(data: AppData, actor: Person, tx: Transaction, client: 
     if (s.personId !== tx.agentId) continue;
     // Support reaches only what the agent still has: not a file they left with an office (D16).
     if (archiveFor(data, tx.id, s.personId)) continue;
-    reasons.push(s.via === "team" ? { code: "team", text: `They lead ${s.label}, and the agent is on that team.` } : { code: "assistant", text: `The agent named them as an assistant.` });
+    reasons.push(
+      s.via === "team"
+        ? { code: "team", text: `They lead ${s.label}, and the agent is on that team.` }
+        : { code: "assistant", text: `The agent named them as an assistant.` },
+    );
   }
   const can_ = reasons.some((r) => r.code !== "left-office");
-  if (!reasons.length) reasons.push({ code: "none", text: `Not their file, not in their scope (${SCOPE_LABEL[scope].toLowerCase()}), and they don't support its agent.` });
+  if (!reasons.length)
+    reasons.push({
+      code: "none",
+      text: `Not their file, not in their scope (${SCOPE_LABEL[scope].toLowerCase()}), and they don't support its agent.`,
+    });
   return { can: can_, reasons };
 }
 
@@ -270,7 +403,14 @@ export interface MovePreview {
   files: Array<{ txId: string; address: string; outcome: string }>;
   becomesPrimary: boolean;
 }
-export function previewMove(data: AppData, clientId: string, userId: string, from: string, to: string | null, makePrimary: boolean): MovePreview {
+export function previewMove(
+  data: AppData,
+  clientId: string,
+  userId: string,
+  from: string,
+  to: string | null,
+  makePrimary: boolean,
+): MovePreview {
   const c = clientById(data, clientId);
   const edition = c?.edition ?? "pro";
   const lite = edition === "lite";
@@ -281,11 +421,29 @@ export function previewMove(data: AppData, clientId: string, userId: string, fro
   const files =
     clientId === SUMMIT
       ? data.transactions
-          .filter((t) => t.agentId === person?.id && t.officeId === from && t.status !== "released" && !archiveFor(data, t.id, person.id))
-          .map((t) => ({ txId: t.id, address: t.address, outcome: lite ? "Moves with the agent; the office keeps an archive copy" : "Stays with the office; the agent gets an archive copy" }))
+          .filter(
+            (t) =>
+              t.agentId === person?.id &&
+              t.officeId === from &&
+              t.status !== "released" &&
+              !archiveFor(data, t.id, person.id),
+          )
+          .map((t) => ({
+            txId: t.id,
+            address: t.address,
+            outcome: lite
+              ? "Moves with the agent; the office keeps an archive copy"
+              : "Stays with the office; the agent gets an archive copy",
+          }))
       : (data.access?.memberTx ?? [])
           .filter((t) => t.clientId === clientId && t.agentId === userId && t.officeId === from)
-          .map((t) => ({ txId: t.id, address: t.address, outcome: lite ? "Moves with the agent; the office keeps an archive copy" : "Stays with the office; the agent gets an archive copy" }));
+          .map((t) => ({
+            txId: t.id,
+            address: t.address,
+            outcome: lite
+              ? "Moves with the agent; the office keeps an archive copy"
+              : "Stays with the office; the agent gets an archive copy",
+          }));
   return { edition, rule, files, becomesPrimary: makePrimary || to === null ? makePrimary : false };
 }
 
@@ -300,7 +458,8 @@ export interface FeedPlanLine {
   outcome: "apply" | "keep-locked" | "replace-person-change" | "end";
   personChange?: Src;
 }
-const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+const sameSet = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((x, i) => x === b[i]);
 export function planFeedSync(data: AppData): FeedPlanLine[] {
   const a = data.access;
   if (!a) return [];
@@ -312,11 +471,26 @@ export function planFeedSync(data: AppData): FeedPlanLine[] {
       const name = `${su.firstName} ${su.lastName}`;
       const ua = a.users[su.id];
       if (row.status === "inactive" && su.status === "active") {
-        out.push({ clientId: SUMMIT, userId: su.id, name, field: "status", before: "active", after: "inactive", outcome: "end" });
+        out.push({
+          clientId: SUMMIT,
+          userId: su.id,
+          name,
+          field: "status",
+          before: "active",
+          after: "inactive",
+          outcome: "end",
+        });
         continue;
       }
       if (!sameSet(row.officeIds, su.officeIds)) {
-        const personSrcs = su.officeIds.map((o) => ua?.officeSrc[o]).filter((s): s is Src => Boolean(s && s.by === "person"));
+        // A person's change counts whether they added the office (still there) or took it out (the feed re-adds it).
+        const touched = [
+          ...su.officeIds.filter((o) => !row.officeIds.includes(o)).map((o) => ua?.officeSrc[o]),
+          ...row.officeIds
+            .filter((o) => !su.officeIds.includes(o))
+            .map((o) => ua?.officeRemoved?.[o]),
+        ];
+        const personSrcs = touched.filter((s): s is Src => Boolean(s && s.by === "person"));
         const locked = personSrcs.find((s) => s.locked);
         const pc = personSrcs[0];
         out.push({
@@ -335,9 +509,38 @@ export function planFeedSync(data: AppData): FeedPlanLine[] {
     const mu = a.memberUsers.find((m) => m.id === row.userId);
     if (!mu) continue;
     const name = `${mu.firstName} ${mu.lastName}`;
-    if (row.status === "inactive" && mu.status === "active") out.push({ clientId: mu.clientId, userId: mu.id, name, field: "status", before: "active", after: "inactive", outcome: "end" });
-    if (!sameSet(row.officeIds, mu.officeIds)) out.push({ clientId: mu.clientId, userId: mu.id, name, field: "office", before: mu.officeIds.map((o) => officeName(data, o)).join(" + "), after: row.officeIds.map((o) => officeName(data, o)).join(" + "), outcome: "apply" });
-    if (row.role && row.role !== mu.role) out.push({ clientId: mu.clientId, userId: mu.id, name, field: "role", before: ROLE_LABEL[mu.role], after: ROLE_LABEL[row.role], outcome: "apply" });
+    // After an upgrade the brokerage is Broker Pro: the feed brings membership and offices, never roles (P20, critic X4).
+    const pro = managesOwnUsers(clientById(data, mu.clientId));
+    if (row.status === "inactive" && mu.status === "active")
+      out.push({
+        clientId: mu.clientId,
+        userId: mu.id,
+        name,
+        field: "status",
+        before: "active",
+        after: "inactive",
+        outcome: "end",
+      });
+    if (!sameSet(row.officeIds, mu.officeIds))
+      out.push({
+        clientId: mu.clientId,
+        userId: mu.id,
+        name,
+        field: "office",
+        before: mu.officeIds.map((o) => officeName(data, o)).join(" + "),
+        after: row.officeIds.map((o) => officeName(data, o)).join(" + "),
+        outcome: "apply",
+      });
+    if (!pro && row.role && row.role !== mu.role)
+      out.push({
+        clientId: mu.clientId,
+        userId: mu.id,
+        name,
+        field: "role",
+        before: ROLE_LABEL[mu.role],
+        after: ROLE_LABEL[row.role],
+        outcome: "apply",
+      });
   }
   return out;
 }
@@ -371,18 +574,60 @@ export function previewUpgrade(data: AppData, fromId: string): UpgradePreview | 
   const people = a.memberUsers.filter((m) => m.clientId === fromId && m.status === "active");
   const rows: UpgradeRow[] = people.map((m) => {
     const sameLwa = pre.find((p) => p.lwaId && p.lwaId === m.lwaId);
-    const sameEmailOnly = pre.find((p) => norm(p.email) === norm(m.email) && p.lwaId !== m.lwaId);
+    const sameEmailOnly = pre.find(
+      (p) => norm(p.email) === norm(m.email) && p.lwaId !== m.lwaId && p.distinctFrom !== m.id,
+    );
     const role = ROLE_LABEL[m.role];
     const before = `${from.name} on the member benefit · ${EDITION_LABEL[from.edition]} · ${role} · signs in with ${m.signIn}`;
     const after = `${from.name} (Broker OS) · ${EDITION_LABEL.pro} · ${role} · same Lone Wolf Account, same sign-in`;
-    if (!m.lwaId) return { user: m, before, after, account: "none", note: "Never claimed an account: gets the same invitation flow as today, into the new client." };
-    if (sameEmailOnly) return { user: m, before, after, account: "conflict", note: "Onboarding already set this email up with a different account. Confirm which account is theirs before the upgrade runs." };
-    if (sameLwa) return { user: m, before, after, account: "matched", note: "Already set up by onboarding with this same account: matched, not duplicated." };
-    return { user: m, before, after, account: "kept", note: "Keeps their account and sign-in; their association membership and member benefits stay as they are." };
+    if (!m.lwaId && sameEmailOnly)
+      return {
+        user: m,
+        before,
+        after,
+        account: "matched",
+        note: "Never claimed an account here, and onboarding already set one up on this email: they get that one, not a second.",
+      };
+    if (!m.lwaId)
+      return {
+        user: m,
+        before,
+        after,
+        account: "none",
+        note: "Never claimed an account: gets the same invitation flow as today, into the new client.",
+      };
+    if (sameEmailOnly && sameEmailOnly.lwaId)
+      return {
+        user: m,
+        before,
+        after,
+        account: "conflict",
+        note: "Onboarding already set this email up with a different account. Confirm which account is theirs before the upgrade runs.",
+      };
+    if (sameLwa)
+      return {
+        user: m,
+        before,
+        after,
+        account: "matched",
+        note: "Already set up by onboarding with this same account: matched, not duplicated.",
+      };
+    return {
+      user: m,
+      before,
+      after,
+      account: "kept",
+      note: "Keeps their account and sign-in; their association membership and member benefits stay as they are.",
+    };
   });
   const conflicts = rows.filter((r) => r.account === "conflict").length;
   const done = Boolean(from.upgradedTo);
-  const blockers = [...(done ? ["Already upgraded."] : []), ...(conflicts ? [`${conflicts} account conflict${conflicts > 1 ? "s" : ""} to resolve first.`] : [])];
+  const blockers = [
+    ...(done ? ["Already upgraded."] : []),
+    ...(conflicts
+      ? [`${conflicts} account conflict${conflicts > 1 ? "s" : ""} to resolve first.`]
+      : []),
+  ];
   return {
     from,
     to: { id: toId, name: `${from.name} (Broker OS)` },
@@ -397,12 +642,26 @@ export function previewUpgrade(data: AppData, fromId: string): UpgradePreview | 
 }
 
 // ---------- memberships of a person, edition first (feature edition-access) ----------
-export function membershipsOf(data: AppData, personId: string): Array<{ client: string; edition: Edition; role: string; how: string }> {
+export function membershipsOf(
+  data: AppData,
+  personId: string,
+): Array<{ client: string; edition: Edition; role: string; how: string }> {
   const out: Array<{ client: string; edition: Edition; role: string; how: string }> = [];
   const u = summitUser(data, personId);
-  if (u) out.push({ client: CLIENT_NAME, edition: "pro", role: roleOfUser(data, u.id)?.name ?? ROLE_LABEL[u.roleId], how: "Summit's own Broker OS client" });
+  if (u)
+    out.push({
+      client: CLIENT_NAME,
+      edition: "pro",
+      role: roleOfUser(data, u.id)?.name ?? ROLE_LABEL[u.roleId],
+      how: "Summit's own Broker OS client",
+    });
   const personal = (data.personalTransactions ?? []).some((t) => t.agentId === personId);
-  out.push({ client: "Personal", edition: "agent", role: "Owner", how: personal ? "Their own client, their own transactions" : "Their own client (empty)" });
+  out.push({
+    client: "Personal",
+    edition: "agent",
+    role: "Owner",
+    how: personal ? "Their own client, their own transactions" : "Their own client (empty)",
+  });
   return out;
 }
 
@@ -412,12 +671,18 @@ export { lwaNow };
 export function accessMirror(data: AppData) {
   const offices: Record<string, string[]> = {};
   const supports: Record<string, string[]> = {};
-  if (!data.access || !data.lwa) return { offices, supports };
+  const scopes: Record<string, Scope> = {};
+  const left = (data.access?.archives ?? [])
+    .filter((x) => x.forPersonId)
+    .map((x) => `${x.txId}:${x.forPersonId}`);
+  if (!data.access || !data.lwa) return { offices, supports, scopes, left };
   for (const u of data.lwa.users) {
     if (!u.personId || u.status !== "active") continue;
     offices[u.personId] = [...u.officeIds];
     const s = supportedAgents(data, u.id).map((x) => x.personId);
     if (s.length) supports[u.personId] = s;
+    const r = roleOfUser(data, u.id);
+    if (r) scopes[u.personId] = r.scope;
   }
-  return { offices, supports };
+  return { offices, supports, scopes, left };
 }

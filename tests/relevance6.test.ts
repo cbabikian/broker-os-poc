@@ -43,10 +43,22 @@ describe("phase 6 trace", () => {
   });
   it("every feature has a walk, and every walk starts as a seeded persona", () => {
     const seed = buildSeed();
-    for (const id of FEATURE_IDS_6) expect(ACCESS_SCENARIOS.some((s) => s.feature === id), id).toBe(true);
+    for (const id of FEATURE_IDS_6)
+      expect(
+        ACCESS_SCENARIOS.some((s) => s.feature === id),
+        id,
+      ).toBe(true);
     for (const s of ACCESS_SCENARIOS) {
-      expect(seed.people.some((p) => p.id === s.persona), s.id).toBe(true);
-      if (s.start.to === "/transactions/$txId") expect(seed.transactions.some((t) => t.id === (s.start as { params: { txId: string } }).params.txId)).toBe(true);
+      expect(
+        seed.people.some((p) => p.id === s.persona),
+        s.id,
+      ).toBe(true);
+      if (s.start.to === "/transactions/$txId")
+        expect(
+          seed.transactions.some(
+            (t) => t.id === (s.start as { params: { txId: string } }).params.txId,
+          ),
+        ).toBe(true);
     }
   });
 });
