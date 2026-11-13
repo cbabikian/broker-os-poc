@@ -38,7 +38,9 @@ export function enrichPhase8(d: AppData): AppData {
   }
   // Deals posted before this run get the entry they would have had, from the same figures the page shows.
   for (const t of d.transactions) {
-    if (t.funding?.postedAt && !t.funding.posting) t.funding.posting = postingSnapshot(d, t, "grace", t.funding.postedAt);
+    // Build critic X3: the seed has no such deal today (deals seeded as paid carry no payout request), so the panel
+    // says so; this keeps saved or later-seeded posted deals consistent, with the person who approved the stage.
+    if (t.funding?.postedAt && !t.funding.posting) t.funding.posting = postingSnapshot(d, t, t.stages.find((s) => s.id === "funding")?.by ?? "grace", t.funding.postedAt);
   }
   return d;
 }

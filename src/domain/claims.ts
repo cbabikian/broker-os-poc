@@ -26,7 +26,8 @@ export const DRAFT_NOTE = "Draft positioning (v2), not approved. Built so it can
 export const LINE = "Run the brokerage, not the spreadsheets.";
 export const SUBLINE = "Agents start the file, staff approve it, and commission pays from it. Entered once, checked before payout, posted to your books.";
 /** Shown next to the sub-line itself, not only in the footer (plan critic P3). */
-export const SUBLINE_STATUS = "Where Broker OS is going. Posting to your books and one joined file are in development; this prototype simulates them.";
+/** PM critic B1 (run 8): the caveat covers the whole sub-line, not two parts of it. */
+export const SUBLINE_STATUS = "Where Broker OS is going, not what you can buy today. Today these are separate Lone Wolf products and none are joined: joining them is in development. This prototype shows them joined on fictional data and simulates posting to your books.";
 export const WHAT = "Broker OS joins Lone Wolf's own forms, signing, broker review, commission and trust accounting into one deal file with one sign-in, and posts the result to QuickBooks or Lone Wolf Back Office.";
 export const AUDIENCE = "For independent, multi-office brokerages with a back-office team: agents do their own paperwork, staff review, approve and pay.";
 export const LEAD_MEASURE = "Add agents without adding back-office staff";
@@ -39,12 +40,12 @@ export const AFFILIATE = {
 
 export const CLAIMS: Claim[] = [
   // The pain (no customer names, no numbers)
-  { id: "pain-typed", section: "pain", text: "Each closing is typed three times: the file, the commission sheet, the books.", walk: { id: "ledger", step: "close" } },
+  { id: "pain-typed", section: "pain", text: "Each closing is entered more than once: the file, the commission sheet, the books.", walk: { id: "ledger", step: "close" } },
   { id: "pain-chase", section: "pain", text: "Staff chase agents for paperwork, and files start late.", walk: { id: "rules", step: "flags" } },
   { id: "pain-checklist", section: "pain", text: "One checklist for every kind of deal, and exemptions by phone.", walk: { id: "rules", step: "land" } },
   { id: "pain-cap", section: "pain", text: "Caps are tracked by hand, and agents keep asking where they stand.", walk: { id: "pay", step: "agent" } },
   { id: "pain-onboard", section: "pain", text: "A new agent is set up in several systems, tracked on paper.", walk: { id: "people", step: "pipeline" } },
-  { id: "pain-notices", section: "pain", text: "Policy changes go out by email, and nobody knows who read them.", walk: { id: "people", step: "ack" } },
+  { id: "pain-notices", section: "pain", text: "Policy changes go out by email, and nobody knows who read them.", walk: { id: "people", step: "readers" } },
   { id: "pain-logins", section: "pain", text: "Agents sign in to several systems to do one deal.", inDevelopment: true },
   // Pillar 1: Rules
   { id: "rules-set", section: "rules", text: "Set your policies once", walk: { id: "rules", step: "policies" } },
@@ -55,7 +56,7 @@ export const CLAIMS: Claim[] = [
   { id: "rules-mls", section: "rules", text: "A live listing feed for the deadline", inDevelopment: true, simulatedAt: { id: "rules", step: "flags" } },
   // Pillar 2: Pay
   { id: "pay-cap", section: "pay", text: "Commission and cap applied on the deal as the payout is approved", walk: { id: "pay", step: "second" } },
-  { id: "pay-file", section: "pay", text: "The payout approved in the file that was reviewed", walk: { id: "ledger", step: "payout" } },
+  { id: "pay-file", section: "pay", text: "The payout approved from the reviewed file's own figures", walk: { id: "ledger", step: "payout" } },
   { id: "pay-told", section: "pay", text: "Agent and broker told the moment an agent caps", walk: { id: "pay", step: "broker" } },
   { id: "pay-books", section: "pay", text: "The entry posted to QuickBooks or Lone Wolf Back Office", inDevelopment: true, simulatedAt: { id: "ledger", step: "entry" } },
   { id: "pay-correct", section: "pay", text: "A posted entry is corrected by reversing and replacing it, never by editing it", inDevelopment: true, simulatedAt: { id: "ledger", step: "correct" } },
@@ -75,12 +76,12 @@ export const CLAIMS: Claim[] = [
   { id: "aff-export", section: "affiliate", text: "Your files, rules and agent records export on request and stay with your brokerage if you leave", inDevelopment: true },
   { id: "aff-beside", section: "affiliate", text: "Works beside the tools your brand supplies, including the reports it asks you for", inDevelopment: true },
   { id: "aff-join", section: "affiliate", text: "If you already own Lone Wolf forms and accounting, they join into one file", inDevelopment: true, simulatedAt: { id: "ledger", step: "entry" } },
-  { id: "aff-notices", section: "affiliate", text: "Policy notices your agents confirm, with a record of who has", walk: { id: "people", step: "notice" } },
+  { id: "aff-notices", section: "affiliate", text: "Policy notices your agents confirm, with a record of who has", walk: { id: "people", step: "readers" } },
   // Measures (targets, no number yet). The first is the lead measure.
   { id: "m-lead", section: "measure", text: `${LEAD_MEASURE} (agents per operations staff member)`, target: true },
-  { id: "m-typed", section: "measure", text: "Times a closing is typed: one", target: true },
+  { id: "m-typed", section: "measure", text: "Times a closing is entered after the agent's file: none", target: true },
   { id: "m-first", section: "measure", text: "Files approved the first time they are submitted", target: true },
-  { id: "m-cap", section: "measure", text: "Payouts approved with the wrong cap: none", target: true },
+  { id: "m-cap", section: "measure", text: "No payout approved with the wrong cap", target: true },
   { id: "m-setup", section: "measure", text: "Days to set up a new agent", target: true },
 ];
 
@@ -99,7 +100,11 @@ export interface StatusRow {
   /** How the prototype shows it: built here, simulated, or only named. */
   protoKind: "shown" | "simulated" | "named" | "none";
 }
-export const STATUS_ABOVE = "Today these are separate Lone Wolf products. They are not yet one connected file. Broker OS is the work of joining them.";
+/** PM critic B3 (run 8): say how much is new product, not only integration. Counted from the rows below. */
+export const statusAbove = () => {
+  const have = STATUS.filter((r) => r.today).length, fresh = STATUS.length - have;
+  return `${have} of these ${STATUS.length} steps exist today, as separate Lone Wolf products. ${fresh} are new. None are joined yet. Broker OS is the work of building the new ones and joining all ${STATUS.length}.`;
+};
 export const STATUS_SOURCE = "Available today: Lone Wolf's capability baseline as of 2026-10-30. Joined: nothing is yet. In this prototype: fictional data; simulated rows send nothing anywhere.";
 export const STATUS: StatusRow[] = [
   { id: "st-forms", step: "Forms and e-signature", today: "zipForm, Authentisign", proto: { id: "ledger", step: "file" }, protoKind: "named" },

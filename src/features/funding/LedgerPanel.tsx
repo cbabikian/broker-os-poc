@@ -7,14 +7,15 @@ import { useState } from "react";
 import { BookOpen } from "lucide-react";
 import { Btn, Card, Chip, PersonChip } from "@/components/kit";
 import { correctPosting } from "@/domain/actions";
-import { money, personOf, relDay } from "@/domain/format";
-import { DEDUCTIONS, ledgerDeals, ledgerFor, TARGET_LABEL, type LedgerEntry } from "@/domain/ledger";
+import { personOf, relDay } from "@/domain/format";
+import { centsText, DEDUCTIONS, ledgerDeals, ledgerFor, TARGET_LABEL, type LedgerEntry } from "@/domain/ledger";
 import { canIn, visibleTransactions } from "@/domain/permissions";
 import { useActor, useData, useSession } from "@/domain/store";
 import type { DeductionKind, Transaction } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
 
-const dollars = (c: number) => money(c / 100);
+/** Build critic X1: ledger amounts are cents and are shown to the cent, so the net always matches the lines. */
+const dollars = centsText;
 const KIND_LABEL: Record<LedgerEntry["kind"], string> = { posting: "Posted", reversal: "Reversal", replacement: "Replacement" };
 
 function Entry({ e }: { e: LedgerEntry }) {
@@ -23,13 +24,13 @@ function Entry({ e }: { e: LedgerEntry }) {
     <div className={`rounded-lg border border-border p-3 text-sm ${e.superseded ? "opacity-60" : ""}`} data-ledger-entry={e.kind} data-superseded={e.superseded ? "yes" : "no"}>
       <div className="flex flex-wrap items-center gap-2">
         <Chip tone={e.kind === "reversal" ? "warn" : e.superseded ? "muted" : "ok"}>{KIND_LABEL[e.kind]}{e.superseded ? " · reversed" : ""}</Chip>
-        <span className="text-xs text-muted-foreground">would post to {TARGET_LABEL[e.target]} · {relDay(e.at, data.now)} · by {personOf(data, e.by)?.name ?? e.by}</span>
+        <span className="text-xs text-muted-foreground">would post to {TARGET_LABEL[e.target]} · {relDay(data.now, e.at)} · by {personOf(data, e.by)?.name ?? e.by}</span>
       </div>
       {e.correction && <p className="mt-1 text-xs">Why: {e.correction.reason}</p>}
       <table className="mt-2 w-full text-[13px]">
         <tbody>
           <tr><td>Gross commission</td><td className="text-right tabular-nums">{dollars(e.grossCents)}</td></tr>
-          {e.lines.map((l, i) => <tr key={i}><td className="text-muted-foreground">− {l.label} → {l.to}</td><td className="text-right tabular-nums">{dollars(l.cents)}</td></tr>)}
+          {e.lines.map((l, i) => <tr key={i}><td className="text-muted-foreground">{e.kind === "reversal" ? "" : "− "}{l.label} → {l.to}</td><td className="text-right tabular-nums">{dollars(l.cents)}</td></tr>)}
           <tr className="border-t border-border font-semibold"><td>Agent net</td><td className="text-right tabular-nums" data-ledger-net>{dollars(e.agentNetCents)}</td></tr>
         </tbody>
       </table>
@@ -87,7 +88,7 @@ export function LedgerPanel() {
       <p className="mb-3 max-w-3xl text-sm text-muted-foreground">
         What each approved payout would post to the brokerage's ledger. Nothing is sent to QuickBooks or Back Office from this prototype, and the figures are stand-ins for the accounting system's. The connection is in development.
       </p>
-      {deals.length === 0 && <p className="text-sm text-muted-foreground">No payout has been approved and posted yet.</p>}
+      {deals.length === 0 && <p className="text-sm text-muted-foreground">No entries yet. An entry appears here when a payout is approved in this demo; deals seeded as already paid have none.</p>}
       <div className="grid gap-3 lg:grid-cols-2">
         {deals.map((t) => {
           const entries = ledgerFor(data, t);

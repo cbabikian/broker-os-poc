@@ -15,6 +15,11 @@ export interface CriticFinding {
 
 export const CRITIC_RUNS = [
   {
+    date: "2026-11-13",
+    scope: "Run 8 (story v2, draft positioning), plan P1–P16, build X1–X16, product-marketing critic (repeat test) and a buyer test",
+    file: "products/broker-os/poc-v8/critic-2026-11-13-lab-8.md",
+  },
+  {
     date: "2026-11-11",
     scope: "Phase 7 (story), plan P1–P18, build X1–X13, re-check N1–N4, product-marketing critic (repeat test passed)",
     file: "products/broker-os/poc-v7/critic-2026-11-11-lab-7.md",
@@ -79,6 +84,50 @@ const f = (
 ): CriticFinding => ({ id, sev, state, text });
 
 export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
+  // ---- Run 8 (story v2), 2026-11-13: plan critic P1–P16 (before code), build critic X1–X16, product-marketing critic M1–M23, buyer test B
+  "ledger-posting": [
+    f("P1", "blocker", "fixed", "Plan: a posted entry must be frozen when it is posted, or a later change to the deal or plan rewrites history. The posting is a snapshot; tested."),
+    f("X1", "major", "fixed", "Entries are cents but were shown in whole dollars, so a $12.50 correction made the net stop matching the lines. Ledger amounts show to the cent, on screen and in history."),
+    f("X2", "major", "fixed", "A returned fee had no upper bound. A return can't exceed the fees charged on the entry, and never gives back the brokerage's split."),
+    f("X3", "major", "fixed", "The backfill for deals already paid never fires on this seed, and its test was empty. The panel now says deals seeded as paid have no entry; the test builds the case."),
+    f("X4", "major", "fixed", "The panel ignored office scope: an office manager saw another office's entry. Staff see entries only for offices they cover; tested with a payout approver from another office (X8)."),
+    f("X9", "minor", "open", "After a correction the payout card above still shows the approved net while the entry below shows the corrected one."),
+    f("X14", "minor", "accepted", "A correction is allowed on a filed deal, on purpose: figures change after the file is closed."),
+    f("B1", "major", "open", "Buyer test: only fee deductions can be corrected. Split and cap corrections, the ones a payout team needs, are not built and say so."),
+    f("B2", "major", "open", "Buyer test: the commission figures are mocked stand-ins for Back Office, so the entry shows a shape, not a calculation a buyer could check."),
+  ],
+  "walk-form-to-ledger": [
+    f("M4", "blocker", "fixed", "The walk said the deal was 'typed once' but nobody is seen typing it: the file is seeded and forms are outside the prototype. It now says nothing was entered again after the agent's file, and that starting the file from the signed form is in development."),
+    f("X7", "major", "fixed", "The agent step opened Overview while its note described the history. It opens the History tab; the cap sentence was removed."),
+    f("X13", "minor", "open", "The new deal gives the walk's agent a third closing on the same day, while the Pay walk still says two."),
+    f("B3", "major", "open", "Buyer test: the payout request in earlier phases shows figures 'typed on the request', which a buyer reads as a second entry. Not reconciled with this walk's claim."),
+  ],
+  "story-v2-page": [
+    f("P3", "blocker", "fixed", "Plan: the hero line needs its status next to it, and the page a draft marker. Both shown; tested."),
+    f("M1", "blocker", "fixed", "The caveat under the sub-line named two things as in development while the table said nothing is joined. The caveat now covers the whole sub-line. The sub-line itself is Dan's draft and is unchanged."),
+    f("M2", "blocker", "fixed", "The footer implied anything not marked In development was available. It now says nothing on the page can be bought as one connected product today."),
+    f("X6", "major", "fixed", "'What it is' and the affiliate sub-line were present-tense claims outside the claims file. Both carry an In development label; tested."),
+    f("M10", "major", "fixed", "Every walk ended on the same sentence about the lead measure. Each now says how its own measure saves staff time."),
+    f("M5", "major", "open", "Too many status words (In development, Simulated, Shown, Named, Separate products today, Target). A three-state legend was proposed; not done."),
+    f("M7", "major", "open", "The one-deal walk leads the page but is not a pillar, and its promise overlaps Pay's. Left for Dan: it is a positioning choice."),
+    f("M12", "major", "open", "The page has no ask (a pilot, a meeting). Left for Dan."),
+    f("M13", "major", "open", "No dates on In development; trust accounting is named but never shown; the page does not answer 'why pay to join products I already own'."),
+    f("B4", "major", "open", "Buyer test verdict: a second meeting only with a dated commitment for the QuickBooks posting and their own deals run through a real commission engine."),
+  ],
+  "status-table": [
+    f("P2", "blocker", "fixed", "Plan: 'available today' must not read as 'connected'. Three separate columns; the joined column is always In development; tested."),
+    f("M3", "blocker", "fixed", "'Broker OS is the work of joining them' hid how much is new. The line above the table now counts the steps that exist today and the ones that are new, from the rows."),
+    f("M6", "major", "open", "The joined column says In development on every row, and the rows don't match the pillar bullets one for one."),
+  ],
+  "affiliate-variant": [
+    f("M11", "major", "open", "The variant is the same page with one block added, three of its four claims are unbuilt, and 'whatever the brand supplies' can read as an exit kit. Data ownership under a franchise agreement needs legal review before any of it is said outside."),
+  ],
+  "walk-measures": [
+    f("P4", "blocker", "fixed", "Plan: claims pointed at step numbers, which move when a walk is re-cut. Steps have stable ids; tested."),
+    f("X5", "major", "fixed", "Two See it links landed on a step that did not show the claim (who has read a notice). The People walk has a step for the sender's list again, and both claims point at it."),
+    f("M8", "major", "open", "The Rules walk never approves a file, so it does not reach its own measure (files approved first time)."),
+    f("M9", "major", "open", "The People walk tells three stories (setup, notice, leaving) and enters the new agent twice (invitation, then onboarding)."),
+  ],
   // ---------- Phase 7 (lab run 7): build X1–X13, re-check N1–N4 (fresh subagents on the diff, no evidence files) ----------
   "walk-rules": [
     { id: "X1", sev: "blocker", text: "Non-exemptible items could be exempted through the domain actions; refused now unless the rule is exemptible (waivers keep their path).", state: "fixed" },

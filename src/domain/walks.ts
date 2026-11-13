@@ -66,16 +66,17 @@ const exemptibleRule = (d: AppData) => {
 const LINE = "Run the brokerage, not the spreadsheets.";
 /** The lead measure, said the same way at the end of every walk. A target: nothing here measures it. */
 export const LEAD = "add agents without adding back-office staff (agents per operations staff member)";
-const ladder = (m: string) => `Target for this walk, not measured in a prototype: ${m}. It is one of the ways a brokerage can ${LEAD}.`;
+/** PM critic M10 (run 8): each walk says HOW its measure lets a brokerage add agents without adding staff. */
+const ladder = (m: string, how: string) => `Target for this walk, not measured in a prototype: ${m}. ${how} That is how a brokerage can ${LEAD}.`;
 const payoutStaff = (d: AppData) => who(d, "stage.funding", "sat");
 const COURIER = { kind: "courier" as const, cents: 5000, reason: "Title company deducted a courier fee at closing" };
 
 export const WALKS: Walk[] = [
   {
-    id: "ledger", pillar: "One deal", title: "One deal, entered once", promise: "The form is the file that pays", measure: "times a closing is typed (one, where a brokerage types it three times today)",
+    id: "ledger", pillar: "One deal", title: "One deal, entered once", promise: "The form is the file that pays", measure: "times a closing is entered after the agent's file (none)",
     steps: [
       { id: "cap", title: "Farah has $600 left on her cap", persona: () => "farah", nav: () => ({ to: "/", hash: "cap" }),
-        notice: `${LINE} One deal, start to books. Farah joined in October, so her $10,000 cap is prorated to $2,500; $600 is left. Today she closes 1208 Larkspur Trail.` },
+        notice: `${LINE} One deal, start to books. Farah joined in October, so her $10,000 cap is prorated to $2,500; $600 is left. This walk follows her closing at 1208 Larkspur Trail.` },
       { id: "file", title: "The file she started is the file that gets paid", persona: () => "farah", nav: () => ({ to: "/transactions/$txId", params: { txId: WALK_LEDGER } }),
         notice: "The file says where it started: the listing agreement she signed. Forms and signing are Lone Wolf products outside this prototype, so that step is named here, not shown. Her documents were reviewed as they landed.",
         act: { label: "Submit the file", run: () => as("farah", () => A.submitForReview(WALK_LEDGER)), done: (d) => tx(d, WALK_LEDGER)?.lane !== "submission_required" } },
@@ -88,10 +89,10 @@ export const WALKS: Walk[] = [
           as(who(d0, "stage.confirmation", "sat"), () => A.completeStage(WALK_LEDGER, "confirmation"));
         }, done: (d) => stageDone(d, WALK_LEDGER, "confirmation") } },
       { id: "request", title: "Farah asks to be paid, from the file", persona: () => "farah", nav: () => ({ to: "/transactions/$txId", params: { txId: WALK_LEDGER } }),
-        notice: "The request carries the file's own figures. There is no second form to fill in and no commission sheet.",
+        notice: "The request is made from the file and carries its figures: the price, the commission and her plan. No commission sheet is kept beside it.",
         act: { label: "Request the payout", run: () => as("farah", () => A.requestFunding(WALK_LEDGER)), done: (d) => Boolean(tx(d, WALK_LEDGER)?.funding) } },
       { id: "payout", title: "The cap is applied on the deal", persona: payoutStaff, nav: () => ({ to: "/payouts", hash: WALK_LEDGER }),
-        notice: "Her plan would take $900 on this closing. Only $600 is left on her cap, so the brokerage's share is cut to $600 as the payout is approved. The page shows all three figures.",
+        notice: "Her plan would take $900 on this closing. Only $600 is left on her cap, so the brokerage's share is limited to $600 as the payout is approved. The page shows all three: the plan's $900, the $600 left, and the $600 taken.",
         act: { label: "Approve the payout", run: () => as(payoutStaff(getState().data), () => A.postCDA(WALK_LEDGER)), done: (d) => Boolean(tx(d, WALK_LEDGER)?.funding?.posting) } },
       { id: "entry", title: "The entry for the books", persona: payoutStaff, nav: () => ({ to: "/payouts", hash: `ledger-${WALK_LEDGER}` }),
         notice: "This is the entry the approved payout would create in the brokerage's ledger: gross, the brokerage's share, fees, the agent's net. Simulated: nothing is sent to an accounting system from this prototype, and the connection is in development." },
@@ -99,10 +100,10 @@ export const WALKS: Walk[] = [
         notice: "The title company deducted a $50 courier fee at closing. The posted entry is never edited: it is reversed and replaced, with who, when and why, and the fee is charged to the agent's net. Split and cap corrections are not built.",
         act: { label: "Record the correction", run: () => as(payoutStaff(getState().data), () => void A.correctPosting(WALK_LEDGER, COURIER)),
           done: (d) => (d.ledgerCorrections ?? []).some((c) => c.txId === WALK_LEDGER) } },
-      { id: "agent", title: "Farah sees the same trail", persona: () => "farah", nav: () => ({ to: "/transactions/$txId", params: { txId: WALK_LEDGER } }),
-        notice: "Her file's history shows the cap reached on this deal and the corrected net. Her cap is still at 100% after the correction. She has not phoned anyone to ask." },
-      { id: "close", title: "Typed once", persona: () => "melissa", nav: () => ({ to: "/payouts", hash: `ledger-${WALK_LEDGER}` }),
-        notice: `The deal was typed once, by the agent. Review, the cap, the payout and the entry all came from that file; today the same closing is keyed again into a commission sheet and again into the books. ${ladder("times a closing is typed: one")}` },
+      { id: "agent", title: "Farah sees the same trail", persona: () => "farah", nav: () => ({ to: "/transactions/$txId", params: { txId: WALK_LEDGER }, search: { tab: "history" } }),
+        notice: "Her file's history shows the payout approved with the cap applied, and the correction with its reason and her new net. She has not phoned anyone to ask." },
+      { id: "close", title: "Entered once", persona: () => "melissa", nav: () => ({ to: "/payouts", hash: `ledger-${WALK_LEDGER}` }),
+        notice: `Nothing was entered again after the agent's file: review, the cap, the payout and the entry for the books all read from it. Starting that file from the signed form is in development and is not shown here. ${ladder("times a closing is entered after the agent's file: none", "Every closing that is not entered again is time the payout and accounting staff get back.")}` },
     ],
   },
   {
@@ -129,7 +130,7 @@ export const WALKS: Walk[] = [
         act: { label: "Request an exemption", run: () => as("jordan", () => { const r = exemptibleRule(getState().data); if (r) A.requestExemption(LAND, r.id, "Signed IABS already on file from this seller's listing with us last spring"); }),
           done: (d) => (tx(d, LAND)?.exemptions.length ?? 0) > 0 } },
       { id: "none", title: "And none where it doesn't", persona: () => "jordan", nav: () => ({ to: "/transactions/$txId", params: { txId: LAND }, search: { tab: "documents" } }),
-        notice: `Items the brokerage marked as never exempt have no exemption button. ${ladder("files approved the first time they are submitted")}` },
+        notice: `Items the brokerage marked as never exempt have no exemption button. ${ladder("files approved the first time they are submitted", "Every file approved first time is a file staff do not send back and review again.")}` },
     ],
   },
   {
@@ -159,12 +160,12 @@ export const WALKS: Walk[] = [
         notice: "The cap is read as the payout is approved: the brokerage takes its full $450, leaving $150.",
         act: { label: "Approve the first payout", run: () => as(payoutStaff(getState().data), () => A.postCDA(WALK_PAY_A)), done: (d) => { const l = d.capLedger ?? []; const ia = l.findIndex((e) => e.txId === WALK_PAY_A), ib = l.findIndex((e) => e.txId === WALK_PAY_B); return ia >= 0 && (ib < 0 || ia < ib); } } },
       { id: "second", title: "The second is cut to what's left", persona: payoutStaff, nav: () => ({ to: "/payouts", hash: WALK_PAY_B }),
-        notice: "The plan would take $600; only $150 is left, so the brokerage's share is cut to $150. Nothing to refund to the agent later.",
+        notice: "The plan would take $600; only $150 is left, so the brokerage's share is limited to $150. Nothing to refund to the agent later.",
         act: { label: "Approve the second payout", run: () => as(payoutStaff(getState().data), () => A.postCDA(WALK_PAY_B)), done: (d) => stageDone(d, WALK_PAY_B, "funding") } },
       { id: "broker", title: "Her broker is told", persona: () => "melissa", nav: () => ({ to: "/tasks" }),
         notice: "The managing broker gets a task the moment Farah caps. No spreadsheet, no morning report." },
       { id: "agent", title: "Farah sees 100%", persona: () => "farah", nav: () => ({ to: "/", hash: "cap" }),
-        notice: `Farah gets the same notice and sees her cap at 100%: the rest of her year pays at her post-cap share. ${ladder("payouts approved with the wrong cap: none")}` },
+        notice: `Farah gets the same notice and sees her cap at 100%: the rest of her year pays at her post-cap share. ${ladder("no payout approved with the wrong cap", "No wrong caps means no refunds and no cap spreadsheet to keep.")}` },
     ],
   },
   {
@@ -195,16 +196,18 @@ export const WALKS: Walk[] = [
         notice: "A change reaches every agent from the brokerage, with a record of who read it.",
         act: { label: "Send the notice", run: () => as("melissa", () => A.sendNotice({ title: NOTICE, body: "Start the file in Broker OS within 48 hours of a listing going on the market or a purchase going under contract.", audience: { officeIds: ["aus"], roles: ["agent"] }, requireAck: true })),
           done: (d) => d.notices.some((n) => n.title === NOTICE) } },
-      { id: "ack", title: "Noah confirms, and Melissa can see who has", persona: (d) => noahPerson(d) ?? "jordan", nav: () => ({ to: "/notices" }),
-        notice: "One click for the agent, and it is on his record. The sender's view lists who has confirmed and who hasn't.",
+      { id: "ack", title: "Noah confirms", persona: (d) => noahPerson(d) ?? "jordan", nav: () => ({ to: "/notices" }),
+        notice: "One click for the agent, and it is on his record.",
         act: { label: "Acknowledge", run: () => { const d = getState().data; const n = d.notices.find((x) => x.title === NOTICE); const p = noahPerson(d); if (n && p) as(p, () => A.ackNotice(n.id)); },
           done: (d) => { const n = d.notices.find((x) => x.title === NOTICE); const p = noahPerson(d); return Boolean(n && p && n.acks[p]); } } },
+      { id: "readers", title: "Melissa sees who has confirmed", persona: () => "melissa", nav: () => ({ to: "/notices" }),
+        notice: "The sender's view lists who has confirmed and who hasn't. Nobody is chased by email to find out." },
       { id: "leave", title: "When an agent leaves", persona: () => "melissa", nav: () => ({ to: "/onboarding", search: { tab: "agents" } }),
         notice: "Grant is leaving. His working files go to the managing broker; files already in review stay for the broker to settle. The list shows where each file went.",
         act: { label: "Record Grant's departure", run: () => as("melissa", () => { const id = A.startOffboarding({ personId: "agent-15", reason: "Joined another brokerage", lastDay: getState().data.now.slice(0, 10), reassignTo: "melissa" }); if (id) A.runOffboarding(id); }),
           done: (d) => Boolean(d.offboardings.find((o) => o.personId === "agent-15")?.retainedUntil) } },
       { id: "kept", title: "Kept for the retention period", persona: () => "melissa", nav: () => ({ to: "/onboarding", search: { tab: "agents" } }),
-        notice: `The brokerage keeps Grant's files for its retention period (five years by default, set in your policies). ${ladder("days to set up a new agent")}` },
+        notice: `The brokerage keeps Grant's files for its retention period (five years by default, set in your policies). ${ladder("days to set up a new agent", "An agent set up from one invitation and one checklist takes no extra back-office hours in any office.")}` },
     ],
   },
 ];

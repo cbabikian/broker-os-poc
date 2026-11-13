@@ -5,6 +5,7 @@ import { FEATURES_4C } from "./features.4c";
 import { FEATURES_5 } from "./features.5";
 import { FEATURES_6 } from "./features.6";
 import { FEATURES_7 } from "./features.7";
+import { FEATURES_8 } from "./features.8";
 import type { FeatureTrace, SourceKey } from "./types";
 
 /**
@@ -886,5 +887,6 @@ FEATURES.push(...FEATURES_4C);
 FEATURES.push(...FEATURES_5);
 FEATURES.push(...FEATURES_6);
 FEATURES.push(...FEATURES_7);
+FEATURES.push(...FEATURES_8);
 
 export const featureById = (id: string) => FEATURES.find((f) => f.id === id);

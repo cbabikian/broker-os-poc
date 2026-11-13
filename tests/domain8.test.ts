@@ -6,9 +6,9 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as A from "../src/domain/actions";
-import { AFFILIATE, AUDIENCE, CLAIMS, LINE, STATUS, STATUS_ABOVE, SUBLINE, SUBLINE_STATUS, WHAT, type StepRef } from "../src/domain/claims";
-import { balances, correctionProblem, ledgerDeals, ledgerFor, standing } from "../src/domain/ledger";
-import { visibleTransactions } from "../src/domain/permissions";
+import { AFFILIATE, AUDIENCE, CLAIMS, LINE, STATUS, statusAbove, SUBLINE, SUBLINE_STATUS, WHAT, type StepRef } from "../src/domain/claims";
+import { balances, centsText, correctionProblem, ledgerDeals, ledgerFor, refundable, standing } from "../src/domain/ledger";
+import { can, canIn, visibleTransactions } from "../src/domain/permissions";
 import { enrichPhase8, WALK_LEDGER } from "../src/domain/seed.8";
 import { getState, resetDemo, update } from "../src/domain/store";
 import * as W from "../src/domain/walks";
@@ -58,8 +58,12 @@ describe("Correction after posting: reverse and replace, never edit", () => {
   beforeEach(() => W.replayTo("ledger", W.stepIndex("ledger", "correct")));
   it("refused for the agent, for staff of another office, without a reason, for zero, for the wrong sign, below zero, and before posting", () => {
     as("farah"); expect(A.correctPosting(WALK_LEDGER, COURIER).ok).toBe(false);
-    const other = data().people.find((p) => !p.inactive && p.role !== "broker" && p.officeId !== "sat" && p.role !== "agent" && !W.who(data(), "stage.funding", "sat").includes(p.id))!;
+    // Build critic X8: someone who CAN approve payouts, in another office only.
+    const other = data().people.find((p) => !p.inactive && can(p, "stage.funding") && !canIn(p, "stage.funding", "sat"))!;
+    expect(other, "a payout approver from another office exists in the seed").toBeDefined();
     as(other.id); expect(A.correctPosting(WALK_LEDGER, COURIER).ok, other.id).toBe(false);
+    // Build critic X4: and they don't see this office's entry either; the deal's own agent and its office's staff do.
+    expect(ledgerDeals(visibleTransactions(data(), other, "all"), other).some((t) => t.id === WALK_LEDGER), other.id).toBe(false);
     as(staff());
     expect(A.correctPosting(WALK_LEDGER, { ...COURIER, reason: " " }).ok).toBe(false);
     expect(A.correctPosting(WALK_LEDGER, { ...COURIER, cents: 0 }).ok).toBe(false);
@@ -67,6 +71,12 @@ describe("Correction after posting: reverse and replace, never edit", () => {
     expect(A.correctPosting(WALK_LEDGER, { ...COURIER, cents: -5000 }).ok).toBe(false); // a deduction is positive
     expect(A.correctPosting(WALK_LEDGER, { kind: "returned", cents: 5000, reason: "Fee returned by title" }).ok).toBe(false); // a return is negative
     expect(A.correctPosting(WALK_LEDGER, { ...COURIER, cents: 99_999_900 }).ok).toBe(false);
+    // Build critic X2: a return is bounded by the fees charged; X11: only the listed deductions.
+    expect(A.correctPosting(WALK_LEDGER, { kind: "returned", cents: -99_999_900, reason: "Far more than was charged" }).ok).toBe(false);
+    expect(A.correctPosting(WALK_LEDGER, { kind: "returned", cents: -(refundable(standing(data(), tx(WALK_LEDGER))!) + 1), reason: "One cent more than the fees" }).ok).toBe(false);
+    expect(A.correctPosting(WALK_LEDGER, { kind: "toString" as never, cents: 5000, reason: "Not a listed deduction" }).ok).toBe(false);
+    // Build critic X1: amounts are shown to the cent.
+    expect(centsText(1250)).toBe("$12.50"); expect(centsText(-820500)).toBe("-$8,205.00");
     expect(correctionProblem(data(), tx("tx-w7-a"), "courier", 5000, "not posted yet")).toMatch(/hasn't been posted/);
     expect(data().ledgerCorrections).toEqual([]);
   });
@@ -177,7 +187,14 @@ describe("Corporate page v2: every claim and every status row is honest about wh
   it("steps that say what they show: a claim about posting or correcting is never marked as shown, only simulated (P2, P3)", () => {
     for (const c of CLAIMS.filter((x) => x.section !== "pain" && /post|ledger|books|QuickBooks|correct/i.test(x.text))) expect(Boolean(c.walk), c.id).toBe(false);
     expect(SUBLINE_STATUS).toMatch(/in development/i);
-    expect(STATUS_ABOVE).toMatch(/not yet one connected file/);
+    expect(statusAbove()).toMatch(/None are joined yet/);
+    // PM critic B3: the count of new steps is said, and is counted from the table.
+    expect(STATUS.length).toBe(13);
+    expect(statusAbove()).toContain(`${STATUS.filter((x) => !x.today).length} are new`);
+    // Build critic X6: the two sentences outside CLAIMS carry a label where they are rendered.
+    const page = readFileSync("src/routes/broker-os.tsx", "utf8");
+    expect(page).toMatch(/\{WHAT\} <Pill kind="dev">In development/);
+    expect(page).toMatch(/hero\.subline\}\{affiliate && <> <Pill kind="dev">In development/);
     expect(readFileSync("src/routes/broker-os.tsx", "utf8")).toMatch(/data-col="joined"><Pill kind="dev">In development/);
   });
   it("status table: a named product wherever something is available today, a real step wherever the prototype shows it", () => {
@@ -194,7 +211,7 @@ describe("Corporate page v2: every claim and every status row is honest about wh
   });
   it("no competitor, customer or franchise brand is named, and the affiliate variant never criticises a brand (P16)", () => {
     const page = readFileSync("src/routes/broker-os.tsx", "utf8");
-    const text = [LINE, SUBLINE, SUBLINE_STATUS, WHAT, AUDIENCE, STATUS_ABOVE, ...Object.values(AFFILIATE), ...CLAIMS.map((c) => c.text), ...STATUS.flatMap((r) => [r.step, r.today ?? ""]),
+    const text = [LINE, SUBLINE, SUBLINE_STATUS, WHAT, AUDIENCE, statusAbove(), ...Object.values(AFFILIATE), ...CLAIMS.map((c) => c.text), ...STATUS.flatMap((r) => [r.step, r.today ?? ""]),
       ...W.WALKS.flatMap((w) => [w.title, w.promise, w.measure, ...w.steps.flatMap((s) => [s.title, s.notice, s.act?.label ?? ""])])].join("\n");
     for (const n of ["SkySlope", "dotloop", "Dotloop", "BoldTrail", "Brokermint", "Paperless", "Lofty", "Rechat", "Docusign", "DocuSign", "Brokerage Engine", "kvCORE",
       "RE/MAX", "REMAX", "Keller", "Coldwell", "Century 21", "Berkshire", "Royal LePage", "eXp", "Compass", "Sotheby", "Weichert", "HomeLife", "Intero",

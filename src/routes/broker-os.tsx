@@ -8,7 +8,7 @@
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Play } from "lucide-react";
-import { AFFILIATE, AUDIENCE, CLAIMS, DRAFT_NOTE, LEAD_MEASURE, LINE, STATUS, STATUS_ABOVE, STATUS_SOURCE, SUBLINE, SUBLINE_STATUS, WHAT, type Claim, type StepRef } from "@/domain/claims";
+import { AFFILIATE, AUDIENCE, CLAIMS, DRAFT_NOTE, LEAD_MEASURE, LINE, STATUS, statusAbove, STATUS_SOURCE, SUBLINE, SUBLINE_STATUS, WHAT, type Claim, type StepRef } from "@/domain/claims";
 import { WALKS, replayTo, stepIndex, type WalkId } from "@/domain/walks";
 import { useStartWalk, useWalkNav } from "@/features/story/CoachBar";
 import { getState } from "@/domain/store";
@@ -79,7 +79,7 @@ function CorporatePage() {
 
       <section className="mx-auto max-w-6xl px-4 pb-14 pt-6 md:px-8">
         <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight md:text-6xl" data-testid="hero-line">{hero.line}</h1>
-        <p className="mt-5 max-w-2xl text-lg text-white/85" data-testid="subline">{hero.subline}</p>
+        <p className="mt-5 max-w-2xl text-lg text-white/85" data-testid="subline">{hero.subline}{affiliate && <> <Pill kind="dev">In development</Pill></>}</p>
         {affiliate && <p className="mt-3 max-w-2xl text-lg text-white/85">{LINE} {SUBLINE}</p>}
         <p className="mt-2 max-w-2xl text-sm text-amber-200" data-testid="subline-status">{SUBLINE_STATUS}</p>
         <p className="mt-5 max-w-2xl text-base font-semibold text-sky-200" data-testid="audience">{hero.audience}</p>
@@ -106,14 +106,14 @@ function CorporatePage() {
         )}
 
         <section className="mx-auto max-w-6xl px-4 py-14 md:px-8">
-          <h2 className="text-2xl font-bold">The deal is typed three times, and the rule is enforced by chasing</h2>
+          <h2 className="text-2xl font-bold">Every deal is entered more than once, and rules only hold when staff chase</h2>
           <ul className="mt-5 grid gap-x-10 md:grid-cols-2">{by("pain").map((c) => <ClaimLine key={c.id} c={c} />)}</ul>
         </section>
 
         <section className="bg-slate-50">
           <div className="mx-auto max-w-6xl px-4 py-14 md:px-8">
             <h2 className="text-2xl font-bold">What it is</h2>
-            <p className="mt-3 max-w-3xl text-[17px]" data-testid="what-it-is">{WHAT}</p>
+            <p className="mt-3 max-w-3xl text-[17px]" data-testid="what-it-is">{WHAT} <Pill kind="dev">In development</Pill></p>
             <div className="mt-8 grid gap-5 md:grid-cols-3">
               {PILLARS.map((p, i) => (
                 <div key={p.id} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6" data-testid={`pillar-${p.id}`}>
@@ -132,7 +132,7 @@ function CorporatePage() {
 
         <section className="mx-auto max-w-6xl px-4 py-14 md:px-8" data-testid="status-table">
           <h2 className="text-2xl font-bold">What is real today</h2>
-          <p className="mt-2 max-w-3xl text-[15px] font-semibold" data-testid="status-above">{STATUS_ABOVE}</p>
+          <p className="mt-2 max-w-3xl text-[15px] font-semibold" data-testid="status-above">{statusAbove()}</p>
           <div className="mt-5 overflow-x-auto">
             <table className="w-full min-w-[720px] border-collapse text-left text-sm">
               <thead>
@@ -194,7 +194,7 @@ function CorporatePage() {
       </main>
 
       <footer className="mx-auto max-w-6xl px-4 py-8 text-sm text-white/70 md:px-8" data-testid="footer">
-        Concept. Anything marked In development is not available, and nothing here is one connected product yet. The demo runs on a fictional brokerage; simulated steps send nothing to any accounting system.
+        Concept. Nothing on this page is one connected product you can buy today. See it opens this prototype; In development is not built here either. The demo runs on a fictional brokerage; simulated steps send nothing to any accounting system.
       </footer>
     </div>
   );
