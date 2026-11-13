@@ -1,3 +1,4 @@
+import { postingSnapshot } from "./ledger";
 import {
   allRules,
   applicableRules,
@@ -14,6 +15,7 @@ export * from "./actions.access";
 import { aiOn as aiShownFor } from "./aiVisibility";
 export * from "./actions.lwa";
 export * from "./actions.story";
+export * from "./actions.ledger";
 import type {
   ClientContext,
   Notice,
@@ -1319,6 +1321,8 @@ export function postCDA(txId: string) {
           });
       }
     }
+    // Run 8 (plan critic P1): freeze the entry as posted, after the cap entry so the split is the one actually taken.
+    tx.funding.posting = postingSnapshot(s.data, tx, s.session.actorId, tx.funding.postedAt);
     // Phase 3 (M2): without Back Office, Broker OS generates the CDA and contribution letters
     // (QuickBooks doesn't make a disbursement). With Back Office, Back Office issues the CDA.
     if (!s.data.settings.backOffice) {

@@ -16,7 +16,7 @@ import {
   StageTrack,
 } from "@/components/kit";
 import { advancePhase, markFellThrough } from "@/domain/actions";
-import { RequiredDetailsBanner } from "@/features/story/TxStory";
+import { RequiredDetailsBanner, StartedFrom } from "@/features/story/TxStory";
 import { dateTime, money, officeOf, personOf, relDay, shortDate, txKind } from "@/domain/format";
 import { brokerOSOn, strictFor, can } from "@/domain/permissions";
 import {
@@ -245,6 +245,7 @@ function TransactionRecord() {
         <ArrowLeft className="size-4" /> Transactions
       </Link>
 
+      <StartedFrom tx={tx} />
       <RequiredDetailsBanner tx={tx} strict={strictFor(data, client, tx)} />
       {/* Header */}
       <div className="surface-card mb-4 p-5">

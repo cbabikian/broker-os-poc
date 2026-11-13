@@ -463,6 +463,8 @@ export interface Transaction {
   funding?: FundingRequest;
   /** Seeded demo story this deal tells, if any. */
   scenario?: string;
+  /** Run 8: where the file was started from, when that is outside this prototype (a Lone Wolf form). Display only. */
+  startedFrom?: string;
   /** An amendment was uploaded and the closing date hasn't been confirmed since (M1). */
   closingCheck?: { docId: string; at: string };
   /** Dual agency / in-house: the other side's file at this brokerage (M8). */
@@ -557,6 +559,8 @@ export interface FundingRequest {
   requestedSplit?: string;
   requestedTitleCompany?: string;
   referral?: { payee: string; amount: number };
+  /** Run 8: the entry as it stood when the payout was posted, frozen (plan critic P1). Simulated: nothing is sent. */
+  posting?: LedgerPosting;
   /** Where the approved CDA was posted. */
   postedTo?: "backoffice" | "quickbooks";
   postedAt?: string;
@@ -640,6 +644,8 @@ export interface AppData {
   brokerChecklist: ChecklistItem[];
   /** MLS feed (mock): active listings by our agents, to spot listings with no file. */
   mlsListings: MlsListing[];
+  /** Run 8: corrections recorded after a payout was posted (simulated ledger). */
+  ledgerCorrections?: LedgerCorrection[];
   /** Community module posts (D10). */
   posts: Post[];
   /** 4a (B): checklist / template imports with their mapping (demo CSVs only). */
@@ -913,4 +919,29 @@ export interface AiAnswer4c {
   note?: string;
   decidedBy?: string;
   decidedAt?: string;
+}
+
+
+/** Run 8 (ledger posting, simulated). Amounts are integer cents. Positive = paid to that party out of the gross. */
+export interface LedgerLine { label: string; cents: number; to: string }
+export interface LedgerPosting {
+  target: "backoffice" | "quickbooks";
+  at: string;
+  by: string;
+  grossCents: number;
+  /** Brokerage split, fees and other deductions; the agent's net is the gross less these. */
+  lines: LedgerLine[];
+  agentNetCents: number;
+}
+/** The only corrections the prototype takes: a deduction charged to (or returned to) the agent's net. */
+export type DeductionKind = "courier" | "wire" | "admin" | "warranty" | "returned";
+export interface LedgerCorrection {
+  id: string;
+  txId: string;
+  at: string;
+  by: string;
+  kind: DeductionKind;
+  /** Positive: charged to the agent (net goes down). Negative: returned to the agent. Integer cents, never zero. */
+  cents: number;
+  reason: string;
 }

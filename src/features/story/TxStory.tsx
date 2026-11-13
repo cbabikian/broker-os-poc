@@ -12,6 +12,16 @@ import type { Transaction } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
 
 /** Shown every time the file opens until the property is set (VRS p87 asked for a prompt, not a hidden field). */
+/** Run 8: where the file started, when that step is a Lone Wolf product outside this prototype. Display only. */
+export function StartedFrom({ tx }: { tx: Transaction }) {
+  if (!tx.startedFrom) return null;
+  return (
+    <p className="mb-3 rounded-lg border border-border bg-secondary px-3 py-2 text-sm" data-testid="started-from">
+      <b>Started from:</b> {tx.startedFrom}
+    </p>
+  );
+}
+
 export function RequiredDetailsBanner({ tx, strict }: { tx: Transaction; strict: boolean }) {
   const data = useData();
   const actor = useActor();

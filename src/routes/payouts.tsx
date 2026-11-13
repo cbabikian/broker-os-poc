@@ -20,6 +20,7 @@ import { FundingRequestButton } from "@/features/funding/FundingRequestButton";
 import { TraceTag } from "@/trace/TraceUI";
 import { PayoutTarget } from "@/features/story/PayoutTarget";
 import { CapEffect, CapLedgerView } from "@/features/funding/CapLedger";
+import { LedgerPanel } from "@/features/funding/LedgerPanel";
 import { AiCdaDraftPanel } from "@/features/funding/AiCdaDraft";
 import { ReconciliationPanel } from "@/features/ai/ReconciliationPanel";
 import { isAiFile } from "@/domain/ai4c";
@@ -285,12 +286,12 @@ function FundingPage() {
                         <Btn onClick={() => postCDA(t.id)}>
                           <Check className="size-4" />{" "}
                           {data.settings.backOffice
-                            ? "Send to Back Office to finalize"
-                            : "Generate CDA and letters"}
+                            ? "Approve payout: send to Back Office"
+                            : "Approve payout: generate CDA and letters"}
                         </Btn>
                       ) : (
                         <span className="text-xs text-muted-foreground">
-                          Office manager posts the CDA
+                          Office manager approves the payout
                         </span>
                       )}
                     </>
@@ -314,6 +315,7 @@ function FundingPage() {
           );
         })}
       </div>
+      <LedgerPanel />
       </>
       )}
     </FoundationShell>

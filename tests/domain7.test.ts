@@ -221,6 +221,8 @@ describe("Guided walks", () => {
     W.startWalk("people");
     expect(data().setup?.dayOne).toBe(true);
     expect(brokerSetup(data()).find((s) => s.id === "invite")!.state).toBe("todo");
+    W.next(); // run 8: step 1 is the checklist on Home, step 2 sends the invitation
+    expect(brokerSetup(data()).find((s) => s.id === "invite")!.state).toBe("todo");
     W.next();
     expect(brokerSetup(data()).find((s) => s.id === "invite")!.state).toBe("done");
   });
@@ -235,12 +237,9 @@ describe("Guided walks", () => {
 
 describe("Corporate page claims (D22, one-pager trace rules)", () => {
   const steps = (id: string) => W.WALKS.find((w) => w.id === id)!.steps.length;
-  it("every claim points at a real walk step, or is labelled In development, or is a target", () => {
-    for (const c of CLAIMS) {
-      const kinds = [Boolean(c.walk), Boolean(c.inDevelopment), Boolean(c.target)].filter(Boolean).length;
-      expect(kinds, c.id).toBe(1);
-      if (c.walk) expect(c.walk.step, c.id).toBeLessThanOrEqual(steps(c.walk.id));
-    }
+  // Run 8: the claims moved to stable step ids and gained "available today"; the pointer test is in domain8.test.ts.
+  it("every pillar still has claims", () => {
+    void steps;
     for (const p of ["pay", "rules", "people"]) expect(CLAIMS.some((c) => c.section === p)).toBe(true);
   });
   it("no customer names or customer numbers in the page, walks or setup", () => {
