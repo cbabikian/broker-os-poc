@@ -9,7 +9,7 @@ import * as A from "../src/domain/actions";
 import { capStatus, dealLines, dealShareCents, paidBeforeCents, plansIn, postedLine, takeFor } from "../src/domain/cap";
 import { cda } from "../src/domain/cda";
 import {
-  balances, capAdjustmentText, capReplay, CORRECTION_KINDS, differenceText, ledgerFor, needsCorrection, NOT_BUILT_COLLECT, OWN_PAYOUT,
+  balances, capAdjustmentText, capReplay, CORRECTION_KINDS, differenceText, ledgerFor, needsCorrection, NOT_BUILT_COLLECT, NOT_BUILT_FEE, overCapText, OWN_PAYOUT,
   payoutCard, resolveCorrection, reviewedApproved, splitCents, splitIndex, standing, type CorrectionInput,
 } from "../src/domain/ledger";
 import { WALK_PAY_A, WALK_PAY_B } from "../src/domain/seed.7";
@@ -161,13 +161,12 @@ describe("Cap position was wrong: the corrected paid-before decides the share", 
     expect(sent.map((t) => t.assigneeId).sort()).toEqual(["farah", "melissa"]);
     for (const t of sent) { expect(t.source).toBe("notice"); expect(t.txId).toBe(WALK_LEDGER); expect(t.detail).toContain(diff); expect(t.detail).toContain(NOT_BUILT_COLLECT); }
   });
-  it("refused: fractions, negatives, more than the cap, the same share, a deal with no cap, a plan with no cap", () => {
+  it("refused: fractions, negatives, the same share, a deal with no cap, a plan with no cap (a position above the cap is accepted: critic X1)", () => {
     W.replayTo("ledger", W.stepIndex("ledger", "correct"));
     const bad = (i: CorrectionInput, why: RegExp) => { const r = fix(WALK_LEDGER, i); expect(r.ok, JSON.stringify(i)).toBe(false); if (!r.ok) expect(r.error).toMatch(why); };
     const reason = WALK_CAP_FIX.reason;
     bad({ kind: "cap", capPaidBeforeCents: 2200.5, reason }, /whole cents/);
     bad({ kind: "cap", capPaidBeforeCents: -1, reason }, /whole cents/);
-    bad({ kind: "cap", capPaidBeforeCents: 250_001, reason }, /more than the cap/);
     bad({ kind: "cap", capPaidBeforeCents: 190_000, reason }, /same share/);
     bad({ kind: "cap", capPaidBeforeCents: 220_000, reason: "x" }, /Say why/);
     expect(data().ledgerCorrections).toEqual([]);
@@ -271,7 +270,11 @@ describe("Knock-on: later payouts are replayed through the cap module and flagge
     expect([WALK_LEDGER, WALK_PAY_A, WALK_PAY_B].map((id) => splitCents(now(id)))).toEqual([60_000, 0, 0]);
     for (const id of [WALK_LEDGER, WALK_PAY_A, WALK_PAY_B]) expect(needsCorrection(data(), tx(id)), id).toBeNull();
     // Larkspur should have been on a plan that takes no split: $600 comes back onto her cap.
-    expect(fix(WALK_LEDGER, { kind: "split", plan: "100% + fee", reason: WHY }).ok).toBe(true);
+    // Run 9 (critic X2): "100% + fee" carries another transaction fee, so that change is refused (Not built). The
+    // scenario needs a plan that takes no split with the standard fee: one is put in the data here.
+    expect(fix(WALK_LEDGER, { kind: "split", plan: "100% + fee", reason: WHY })).toEqual({ ok: false, error: `${NOT_BUILT_FEE}.` });
+    update((s) => void (s.data.people.find((p) => p.role === "agent" && p.plan === "70/30 split")!.plan = "Flat fee (no split)"));
+    expect(fix(WALK_LEDGER, { kind: "split", plan: "Flat fee (no split)", reason: WHY }).ok).toBe(true);
     expect(needsCorrection(data(), tx(WALK_LEDGER))).toBeNull();
     // The chain: the first later deal would take its full $450, which leaves $150 for the second.
     expect(needsCorrection(data(), tx(WALK_PAY_A))!.text).toBe("May need a correction: would now take $450.00, took $0.00");
@@ -306,9 +309,21 @@ describe("Knock-on: later payouts are replayed through the cap module and flagge
     expect(needsCorrection(data(), tx(WALK_PAY_B))!.text).toBe("May need a correction: would now take $0.00, took $150.00");
     expect(needsCorrection(data(), tx(WALK_LEDGER))).toBeNull();
     expect(paidBeforeCents(data(), WALK_PAY_B)).toBe(280_000);
-    // $2,800 is more than her $2,500 cap, so the position is entered as the cap: met.
-    expect(fix(WALK_PAY_B, { kind: "cap", capPaidBeforeCents: 250_000, reason: "Her cap was already met by the earlier deal" }).ok).toBe(true);
+    // Critic X1: $2,800 is more than her $2,500 cap, and it is the true figure: it is accepted as it is (the form
+    // pre-fills it), no position fix is invented, and the year still reads over the cap by what was really taken.
+    expect(fix(WALK_PAY_B, { kind: "cap", capPaidBeforeCents: 280_000, reason: "Her cap was already met by the earlier deal" }).ok).toBe(true);
     expect(needsCorrection(data(), tx(WALK_PAY_B))).toBeNull();
+    expect(splitCents(now(WALK_PAY_B))).toBe(0);
+    const adj = data().capLedger!.at(-1)!;
+    expect(adj.brokerageShare).toBe(-150); expect(adj.positionFix).toBeUndefined();
+    expect(paidBeforeCents(data(), WALK_PAY_B)).toBe(280_000);
+    // $1,900 + $900 on the first deal is $2,800 against a $2,500 cap: still $300 over, and the page says so.
+    expect(capStatus(data(), "farah")!.over).toBe(300);
+    expect(overCapText(capStatus(data(), "farah")!.over)).toBe("Taken this year is $300.00 over the cap. A later payout may need a correction.");
+    // Over stays until the chain is actually corrected: put the first deal back on her own plan and it clears.
+    expect(fix(WALK_PAY_A, { kind: "split", plan: "90/10 cap", reason: "It was her own plan after all" }).ok).toBe(true);
+    expect(splitCents(now(WALK_PAY_A))).toBe(45_000);
+    expect(capStatus(data(), "farah")!.over).toBe(0);
     invariants("as-of bound");
   });
 });

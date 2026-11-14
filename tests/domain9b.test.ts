@@ -7,9 +7,9 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import * as A from "../src/domain/actions";
 import { reconciliation, firstLook, aiSummaryFor } from "../src/domain/ai4c";
-import { capStatus } from "../src/domain/cap";
+import { capStatus, splitForDeal } from "../src/domain/cap";
 import { NOT_ON_A_REQUEST, requestFigures } from "../src/domain/payoutRequest";
-import { getState, resetDemo } from "../src/domain/store";
+import { getState, resetDemo, update } from "../src/domain/store";
 import { RUNS } from "../src/fixtures/ai";
 import { SCENARIOS as AI_SCENARIOS } from "../src/features/ai/scenarios";
 import { licenseExpired } from "../src/domain/requirements";
@@ -140,17 +140,53 @@ describe("3 · an AI flag that cites a plan or a cap agrees with its deal", () =
   });
 
   it("the cap line on every reconciliation is derived from the agent record and the cap module", () => {
+    const seen = new Set<boolean>();
+    const expectedCuts = [...new Set(data().transactions.filter((x) => x.aiPackageId && x.funding && reconciliation(data(), x)!.checks.some((c) => c.fact === "cap"))
+      .map((x) => splitForDeal(data(), { ...x, agentId: "farah" }, data().people.find((p) => p.id === "farah"))!.cut))].sort();
+    expect(expectedCuts.length).toBeGreaterThan(0);
     for (const t of data().transactions.filter((x) => x.aiPackageId && x.funding)) {
       const agent = data().people.find((p) => p.id === t.agentId)!;
       const cap = reconciliation(data(), t)!.checks.find((c) => c.fact === "cap");
       if (!cap) continue;
       expect(cap.sideLabel).toBe("Plan on record");
       expect(cap.requestValue, t.id).toContain(agent.plan!);
-      expect(cap.detail, t.id).toContain(`Plan on record for ${agent.name}: ${agent.plan}`);
+      // Run 9 (critic X8): the derived sentence names the plan, never a person (the documents may name another agent).
+      expect(cap.detail, t.id).toContain(`Plan on record: ${agent.plan}`);
+      for (const p of data().people) { expect(cap.detail, `${t.id} ${p.name}`).not.toContain(p.name); expect(cap.requestValue, `${t.id} ${p.name}`).not.toContain(p.name); }
       const st = capStatus(data(), agent.id);
       if (st) expect(cap.requestValue).toContain(`$${st.remaining.toLocaleString("en-US")} left`);
-      else expect(cap.requestValue).toMatch(/no cap on this plan/);
+      else { expect(cap.requestValue).toMatch(/no cap on this plan/); expect(cap.agrees, t.id).toBe(true); }
+      // Critic X9c: the capped branch runs too. The same deal on an agent with a cap plan: the value is her position,
+      // and the line agrees exactly when the cap module would not cut this deal's share.
+      const capped = { ...t, agentId: "farah" };
+      const farah = data().people.find((p) => p.id === "farah")!;
+      const fs = capStatus(data(), "farah")!;
+      const line = reconciliation(data(), capped)!.checks.find((c) => c.fact === "cap")!;
+      const sp = splitForDeal(data(), capped, farah)!;
+      expect(line.requestValue, t.id).toBe(`${farah.plan} · $${fs.remaining.toLocaleString("en-US")} left of a $${fs.cap.toLocaleString("en-US")} cap`);
+      expect(line.agrees, t.id).toBe(!sp.cut);
+      expect(line.detail, t.id).toMatch(sp.cut ? /would be cut to the remainder/ : /fits within what is left/);
+      expect(line.detail, t.id).not.toContain(farah.name);
+      seen.add(sp.cut);
     }
+    // Both outcomes of the capped branch were exercised, or the seed no longer has a deal for one of them.
+    expect([...seen].sort()).toEqual(expectedCuts);
+  });
+  it("cap tracking off: a capped plan is not said to have no cap (critic X7)", () => {
+    const t = { ...tx("tx-4c-pkg-h1"), agentId: "farah" };
+    const farah = data().people.find((p) => p.id === "farah")!;
+    update((s) => void (s.data.settings.capTracking = false));
+    const off = reconciliation(data(), t)!.checks.find((c) => c.fact === "cap")!;
+    expect(off.requestValue).toBe(`${farah.plan} · cap tracking is off`);
+    expect(off.detail).toContain(`Plan on record: ${farah.plan}. The plan has a cap, but cap tracking is off, so there is no cap position to check this commission against.`);
+    expect(off.detail).not.toMatch(/no cap on this plan|It has no cap/);
+    expect(off.agrees).toBe(true);
+    // An agent whose plan really has no cap still reads that way, module on or off.
+    const plain = reconciliation(data(), tx("tx-4c-pkg-h1"))!.checks.find((c) => c.fact === "cap")!;
+    expect(plain.requestValue).toMatch(/no cap on this plan/);
+    update((s) => void (s.data.settings.capTracking = true));
+    expect(reconciliation(data(), tx("tx-4c-pkg-h1"))!.checks.find((c) => c.fact === "cap")!.requestValue).toMatch(/no cap on this plan/);
+    expect(reconciliation(data(), t)!.checks.find((c) => c.fact === "cap")!.requestValue).toMatch(/left of a/);
   });
 
   it("move the deal to an agent on a cap plan and the same recorded flag cites that agent's plan and cap position", () => {

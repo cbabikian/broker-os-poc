@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { PiggyBank } from "lucide-react";
 import { BrokerOSTag, Card, Chip, EmptyState, PersonChip, Select, Stat } from "@/components/kit";
-import { capRoster, capStatus, splitForDeal } from "@/domain/cap";
+import { capOffices, capRoster, capStatus, splitForDeal } from "@/domain/cap";
 import { capLineNote, overCapText } from "@/domain/ledger";
 import { money, officeOf, personOf, relDay, shortDate } from "@/domain/format";
 import { useActor, useData } from "@/domain/store";
@@ -33,9 +33,11 @@ export function CapBar({ pct, hit }: { pct: number; hit: boolean }) {
 export function CapLedgerView() {
   const data = useData();
   const actor = useActor();
-  const [office, setOffice] = useState<string>(actor.role === "office_manager" ? actor.officeId : "all");
+  // Run 9 (build critic X11): only the offices whose payout ledger this person may see, and only their agents.
+  const offices = capOffices(data, actor);
+  const [office, setOffice] = useState<string>(offices.length === 1 ? offices[0]!.id : "all");
   const [open, setOpen] = useState<string | null>(null);
-  const roster = capRoster(data, office);
+  const roster = capRoster(data, office, actor);
   const near = roster.filter((r) => !r.status.hit && r.status.pct >= 80).length;
   const capped = roster.filter((r) => r.status.hit).length;
   return (
@@ -51,7 +53,7 @@ export function CapLedgerView() {
         title="Cap ledger"
         action={
           <span className="flex items-center gap-2">
-            <Select label="Office" value={office} onChange={setOffice} options={[{ value: "all", label: "All offices" }, ...data.offices.map((o) => ({ value: o.id, label: o.name }))]} />
+            <Select label="Office" value={office} onChange={setOffice} options={[...(offices.length === 1 ? [] : [{ value: "all", label: offices.length === data.offices.length ? "All offices" : "All my offices" }]), ...offices.map((o) => ({ value: o.id, label: o.name }))]} />
             <ProposedTag />
             <BrokerOSTag />
           </span>

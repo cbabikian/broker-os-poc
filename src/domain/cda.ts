@@ -14,6 +14,9 @@ import type { AppData, Person, Transaction } from "./types";
  * Run 9: every figure is worked out in integer cents and the net is the gross minus the sum of the lines, so a card
  * that lists them always foots to the cent. `amount`, `gross` and `agent` are those same cents as dollars.
  */
+/** The transaction fee a plan carries (the mock CDA's rule): $395 on a "100%" plan, $150 otherwise. */
+export const txFeeCents = (plan?: string) => (plan?.startsWith("100") ? 39500 : 15000);
+
 export function cda(tx: Transaction, agent?: Person, data?: AppData) {
   const grossCents = Math.round((tx.type === "lease" ? tx.price * 0.5 : tx.price * (tx.commissionPct / 100)) * 100);
   const n = Number(tx.id.replace(/\D/g, "").slice(-3)) || 0; // 4c ids carry letters: fall back to 0, never NaN
@@ -34,7 +37,7 @@ export function cda(tx: Transaction, agent?: Person, data?: AppData) {
       split ? split.cents : Math.round((grossCents * planPct(agent?.plan)) / 100),
       "Summit Realty",
     ),
-    line("Transaction fee", agent?.plan?.startsWith("100") ? 39500 : 15000, "Summit Realty"),
+    line("Transaction fee", txFeeCents(agent?.plan), "Summit Realty"),
     line("E&O fee", 4500, "Summit Realty"),
     ...(n % 2 === 1 ? [line("Recruiter referral (5%)", Math.round((grossCents * 5) / 100), "Referral agent")] : []),
     ...(n % 3 === 0 ? [line("Charity donation", 10000, "Summit Cares")] : []),

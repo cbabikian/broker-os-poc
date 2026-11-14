@@ -167,6 +167,16 @@ export const coversOffice = (actor: Person, officeId: string) =>
   actor.officeId === officeId ||
   officesOfPerson(actor).includes(officeId);
 
+/**
+ * Run 9 (build critic X3, X11): who sees an office's payout ledger entries, their correction reasons and its agents'
+ * cap ledger. Staff only if they can approve payouts for that office (role or per-office grant), or are a broker
+ * covering it. Never an agent-role viewer: an agent (an assistant or team lead included) sees only their own, and
+ * that is checked by the caller against the record. Compliance reviewers and transaction coordinators do not.
+ */
+export const seesPayoutLedger = (viewer: Person, officeId: string) =>
+  viewer.role !== "agent" && !viewer.inactive &&
+  (canIn(viewer, "stage.funding", officeId) || (viewer.role === "broker" && coversOffice(viewer, officeId)));
+
 /** can() plus office scope, for records that belong to one office. Per-office grants (4a C) count here. */
 /** 4c (critic X16): the deal's own agent, or a TC / broker covering its office. The one rule for panels and actions. */
 /** Phase 6 (critic X6): a file the agent left with an office (Broker Edition rule) is no longer theirs to work. */

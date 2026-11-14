@@ -128,12 +128,14 @@ describe("Guided walks, run 8", () => {
       expect(w.steps.length, w.id).toBeLessThanOrEqual(10);
       expect(new Set(w.steps.map((s) => s.id)).size, w.id).toBe(w.steps.length);
       // Run 9 (C): a short walk carries no headline measure and does not ladder to the lead measure.
-      if (w.short) { expect(w.measure, w.id).toBeUndefined(); expect(w.steps.at(-1)!.notice, w.id).not.toContain("Target for this walk"); continue; }
+      if (w.short) { expect(w.measure, w.id).toBeUndefined(); expect(w.steps.at(-1)!.notice, w.id).not.toMatch(/Target|not measured in a prototype/); continue; }
       expect(w.measure!.length, w.id).toBeGreaterThan(5);
       // Every walk ends on its measure and ladders to the lead measure, marked as a target.
       const last = w.steps.at(-1)!.notice;
-      expect(last, w.id).toContain("not measured in a prototype");
-      expect(last, w.id).toContain("agents per operations staff member");
+      // Run 9 (marketing critic M22): "<mechanism> Target, not measured in a prototype: <measure>."; the lead measure
+      // is said once, at the end of the one-deal walk, not at the end of every walk.
+      expect(last, w.id).toMatch(/\. Target, not measured in a prototype: [^.]+\./);
+      expect(last.includes("agents per operations staff member"), w.id).toBe(w.id === "ledger");
       // And opens on the line.
       expect(w.steps[0]!.notice, w.id).toContain(LINE);
     }
@@ -189,7 +191,8 @@ describe("Corporate page v2: every claim and every status row is honest about wh
       if (c.step) expect(exists(c.step), c.id).toBe(true);
       // "In this prototype" always opens a real step; the other states never carry one.
       if (c.state) expect(Boolean(c.step), c.id).toBe(c.state === "prototype");
-      if (c.standIn) expect(c.state, c.id).toBe("prototype");
+      // Run 9 (build critic X6): a pain line whose See it opens a stand-in step carries the flag too (and no state).
+      if (c.standIn && c.section !== "pain") expect(c.state, c.id).toBe("prototype");
     }
     for (const p of ["rules", "pay", "people", "pain", "why", "measure", "affiliate"]) expect(CLAIMS.some((c) => c.section === p), p).toBe(true);
     expect(CLAIMS.filter((c) => c.section === "measure")[0]!.text).toContain("agents per operations staff member");

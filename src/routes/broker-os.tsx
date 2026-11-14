@@ -4,7 +4,7 @@
  *
  * Run 9 (C): one status vocabulary, a closed list from claims.ts with a legend near the top: Available today (separate
  * product), In this prototype, Planned, and the flag "stand-in data". Measures carry no status; pain lines carry none
- * either. The status table has one row per pillar claim plus the rest of the chain, and two columns: available today,
+ * either (a pain line whose See it opens a stand-in step shows the flag only: run 9, build critic X6). The status table has one row per pillar claim plus the rest of the chain, and two columns: available today,
  * and where it is in this prototype (its own closed list of four). No competitor is named. `?for=affiliate` is the
  * franchise-affiliate variant; it never mentions a brand. Fictional demo data; no customer names, quotes or numbers.
  */
@@ -66,7 +66,7 @@ function ClaimLine({ c }: { c: Claim }) {
       <span className="min-w-0">
         {c.text}
         {kind === "state" && c.state && <StatePill state={c.state} />}
-        {kind === "state" && c.standIn && <StandIn />}
+        {c.standIn && <StandIn />}
         {c.step && <SeeIt at={c.step} />}
       </span>
     </li>

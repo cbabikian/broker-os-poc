@@ -8,6 +8,7 @@
  * reports; wants recalculation to the remainder and a notification), Gong call 41 (agents constantly ask where
  * they are on their cap), call 37 (graduated split with a cap a competitor couldn't configure), Melissa M3.
  */
+import { seesPayoutLedger } from "./permissions";
 import type { AppData, CapEntry, CapPlan, Person, Transaction } from "./types";
 
 /** Gross commission on a deal (same mock the funding page uses). */
@@ -166,10 +167,17 @@ export function splitForDeal(data: AppData, tx: Transaction, agent: Person | und
   };
 }
 
+/** The offices a viewer may pick on the cap ledger page: the ones whose payout ledger they may see. */
+export const capOffices = (data: AppData, viewer: Person) => data.offices.filter((o) => seesPayoutLedger(viewer, o.id));
 /** Agents with a cap plan, with their status, for the funding team's ledger view. */
-export function capRoster(data: AppData, officeId?: string) {
+/**
+ * Run 9 (build critic X11): with a viewer, the roster is scoped the way the payout ledger is: an agent sees only
+ * their own cap, staff only the agents of offices whose payout ledger they may see.
+ */
+export function capRoster(data: AppData, officeId?: string, viewer?: Person) {
   return data.people
     .filter((p) => p.role === "agent" && !p.inactive && p.capPlan && (!officeId || officeId === "all" || p.officeId === officeId))
+    .filter((p) => !viewer || p.id === viewer.id || seesPayoutLedger(viewer, p.officeId))
     .map((p) => ({ agent: p, status: capStatus(data, p.id)! }))
     .sort((a, b) => b.status.pct - a.status.pct);
 }

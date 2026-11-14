@@ -9,10 +9,10 @@ import { useState } from "react";
 import { BookOpen } from "lucide-react";
 import { Btn, Card, Chip, PersonChip } from "@/components/kit";
 import { correctPosting } from "@/domain/actions";
-import { paidBeforeCents, plansIn } from "@/domain/cap";
+import { paidBeforeCents } from "@/domain/cap";
 import { personOf, relDay } from "@/domain/format";
 import {
-  capAdjustmentText, centsText, CORRECTION_KINDS, DEDUCTIONS, differenceText, ledgerDeals, ledgerFor, needsCorrection, NOT_BUILT_COLLECT,
+  capAdjustmentText, centsText, CORRECTION_KINDS, DEDUCTIONS, differenceText, ledgerDeals, ledgerFor, needsCorrection, NOT_BUILT_COLLECT, NOT_BUILT_FEE, splitPlanChoices,
   OWN_PAYOUT, resolveCorrection, TARGET_LABEL, type CorrectionInput, type LedgerEntry,
 } from "@/domain/ledger";
 import { canIn, visibleTransactions } from "@/domain/permissions";
@@ -69,7 +69,8 @@ function Entry({ e }: { e: LedgerEntry }) {
 
 function CorrectForm({ tx }: { tx: Transaction }) {
   const data = useData();
-  const plans = plansIn(data);
+  // Build critic X2 (run 9): plans with another transaction fee are left out; one line below says why.
+  const { offered: plans, leftOut } = splitPlanChoices(data, tx);
   const paidBefore = paidBeforeCents(data, tx.id);
   const [kind, setKind] = useState<Kind>("fee");
   const [fee, setFee] = useState<DeductionKind>("courier");
@@ -130,7 +131,7 @@ function CorrectForm({ tx }: { tx: Transaction }) {
         </label>
         <Btn size="sm" onClick={save}>Reverse and replace</Btn>
       </div>
-      {kind === "split" && <p className="mt-1 text-xs text-muted-foreground">Applies to this deal only. Plan on the agent's record unchanged.</p>}
+      {kind === "split" && <p className="mt-1 text-xs text-muted-foreground">Applies to this deal only. Plan on the agent's record unchanged.{leftOut.length ? ` ${NOT_BUILT_FEE} (${leftOut.map((p) => p.name).join(", ")}).` : ""}</p>}
       {kind === "cap" && <p className="mt-1 text-xs text-muted-foreground">{paidBefore === null ? "This payout was not posted against a cap." : `The cap ledger has ${dollars(paidBefore)} paid before this deal. Enter what it should have been, for example when an earlier closing was not counted.`}</p>}
       {preview && (preview.ok
         ? <p className="mt-1 text-xs" data-preview>Would change the brokerage's share from {dollars(preview.fields.kind === "split" || preview.fields.kind === "cap" ? preview.fields.fromShareCents : 0)} to {dollars(preview.fields.kind === "split" || preview.fields.kind === "cap" ? preview.fields.shareCents : 0)}.</p>

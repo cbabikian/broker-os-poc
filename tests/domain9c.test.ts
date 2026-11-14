@@ -80,13 +80,21 @@ describe("Every walk: Back, Reset, any order, nothing leaks (run 9 C: the short 
   it("Back from every step restores the snapshot taken when the previous step opened", () => {
     for (const w of W.WALKS) {
       W.startWalk(w.id);
+      let opened = structuredClone(getState());
       for (let n = 2; n <= w.steps.length; n++) {
+        // Run 9 (build critic X9b): an independent copy of the state taken when the previous step OPENED, not the
+        // engine's own snapshot (which is the very object Back restores).
+        const prev = opened;
         expect(W.next(), `${w.id} ${n}`).toBe("next");
-        const prev = structuredClone(W.snapshotAt(n - 1)!);
         W.back();
         expect(getState().session.walk, `${w.id} ${n}`).toEqual({ id: w.id, step: n - 1 });
         expect(getState().data, `${w.id} ${n}`).toEqual(prev.data);
+        expect(getState().session, `${w.id} ${n}`).toEqual(prev.session);
         expect(W.next(), `${w.id} ${n} again`).toBe("next");
+        // Step n as it opened this second time (ids made by the step's action differ between runs).
+        opened = structuredClone(getState());
+        // The copy is independent: changing the store does not change it.
+        expect(opened.data).not.toBe(getState().data);
       }
       W.exitWalk();
     }
@@ -165,7 +173,7 @@ describe("Rules walk: it reaches its measure, a file approved the first time it 
     // AI pre-review of uploads is off in this walk (said in the step), so no document carries a simulated finding.
     expect(data().settings.aiOnUpload).toBe(false);
     expect(docs.every((d) => !d.aiPre)).toBe(true);
-    expect(step("rules", "none").notice).toMatch(/AI pre-review of uploads is switched off for this walk/);
+    expect(step("rules", "none").notice).toMatch(/\(AI pre-review is off in this walk\)/);
   });
   it("the last step: the agent submits and staff approve, first time, nothing sent back, each by someone allowed to", () => {
     toFinal();
@@ -296,9 +304,9 @@ describe("People walk: one story, the new agent entered once", () => {
     const last = walk("people").steps.at(-1)!;
     expect(last.id).toBe("pipeline");
     expect(last.title).toBe("Where the new agent stands");
-    expect(last.notice).toContain("Target for this walk, not measured in a prototype: days to set up a new agent.");
-    expect(last.notice).toContain("An agent set up from one invitation and one checklist takes no extra back-office hours in any office.");
-    expect(last.notice).toContain("agents per operations staff member");
+    // Run 9 (marketing critic M22): the mechanism, then the target; the lead measure is said once, on the one-deal walk.
+    expect(last.notice).toContain("An agent set up from one invitation and one checklist takes no extra back-office hours in any office. Target, not measured in a prototype: days to set up a new agent.");
+    expect(last.notice).not.toContain("agents per operations staff member");
   });
   it("onboarding starts from the invitation: name, email and office come from it, and exist once", () => {
     W.replayTo("people", W.stepIndex("people", "checklist"));
@@ -387,7 +395,8 @@ describe("Claims point at the steps' new homes", () => {
   it("every claim that pointed at a moved step points at where the step is now", () => {
     expect(at("pain-chase")).toBe("deadline:flags");
     expect(at("rules-deadline")).toBe("deadline:flags");
-    expect(at("rules-mls")).toBe("deadline:flags");
+    // Run 9 (build critic X5): a LIVE feed is Planned, so the claim opens no step; the deadline claim still does.
+    expect(at("rules-mls")).toBeUndefined();
     expect(at("pain-notices")).toBe("leaving:readers");
     expect(at("people-notice")).toBe("leaving:notice");
     expect(at("people-leave")).toBe("leaving:leave");
@@ -423,14 +432,18 @@ describe("One status vocabulary on the corporate page", () => {
     // The run 8 kinds map as agreed.
     const state = (id: string) => CLAIMS.find((c) => c.id === id)!.state;
     expect([state("why-own"), state("why-ledger")]).toEqual(["today", "today"]);
-    for (const id of ["people-crm", "people-api", "aff-export", "aff-beside"]) expect(state(id), id).toBe("planned");
-    for (const id of ["pay-books", "pay-correct", "rules-mls", "why-one", "aff-join"]) { expect(state(id), id).toBe("prototype"); expect(CLAIMS.find((c) => c.id === id)!.standIn, id).toBe(true); }
+    // Run 9 (build critic X5): the live feed, the joined file and the affiliate "they join" line are Planned, not shown.
+    for (const id of ["people-crm", "people-api", "aff-export", "aff-beside", "rules-mls", "why-one", "aff-join"]) { expect(state(id), id).toBe("planned"); expect(CLAIMS.find((c) => c.id === id)!.standIn, id).toBeUndefined(); }
+    for (const id of ["pay-books", "pay-correct"]) { expect(state(id), id).toBe("prototype"); expect(CLAIMS.find((c) => c.id === id)!.standIn, id).toBe(true); }
     expect(CLAIMS.find((c) => c.id === "pain-logins")!.step).toBeUndefined();
   });
   it("the stand-in flag is on every claim whose step is in the declared list of simulated steps, and on no other", () => {
     expect(new Set(SIMULATED_STEPS).size).toBe(SIMULATED_STEPS.length);
     for (const c of CLAIMS.filter((x) => claimKind(x) === "state")) expect(c.standIn === true, c.id).toBe(isSimulated(c.step));
-    for (const c of CLAIMS.filter((x) => claimKind(x) !== "state")) expect(c.standIn, c.id).toBeUndefined();
+    // Run 9 (build critic X6): derived for every claim with a step, pain lines included; a measure has no step.
+    for (const c of CLAIMS.filter((x) => claimKind(x) !== "state")) expect(c.standIn === true, c.id).toBe(isSimulated(c.step));
+    expect(CLAIMS.filter((c) => c.section === "pain" && c.standIn).map((c) => c.id)).toEqual(["pain-typed", "pain-chase", "pain-cap"]);
+    expect(readFileSync("src/domain/claims.ts", "utf8")).not.toMatch(/standIn: true\b(?! as const)/);
     // The list covers what it says it covers: the ledger, the cap figures, the simulated listing feed.
     for (const k of ["ledger:payout", "ledger:entry", "ledger:correct", "pay:first", "pay:second", "deadline:flags", "deadline:startflag"]) expect(SIMULATED_STEPS, k).toContain(k);
     // Every step whose own note says simulated, ledger or books, or quotes a dollar figure, is declared.
@@ -453,7 +466,8 @@ describe("One status vocabulary on the corporate page", () => {
     expect(page).not.toMatch(/<Pill\b/);
     // A state pill and the flag only on a claim that has a state; pain lines and measures get none.
     expect(page).toMatch(/kind === "state" && c\.state && <StatePill state=\{c\.state\} \/>/);
-    expect(page).toMatch(/kind === "state" && c\.standIn && <StandIn \/>/);
+    // Run 9 (build critic X6): the flag follows the step, so a pain line can carry it; a pain line never gets a state pill.
+    expect(page).toMatch(/\{c\.standIn && <StandIn \/>\}/);
     expect(page).toMatch(/\{c\.step && <SeeIt at=\{c\.step\} \/>\}/);
     const measures = page.slice(page.indexOf('by("measure")'), page.indexOf('data-testid="see-ledger-2"'));
     expect(measures).not.toMatch(/Pill|STATE_LABEL|Target</);

@@ -12,8 +12,8 @@
  * module and flagged when they would now take a different share; nothing is corrected automatically.
  */
 import { capLineCents, dealLines, paidBeforeCents, plansIn, postedLine, postingOrder, proratedCap, takeFor } from "./cap";
-import { cda } from "./cda";
-import { coversOffice } from "./permissions";
+import { cda, txFeeCents } from "./cda";
+import { seesPayoutLedger } from "./permissions";
 import type { AppData, AppliedPlan, CapCorrection, CapEntry, DeductionKind, LedgerCorrection, LedgerLine, LedgerPosting, Person, SplitCorrection, Transaction } from "./types";
 
 export const cents = (n: number) => Math.round(n * 100);
@@ -33,6 +33,7 @@ export const TARGET_LABEL = { backoffice: "Lone Wolf Back Office", quickbooks: "
 export const CORRECTION_KINDS = { fee: "Fee deduction", split: "Wrong plan applied", cap: "Cap position was wrong" } as const;
 export const OWN_PAYOUT = "You can't approve or correct your own payout";
 export const NOT_BUILT_COLLECT = "Collecting from or paying the agent: Not built";
+export const NOT_BUILT_FEE = "Not built: changing to or from a plan with a different transaction fee";
 
 export type CorrectionInput =
   | { kind: DeductionKind; cents: number; reason: string }
@@ -146,6 +147,15 @@ export function appliedPlan(data: AppData, tx: Transaction): AppliedPlan | null 
   return { name: agent.plan ?? agent.capPlan.label, brokeragePct: agent.capPlan.brokeragePct, postCapPct: agent.capPlan.postCapPct, cap: proratedCap(agent.capPlan, line.at) };
 }
 
+/** The plan the standing entry was worked out under: its latest split or cap correction's, else the agent's. */
+export const postedPlanName = (data: AppData, tx: Transaction) => appliedPlan(data, tx)?.name ?? data.people.find((p) => p.id === tx.agentId)?.plan;
+/** The plans a "wrong plan applied" correction can change this deal to, and the ones left out (another transaction fee). */
+export function splitPlanChoices(data: AppData, tx: Transaction) {
+  const fee = txFeeCents(postedPlanName(data, tx));
+  const all = plansIn(data);
+  return { offered: all.filter((p) => txFeeCents(p.name) === fee), leftOut: all.filter((p) => txFeeCents(p.name) !== fee) };
+}
+
 const splitLabel = (plan: AppliedPlan, cut: boolean, why: string) =>
   `Brokerage split (${plan.name}${plan.cap === null ? "" : `; cap module${cut ? ", cut to the remainder" : ""}`}; corrected: ${why})`;
 
@@ -181,6 +191,9 @@ export function resolveCorrection(data: AppData, tx: Transaction | undefined, in
   if (input.kind === "split") {
     const def = plansIn(data).find((p) => p.name === input.plan);
     if (!def) return no("Pick one of the plans in use at this brokerage.");
+    // Build critic X2 (run 9): only the split line is replaced, so a plan with another transaction fee would leave
+    // the posted plan's fee on the entry.
+    if (txFeeCents(def.name) !== txFeeCents(postedPlanName(data, tx))) return no(`${NOT_BUILT_FEE}.`);
     // A capped plan is capped only when the payout was posted against a cap; the cap is prorated by the agent's own join date.
     const cap = def.cap && line && was !== null ? proratedCap({ cap: def.cap.cap, brokeragePct: def.brokeragePct, postCapPct: def.cap.postCapPct, label: def.cap.label, joinedAt: agent?.capPlan?.joinedAt ?? "1970-01-01" }, line.at) : null;
     applied = { name: def.name, brokeragePct: def.brokeragePct, postCapPct: def.cap?.postCapPct ?? 0, cap };
@@ -191,7 +204,8 @@ export function resolveCorrection(data: AppData, tx: Transaction | undefined, in
     if (!line || was === null || !plan) return no("This payout wasn't posted against a cap, so there is no cap position to correct.");
     if (plan.cap === null) return no("The plan applied on this deal has no cap, so there is no cap position to correct.");
     if (!Number.isInteger(input.capPaidBeforeCents) || input.capPaidBeforeCents < 0) return no("Enter the cap paid before this deal in whole cents, zero or more.");
-    if (input.capPaidBeforeCents > cents(plan.cap)) return no(`That is more than the cap for the year (${centsText(cents(plan.cap))}).`);
+    // Build critic X1 (run 9): a position above the cap is accepted. After an earlier correction the year can truly
+    // stand past the cap; takeFor floors what is left at zero, and refusing the true figure forced a false one.
     applied = plan;
     paidBefore = input.capPaidBeforeCents;
     positionFixCents = paidBefore - was;
@@ -315,7 +329,8 @@ export function reviewedApproved(tx: Transaction): { reviewedBy?: string; approv
 }
 
 /** Deals whose ledger this person may see (P12, build critic X4): posted deals they can already see, and for staff
- *  only in the offices they cover, the same scope the Payouts list enforces. An agent sees their own. */
+ *  only in the offices whose payouts they can approve, or that they cover as a broker (seesPayoutLedger; run 9, X3).
+ *  An agent-role viewer sees only deals they are the paid agent on, never those of an agent they assist. */
 export function ledgerDeals(visible: Transaction[], viewer: Person): Transaction[] {
-  return visible.filter((t) => t.funding?.posting && (t.agentId === viewer.id || coversOffice(viewer, t.officeId)));
+  return visible.filter((t) => t.funding?.posting && (t.agentId === viewer.id || seesPayoutLedger(viewer, t.officeId)));
 }

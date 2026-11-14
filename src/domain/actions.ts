@@ -320,6 +320,8 @@ export function aiDraftCda(txId: string) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
     if (!tx?.funding || tx.funding.postedAt || !aiLicensed(s) || !allowed(s, "stage.funding", tx.officeId)) return;
+    // Run 9 (build critic X4): the own-payout rule covers the steps in front of the approval too.
+    if (tx.agentId === s.session.actorId) return;
     tx.aiCdaDraft = simulateCdaDraft(s.data, tx, now());
     meter(s, "cda_draft", tx.id);
   });
@@ -358,6 +360,8 @@ export function clearAiAnomaly(txId: string, anomalyId: string) {
     const a = tx?.aiCdaDraft?.anomalies.find((x) => x.id === anomalyId);
     if (!tx?.aiCdaDraft || !a || a.cleared || tx.aiCdaDraft.state !== "draft" || !allowed(s, "stage.funding", tx.officeId))
       return;
+    // Run 9 (build critic X4): the paid agent cannot clear a block on their own payout.
+    if (tx.agentId === s.session.actorId) return;
     a.cleared = { by: s.session.actorId, at: now() };
     tx.history.push({ at: now(), by: s.session.actorId, text: `CDA draft: "${a.title}" checked and cleared` });
   });
@@ -2530,6 +2534,8 @@ export function decideCheck(txId: string, fact: AiFact, sourceDocId: string, lin
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
     if (!tx?.funding || tx.funding.postedAt || !allowed(s, "stage.funding", tx.officeId)) return;
+    // Run 9 (build critic X4): the paid agent cannot check or clear a flag on their own payout.
+    if (tx.agentId === s.session.actorId) return;
     const rc = _reconciliation(s.data, tx);
     const c = rc?.checks.find((x) => x.fact === fact && x.source.documentId === sourceDocId && x.source.lineStart === lineStart);
     if (!c || c.decision) return;

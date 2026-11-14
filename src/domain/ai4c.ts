@@ -431,19 +431,27 @@ export function recordSide(
       // Derived at render time from the agent record and the cap module, so the flag can never name a plan or a cap
       // figure the deal's agent does not have. The cap module does the arithmetic; H only reports what it says.
       if (!agent?.plan) return none;
-      const st = data.settings.capTracking ? capStatus(data, agent.id) : null;
-      if (!st)
+      // Build critic X7 (run 9): the agent's plan decides whether there is a cap; the module being off is said as that.
+      // X8: no person's name in the sentence (the documents beside it may name another agent).
+      if (!agent.capPlan)
         return {
           value: `${agent.plan} · no cap on this plan`,
           compare: () => true,
-          detail: `Plan on record for ${agent.name}: ${agent.plan}. It has no cap, so there is no cap position to check this commission against.`,
+          detail: `Plan on record: ${agent.plan}. It has no cap, so there is no cap position to check this commission against.`,
+        };
+      const st = data.settings.capTracking ? capStatus(data, agent.id) : null;
+      if (!st)
+        return {
+          value: `${agent.plan} · cap tracking is off`,
+          compare: () => true,
+          detail: `Plan on record: ${agent.plan}. The plan has a cap, but cap tracking is off, so there is no cap position to check this commission against.`,
         };
       const sp = splitForDeal(data, tx, agent);
       const cut = Boolean(sp?.cut);
       return {
         value: `${agent.plan} · ${fmtMoney(st.remaining)} left of a ${fmtMoney(st.cap)} cap`,
         compare: () => !cut,
-        detail: `Plan on record for ${agent.name}: ${agent.plan}, with ${fmtMoney(st.remaining)} left of a ${fmtMoney(st.cap)} cap this plan year (cap ledger). ${
+        detail: `Plan on record: ${agent.plan}, with ${fmtMoney(st.remaining)} left of a ${fmtMoney(st.cap)} cap this plan year (cap ledger). ${
           st.hit
             ? "The cap is already met, so the post-cap share applies."
             : cut

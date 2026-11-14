@@ -53,7 +53,8 @@ export interface Claim {
   state?: ClaimState;
   /** The walk step that shows it ("In this prototype"), or that answers a pain line. Opens with See it. */
   step?: StepRef;
-  /** Shown beside "In this prototype": the step is in SIMULATED_STEPS. */
+  /** Derived, never written by hand (build critic X6, run 9): the claim's step is in SIMULATED_STEPS. Shown beside
+   *  "In this prototype", and beside a pain line whose See it opens such a step. */
   standIn?: true;
   /** A measure we'd agree with a brokerage in a pilot: a target, no baseline or number yet. Not a status. */
   measure?: true;
@@ -75,7 +76,7 @@ export const AFFILIATE = {
   audience: "For the owner of an independently owned office under a national or regional brand.",
 };
 
-export const CLAIMS: Claim[] = [
+const RAW: Array<Omit<Claim, "standIn">> = [
   // The pain (no customer names, no numbers). No status: a pain line may open the step that answers it.
   { id: "pain-typed", section: "pain", text: "Each closing is entered more than once: the file, the commission sheet, the books.", step: { id: "ledger", step: "close" } },
   { id: "pain-chase", section: "pain", text: "Staff chase agents for paperwork, and files start late.", step: { id: "deadline", step: "flags" } },
@@ -88,15 +89,16 @@ export const CLAIMS: Claim[] = [
   { id: "rules-set", section: "rules", text: "Set your policies once", state: "prototype", step: { id: "rules", step: "policies" } },
   { id: "rules-land", section: "rules", text: "Checklists that change with the kind of deal", state: "prototype", step: { id: "rules", step: "land" } },
   { id: "rules-details", section: "rules", text: "The details a file must have before it is submitted", state: "prototype", step: { id: "rules", step: "property" } },
-  { id: "rules-deadline", section: "rules", text: "A deadline to open the file, flagged to agent and staff", state: "prototype", step: { id: "deadline", step: "flags" }, standIn: true },
+  { id: "rules-deadline", section: "rules", text: "A deadline to open the file, flagged to agent and staff", state: "prototype", step: { id: "deadline", step: "flags" } },
   { id: "rules-exempt", section: "rules", text: "Exemptions only where your policy allows", state: "prototype", step: { id: "rules", step: "exempt" } },
-  { id: "rules-mls", section: "rules", text: "A live listing feed for the deadline", state: "prototype", step: { id: "deadline", step: "flags" }, standIn: true },
+  // Build critic X5 (run 9): the prototype reads sample listings; a LIVE feed is not built, here or anywhere.
+  { id: "rules-mls", section: "rules", text: "A live listing feed for the deadline", state: "planned" },
   // Pillar 2: Pay
-  { id: "pay-cap", section: "pay", text: "Commission and cap applied on the deal as the payout is approved", state: "prototype", step: { id: "pay", step: "second" }, standIn: true },
-  { id: "pay-file", section: "pay", text: "The payout approved from the reviewed file's own figures", state: "prototype", step: { id: "ledger", step: "payout" }, standIn: true },
-  { id: "pay-told", section: "pay", text: "Agent and broker told the moment an agent caps", state: "prototype", step: { id: "pay", step: "broker" }, standIn: true },
-  { id: "pay-books", section: "pay", text: "The entry posted to QuickBooks or Lone Wolf Back Office", state: "prototype", step: { id: "ledger", step: "entry" }, standIn: true },
-  { id: "pay-correct", section: "pay", text: "A posted entry is corrected by reversing and replacing it, never by editing it", state: "prototype", step: { id: "ledger", step: "correct" }, standIn: true },
+  { id: "pay-cap", section: "pay", text: "Commission and cap applied on the deal as the payout is approved", state: "prototype", step: { id: "pay", step: "second" } },
+  { id: "pay-file", section: "pay", text: "The payout approved from the reviewed file's own figures", state: "prototype", step: { id: "ledger", step: "payout" } },
+  { id: "pay-told", section: "pay", text: "Agent and broker told the moment an agent caps", state: "prototype", step: { id: "pay", step: "broker" } },
+  { id: "pay-books", section: "pay", text: "The entry the payout would post to QuickBooks or Lone Wolf Back Office", state: "prototype", step: { id: "ledger", step: "entry" } },
+  { id: "pay-correct", section: "pay", text: "A posted entry is corrected by reversing and replacing it, never by editing it", state: "prototype", step: { id: "ledger", step: "correct" } },
   // Pillar 3: People
   { id: "people-invite", section: "people", text: "One invitation carries role, office and products", state: "prototype", step: { id: "people", step: "invite" } },
   { id: "people-onboard", section: "people", text: "The same onboarding checklist in every office", state: "prototype", step: { id: "people", step: "second" } },
@@ -106,13 +108,14 @@ export const CLAIMS: Claim[] = [
   { id: "people-api", section: "people", text: "Agents created, moved and ended from your other systems", state: "planned" },
   // Why Lone Wolf: ownership is true today; one joined file is not, and the page says which is which.
   { id: "why-own", section: "why", text: "The forms, the signature, the broker review, the commission and the trust accounting are Lone Wolf's own products today", state: "today" },
-  { id: "why-one", section: "why", text: "Joined, the form the agent fills in is the file staff review and the file commission pays from", state: "prototype", step: { id: "ledger", step: "close" }, standIn: true },
-  { id: "why-ledger", section: "why", text: "Your general ledger stays your choice: QuickBooks or Lone Wolf Back Office", state: "today" },
+  { id: "why-one", section: "why", text: "Joined, the form the agent fills in is the file staff review and the file commission pays from", state: "planned" },
+  // X5: Back Office is Lone Wolf's own ledger; QuickBooks works today only through a connector (third party, per office).
+  { id: "why-ledger", section: "why", text: "Your general ledger stays your choice: Lone Wolf Back Office, or QuickBooks through a connector today", state: "today" },
   { id: "why-setup", section: "why", text: "A setup checklist on Home takes a new managing broker to the first invitation", state: "prototype", step: { id: "people", step: "home" } },
   // Franchise-affiliate variant (shown only on /broker-os?for=affiliate). Never about a brand.
   { id: "aff-export", section: "affiliate", text: "Your files, rules and agent records export on request and stay with your brokerage if you leave", state: "planned" },
   { id: "aff-beside", section: "affiliate", text: "Works beside the tools your brand supplies, including the reports it asks you for", state: "planned" },
-  { id: "aff-join", section: "affiliate", text: "If you already own Lone Wolf forms and accounting, they join into one file", state: "prototype", step: { id: "ledger", step: "entry" }, standIn: true },
+  { id: "aff-join", section: "affiliate", text: "If you already own Lone Wolf forms and accounting, they join into one file", state: "planned" },
   { id: "aff-notices", section: "affiliate", text: "Policy notices your agents confirm, with a record of who has", state: "prototype", step: { id: "leaving", step: "readers" } },
   // Measures (targets, no number yet). The first is the lead measure. A measure is not a status.
   { id: "m-lead", section: "measure", text: `${LEAD_MEASURE} (agents per operations staff member)`, measure: true },
@@ -121,6 +124,7 @@ export const CLAIMS: Claim[] = [
   { id: "m-cap", section: "measure", text: "No payout approved with the wrong cap", measure: true },
   { id: "m-setup", section: "measure", text: "Days to set up a new agent", measure: true },
 ];
+export const CLAIMS: Claim[] = RAW.map((c) => (isSimulated(c.step) ? { ...c, standIn: true as const } : c));
 /** What a claim is on the page: a state (with the flag), a measure, or a pain line. Exactly one. */
 export const claimKind = (c: Claim): "state" | "measure" | "pain" => (c.measure ? "measure" : c.section === "pain" ? "pain" : "state");
 

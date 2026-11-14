@@ -126,7 +126,11 @@ const LINE = "Run the brokerage, not the spreadsheets.";
 /** The lead measure, said the same way at the end of every walk. A target: nothing here measures it. */
 export const LEAD = "add agents without adding back-office staff (agents per operations staff member)";
 /** PM critic M10 (run 8): each walk says HOW its measure lets a brokerage add agents without adding staff. */
-const ladder = (m: string, how: string) => `Target for this walk, not measured in a prototype: ${m}. ${how} That is how a brokerage can ${LEAD}.`;
+/** Run 9 (marketing critic M22): the mechanism, then the target. The lead measure is said once, at the end of the one-deal walk. */
+const ladder = (m: string, how: string) => `${how} Target, not measured in a prototype: ${m}.`;
+const LEAD_ONCE = `Lead measure, also a target: ${LEAD}.`;
+/** Marketing critic M17: the Pay measure reads the same on the page, on the walk card and in the walk's last note. */
+export const PAY_MEASURE = "No payout approved with the wrong cap";
 const payoutStaff = (d: AppData) => who(d, "stage.funding", "sat");
 const COURIER = { kind: "courier" as const, cents: 5000, reason: "Title company deducted a courier fee at closing" };
 
@@ -154,24 +158,24 @@ export const WALKS: Walk[] = [
         notice: "Her plan would take $900 on this closing. Only $600 is left on her cap, so the brokerage's share is limited to $600 as the payout is approved. The page shows all three: the plan's $900, the $600 left, and the $600 taken.",
         act: { label: "Approve the payout", run: () => as(payoutStaff(getState().data), () => A.postCDA(WALK_LEDGER)), done: (d) => Boolean(tx(d, WALK_LEDGER)?.funding?.posting) } },
       { id: "entry", title: "The entry for the books", persona: payoutStaff, nav: () => ({ to: "/payouts", hash: `ledger-${WALK_LEDGER}` }),
-        notice: "This is the entry the approved payout would create in the brokerage's ledger: gross, the brokerage's share, fees, the agent's net. Stand-in data: nothing is sent to an accounting system from this prototype, and the connection is in development." },
+        notice: "This is the entry the approved payout would create in the brokerage's ledger: gross, the brokerage's share, fees, the agent's net. Stand-in data: nothing is sent to an accounting system from this prototype, and the connection is Planned." },
       { id: "correct", title: "A figure changes after posting", persona: payoutStaff, nav: () => ({ to: "/payouts", hash: `ledger-${WALK_LEDGER}` }),
         notice: "The title company deducted a $50 courier fee at closing. The posted entry is never edited: it is reversed and replaced, with who, when and why, and the fee is charged to the agent's net: $8,205.00 becomes $8,155.00. Stand-in data.",
         act: { label: "Record the correction", run: () => as(payoutStaff(getState().data), () => void A.correctPosting(WALK_LEDGER, COURIER)),
           done: (d) => (d.ledgerCorrections ?? []).some((c) => c.txId === WALK_LEDGER) } },
       // Run 9 (merge): a second correction on the same posted payout, of the cap position this time (WALK_CAP_FIX).
-      { id: "capfix", title: "Her cap position was wrong", persona: payoutStaff, nav: () => ({ to: "/payouts", hash: `ledger-${WALK_LEDGER}` }),
-        notice: "An earlier closing was not counted toward her cap, so the brokerage took $600 on this deal where $300 was due. The entry is reversed and replaced again, the cap ledger gets a matching adjustment dated to the original approval, and Farah and her broker are told. Her net goes from $8,155.00 to $8,455.00: $300.00 more from this correction, $250.00 more than the payout first approved. Collecting from or paying the agent: Not built. Stand-in data.",
+      { id: "capfix", title: "A closing from before Broker OS was missing from her cap", persona: payoutStaff, nav: () => ({ to: "/payouts", hash: `ledger-${WALK_LEDGER}` }),
+        notice: "The cause is outside Broker OS: Farah's cap history from before the brokerage moved to Broker OS was incomplete. A closing from before she joined Broker OS had not been loaded, and nobody mis-keyed anything in Broker OS. Now the missing closing has been found, and this correction is how the record is put right. Without that closing counted, the brokerage took $600 on this deal where $300 was due. The entry is reversed and replaced again, the cap ledger gets a matching adjustment dated to the original approval, and Farah and her broker are told. Her net goes from $8,155.00 to $8,455.00: $300.00 more from this correction, $250.00 more than the payout first approved. Collecting from or paying the agent: Not built. Stand-in data.",
         act: { label: "Correct the cap position", run: () => as(payoutStaff(getState().data), () => void A.correctPosting(WALK_LEDGER, WALK_CAP_FIX)),
           done: (d) => (d.ledgerCorrections ?? []).some((c) => c.txId === WALK_LEDGER && c.kind === "cap") } },
       { id: "agent", title: "Farah sees the same trail", persona: () => "farah", nav: () => ({ to: "/transactions/$txId", params: { txId: WALK_LEDGER }, search: { tab: "history" } }),
         notice: "Her file's history shows the payout approved with the cap applied, then both corrections, each with its reason: the courier fee, and the cap position with the brokerage's share going from $600.00 to $300.00. Her net is now $8,455.00. She has not phoned anyone to ask. Stand-in data." },
       { id: "close", title: "Entered once", persona: () => "melissa", nav: () => ({ to: "/payouts", hash: `ledger-${WALK_LEDGER}` }),
-        notice: `Nothing was entered again after the agent's file: review, the cap, the payout and the entry for the books all read from it. Two corrections later the standing entry still adds up: gross, less the brokerage's $300.00 and the fees, is her net of $8,455.00 (stand-in data). Starting that file from the signed form is in development and is not shown here. ${ladder("times a closing is entered after the agent's file: none", "Every closing that is not entered again is time the payout and accounting staff get back.")}` },
+        notice: `Nothing was entered again after the agent's file: review, the cap, the payout and the entry for the books all read from it. Two corrections later the standing entry still adds up: gross, less the brokerage's $300.00 and the fees, is her net of $8,455.00 (stand-in data). Starting that file from the signed form is Planned and is not shown here. ${ladder("times a closing is entered after the agent's file: none", "Every closing that is not entered again is time the payout and accounting staff get back.")} ${LEAD_ONCE}` },
     ],
   },
   {
-    id: "rules", pillar: "Rules", title: "The rule holds without anyone chasing", promise: "The file is right before it pays", measure: "files approved the first time they are submitted",
+    id: "rules", pillar: "Rules", title: "A land file, approved the first time", promise: "The file is right before it pays", measure: "files approved the first time they are submitted",
     // Run 9 (C): the simulated AI pre-review flags uploads at random; it is switched off for this walk (the
     // brokerage's own "AI on upload" setting), so the reviewer's approval in the last step is the only check on screen.
     setup: () => A.setAiOnUpload(false),
@@ -192,15 +196,15 @@ export const WALKS: Walk[] = [
         act: { label: "Request an exemption", run: () => as("jordan", () => { const r = exemptibleRule(getState().data); if (r) A.requestExemption(LAND, r.id, "Signed IABS already on file from this seller's listing with us last spring"); }),
           done: (d) => (tx(d, LAND)?.exemptions.length ?? 0) > 0 } },
       { id: "none", title: "And none where it doesn't", persona: () => "jordan", nav: () => ({ to: "/transactions/$txId", params: { txId: LAND }, search: { tab: "documents" } }),
-        notice: "Items the brokerage marked as never exempt have no exemption button, so Jordan supplies them. Weeks pass in one click here: the lot goes under contract, and he adds each document and ticks each checklist step as it comes due. AI pre-review of uploads is switched off for this walk.",
+        notice: "Items the brokerage marked as never exempt have no exemption button, so Jordan supplies them. Weeks pass in one click here: the lot goes under contract, and he adds each document and ticks each checklist step as it comes due (AI pre-review is off in this walk).",
         act: { label: "Add each document as it comes due", run: supplyLandFile, done: landReady } },
       { id: "approved", title: "Approved the first time", persona: (d) => who(d, "doc.review", tx(d, LAND)?.officeId ?? "aus"), nav: () => ({ to: "/reviews/$txId", params: { txId: LAND } }),
-        notice: `Jordan submits. The reviewer grants the exemption the rule allows and approves each document, and the broker gives final approval. Nothing is sent back, because the file could not be submitted without what it needs. This is what the measure would count. ${ladder("files approved the first time they are submitted", "Every file approved first time is a file staff do not send back and review again.")}`,
+        notice: `Jordan submits. The reviewer grants the exemption the rule allows and approves each document, and the broker gives final approval. The file could not be submitted incomplete, so the reviewer had nothing to send back for missing items. That is the share of returns this removes: a wrong or unsigned document would still be sent back. This is what the measure would count. ${ladder("files approved the first time they are submitted", "Every file approved first time is a file staff do not send back and review again.")}`,
         act: { label: "Submit, then approve", run: submitAndApproveLand, done: (d) => approvedFirstTime(d, LAND) } },
     ],
   },
   {
-    id: "pay", pillar: "Pay", title: "An agent caps mid-deal", promise: "Entered once, paid from the approved file", measure: "payouts approved with the wrong cap (none)",
+    id: "pay", pillar: "Pay", title: "An agent caps mid-deal", promise: "Entered once, paid from the approved file", measure: PAY_MEASURE,
     steps: [
       { id: "cap", title: "Farah is on a prorated cap", persona: () => "farah", nav: () => ({ to: "/", hash: "cap" }),
         notice: `${LINE} Pay: Farah joined in October, so her $10,000 cap is prorated to $2,500. She has $600 left, and two closings today.` },
@@ -231,7 +235,7 @@ export const WALKS: Walk[] = [
       { id: "broker", title: "Her broker is told", persona: () => "melissa", nav: () => ({ to: "/tasks" }),
         notice: "The managing broker gets a task the moment Farah caps. No spreadsheet, no morning report." },
       { id: "agent", title: "Farah sees 100%", persona: () => "farah", nav: () => ({ to: "/", hash: "cap" }),
-        notice: `Farah gets the same notice and sees her cap at 100%: the rest of her year pays at her post-cap share. ${ladder("no payout approved with the wrong cap", "No wrong caps means no refunds and no cap spreadsheet to keep.")}` },
+        notice: `Farah gets the same notice and sees her cap at 100%: the rest of her year pays at her post-cap share. ${ladder(PAY_MEASURE, "No wrong caps means no refunds and no cap spreadsheet to keep.")}` },
     ],
   },
   {
@@ -268,7 +272,7 @@ export const WALKS: Walk[] = [
     id: "deadline", pillar: "Rules", short: true, title: "Files not started in 48 hours", promise: "A late file is flagged to staff and to the agent",
     steps: [
       { id: "flags", title: "Staff see what has no file after 48 hours", persona: () => "melissa", nav: () => ({ to: "/", hash: "start-flags" }),
-        notice: "From the listing feed (stand-in data in this prototype; the live feed is in development): listings on the market and purchases under contract with no file after the brokerage's 48 hours." },
+        notice: "From the listing feed (stand-in data in this prototype; the live feed is Planned): listings on the market and purchases under contract with no file after the brokerage's 48 hours." },
       { id: "startflag", title: "Avery starts the flagged file", persona: () => "agent-3", nav: () => ({ to: "/", hash: "start-flags" }),
         notice: "The agent sees the same flag on Home and starts the file from it, address filled in. Nobody phones to ask where the file is.",
         act: { label: "Start the file", run: () => as("agent-3", () => void A.startFileFromMls("ML8120477")), done: (d) => Boolean(d.mlsListings.find((l) => l.mlsId === "ML8120477")?.txId) } },
@@ -332,13 +336,20 @@ export function current(): { walk: Walk; n: number; step: WalkStep } | null {
   const ws = getState().session.walk;
   const w = ws && walkById(ws.id);
   if (!w || !ws) return null;
-  return { walk: w, n: ws.step, step: w.steps[ws.step - 1]! };
+  // Build critic X10 (run 9): a saved step beyond the walk (an older, longer walk in storage) is no step at all.
+  const step = w.steps[ws.step - 1];
+  if (!step) return null;
+  return { walk: w, n: ws.step, step };
 }
 
 /** Next: do this step's action if the viewer didn't, then open the next step. Returns false if the action couldn't run. */
 export function next(): "next" | "finished" | "stuck" {
   const c = current();
-  if (!c) return "finished";
+  if (!c) {
+    // No walk, or a saved step out of range: the walk ends cleanly and the stale marker goes.
+    if (getState().session.walk) update((s) => void delete s.session.walk);
+    return "finished";
+  }
   const { walk, n, step } = c;
   if (step.act && !step.act.done(getState().data)) {
     step.act.run();
@@ -392,6 +403,8 @@ export function replayTo(id: WalkId, n: number) {
   for (let i = 1; i < n; i++) if (next() !== "next") break;
 }
 
+/** For tests: forget the snapshots, as a page reload does, so Back and "put this step back" have to replay from the seed. */
+export const forgetSnapshots = () => { snaps = {}; };
 /** For tests: the snapshot taken when step n opened, and the walk's seed. */
 export const snapshotAt = (n: number) => snaps[n];
 export const walkSeed = () => seedSnap;
