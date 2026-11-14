@@ -10,12 +10,12 @@
   "pkg-g1-disclosure": "d27450f2aa1eb9b4",
   "pkg-g1-listing-broker-cover": "790da5b3e7fa3e9a",
   "pkg-g1-buyer-rep": "41a6eaec5a444613",
-  "pkg-g1-funding-request": "bb35d09f19bb4ba1"
+  "pkg-g1-funding-request": "16383b6624930e9e"
  },
  "snapped": 0,
  "dropped": [],
  "output": {
-  "summary": "2 items block review or funding: the Buyer Representation Agreement is unsigned by the broker, and the MUD statutory notice the disclosure says was delivered is not in the package. 5 items to check: flood-zone (Zone AE) handling, missing referral agreement, referral/split arithmetic in the funding request, and deal-record flags (financed, land, floodZone, waterDistrict) that disagree with the documents.",
+  "summary": "2 items block review or the payout: the Buyer Representation Agreement is unsigned by the broker, and the MUD statutory notice the disclosure says was delivered is not in the package. 5 items to check: flood-zone (Zone AE) handling, missing referral agreement, referral/split arithmetic on the commission summary sheet, and deal-record flags (financed, land, floodZone, waterDistrict) that disagree with the documents.",
   "findings": [
    {
     "id": "E-1",
@@ -23,7 +23,7 @@
     "category": "missingSignature",
     "tier": 1,
     "title": "Buyer Representation Agreement: broker signature and date blank (page 2)",
-    "detail": "The client signed and dated the agreement on 10/30/2026 (page 2 line 23) and initialed both pages, and the broker initials 'EM' appear in the page footers, but the broker signature line and its date on page 2 line 24 are blank. The agreement that establishes Summit Realty Group's 3% fee for the commission funding request is therefore not fully executed by the broker.",
+    "detail": "The client signed and dated the agreement on 10/30/2026 (page 2 line 23) and initialed both pages, and the broker initials 'EM' appear in the page footers, but the broker signature line and its date on page 2 line 24 are blank. The agreement that establishes Summit Realty Group's 3% fee on this deal is therefore not fully executed by the broker.",
     "suggestedFix": "Obtain Elena Marsh's signature and date on the broker signature line, page 2 of the Buyer Representation Agreement.",
     "documentId": "pkg-g1-buyer-rep",
     "region": {
@@ -90,9 +90,9 @@
     "level": "presence",
     "category": "commissionCompensation",
     "tier": 2,
-    "title": "Funding request: referral agreement with Gulf Coast Referral Network not attached",
-    "detail": "Section D of the Commission Funding Request lists a $2,100 flat referral fee payable to Gulf Coast Referral Network and states the referral agreement is not attached. The Buyer Representation Agreement Paragraph 10 confirms the client was referred by a referral network, but no referral agreement is in the package, so the payee, amount and basis of the referral cannot be verified.",
-    "suggestedFix": "Attach the executed referral agreement with Gulf Coast Referral Network before funding.",
+    "title": "Referral: agreement with Gulf Coast Referral Network not attached",
+    "detail": "Section D of the Commission Summary Sheet lists a $2,100 flat referral fee payable to Gulf Coast Referral Network and states the referral agreement is not attached. The Buyer Representation Agreement Paragraph 10 confirms the client was referred by a referral network, but no referral agreement is in the package, so the payee, amount and basis of the referral cannot be verified.",
+    "suggestedFix": "Attach the executed referral agreement with Gulf Coast Referral Network before the payout.",
     "documentId": "pkg-g1-funding-request",
     "region": {
      "documentId": "pkg-g1-funding-request",
@@ -100,7 +100,7 @@
      "lineStart": 25,
      "lineEnd": 27
     },
-    "quote": "Referral payee: Gulf Coast Referral Network Referral amount: $2,100 (flat referral fee, deducted from the gross side commission before the split) Referral agreement on file: Not attached to this request",
+    "quote": "Referral payee: Gulf Coast Referral Network Referral amount: $2,100 (flat referral fee, deducted from the gross side commission before the split) Referral agreement on file: Not attached to this sheet",
     "comparedWith": {
      "documentId": "pkg-g1-buyer-rep",
      "page": 2,
@@ -115,8 +115,8 @@
     "level": "consistency",
     "category": "arithmeticConsistency",
     "tier": 2,
-    "title": "Funding request: agent split computed on gross $9,300 while Section D says referral is deducted before the split",
-    "detail": "Section C shows the 70/30 split applied to the full $9,300 gross ($6,510 / $2,790) 'before referral deduction below'. Section D states the $2,100 referral is deducted from the gross side commission before the split. If Section D controls, the split base is $7,200 (agent $5,040 / brokerage $2,160); the request does not show a net figure, so the agent's and brokerage's actual shares are undetermined.",
+    "title": "Commission summary sheet: agent split computed on gross $9,300 while Section D says referral is deducted before the split",
+    "detail": "Section C shows the 70/30 split applied to the full $9,300 gross ($6,510 / $2,790) 'before referral deduction below'. Section D states the $2,100 referral is deducted from the gross side commission before the split. If Section D controls, the split base is $7,200 (agent $5,040 / brokerage $2,160); the sheet does not show a net figure, so the agent's and brokerage's actual shares are undetermined.",
     "suggestedFix": "Restate Section C with the referral deducted first (or correct Section D's order of deduction) and show the net agent and brokerage amounts.",
     "documentId": "pkg-g1-funding-request",
     "region": {
@@ -141,7 +141,7 @@
     "category": "propertyTransactionDetails",
     "tier": 3,
     "title": "Deal record says financed: true; contract Paragraph 4.1 is an all-cash purchase with no financing addendum",
-    "detail": "Contract 3.2 shows financing of $0 and 4.1 states all cash, not contingent on financing; the Third Party Financing Addendum box in Paragraph 21 is unchecked and the funding request records 'All cash; no financing'. The deal record condition financed is true. The documents are consistent with each other; the deal record flag appears wrong. If the purchase were in fact financed, a financing addendum would be missing.",
+    "detail": "Contract 3.2 shows financing of $0 and 4.1 states all cash, not contingent on financing; the Third Party Financing Addendum box in Paragraph 21 is unchecked and the commission summary sheet records 'All cash; no financing'. The deal record condition financed is true. The documents are consistent with each other; the deal record flag appears wrong. If the purchase were in fact financed, a financing addendum would be missing.",
     "suggestedFix": "Confirm the purchase is all cash and set the deal record financed flag to false.",
     "documentId": "pkg-g1-contract",
     "region": {
@@ -190,7 +190,7 @@
    "Contract: property address, buyer/seller names, $310,000 price, December 19, 2026 closing date and brokers in header match the deal record",
    "Contract: 3.1 + 3.2 = 3.3 ($310,000 + $0 = $310,000) arithmetic correct",
    "Contract: earnest money $5,000 to Bayou City Title and $250 option fee stated; option period ends November 24, 2026 (10 days after November 14 effective date) consistent; deal record has no earnest money field (not a conflict)",
-   "Contract: title company Bayou City Title matches deal record fundingRequest.titleCompany",
+   "Contract: title company Bayou City Title matches the title company on the file",
    "Contract: lead-based paint marked not applicable, consistent with no dwelling",
    "Contract: buyer and seller initials present on all 3 pages; buyer and seller signatures signed and dated 11/14/2026 matching the EXECUTED line and effective date",
    "Contract: Paragraph 21 Seller's Disclosure Notice box checked and the notice dated November 1, 2026 is in the package; escrow receipt November 15, 2026 matches cover sheet delivery date",
@@ -198,12 +198,13 @@
    "Seller's Disclosure Notice: address, seller, buyer and $310,000 price match the contract; seller signed and dated 11/01/2026, buyer acknowledgment signed 11/14/2026, initials present",
    "Seller's Disclosure Notice: trailer frame removal in Section 3 consistent with contract 11.1; no structures/well/septic consistent with contract 2.1; ag valuation consistent with contract 2.4",
    "Listing Broker Cover Sheet: address, parties, effective date, price and closing date match the contract; both broker acknowledgments signed and dated 11/15/2026; broker licenses 0587730 and 9004412 match contract broker block",
-   "Listing Broker Cover Sheet: 3% cooperative compensation offer matches Buyer Rep Agreement 3% fee and funding request 3% rate; deal record coopBroker true consistent",
+   "Listing Broker Cover Sheet: 3% cooperative compensation offer matches Buyer Rep Agreement 3% fee and the file's 3% rate; deal record coopBroker true consistent",
    "Buyer Representation Agreement: client Nadia Petrov, broker Summit Realty Group, term October 30, 2026 through April 30, 2027 covers the November 14, 2026 contract; market area includes Fort Bend County; client initials on both pages and Paragraph 8 acknowledgment initialed",
    "Buyer Representation Agreement: client signature dated 10/30/2026; Information About Brokerage Services delivery noted; sales agent license 0750233 matches cover sheet",
-   "Commission Funding Request: address, parties, price, closing date, title company and side match the contract and deal record; gross $9,300 = 3% of $310,000 correct; Gold plan and 70/30 split match deal record agentPlan and fundingRequest; referral payee and $2,100 match deal record",
-   "Commission Funding Request: agent signed and dated 12/10/2026; transaction coordinator review block blank as expected (to be completed by the office)",
+   "Commission Summary Sheet: address, parties, price, closing date, title company and side match the contract and deal record; gross $9,300 = 3% of $310,000 correct; 70/30 split matches the plan on record; referral payee and $2,100 match the payout request",
+   "Commission Summary Sheet: agent signed and dated 12/10/2026; transaction coordinator review block blank as expected (to be completed by the office)",
    "Deal record: hoa, inHouse, pre1978, manufactured, sellerFinanced, shortSale, closingExtended flags consistent with the documents; amendments empty and no amendments in package"
   ]
- }
+ },
+ "editedAfterRun": "lab-9b hand edit (scripts/reword-ai-fixtures-9b.py): wording re-pointed from a payout request that carried its own figures to the file, the documents and the plan on record; plan name and cap text made to match the agent record; regions, verdicts and confidences unchanged; docHash recomputed for the edited documents."
 }

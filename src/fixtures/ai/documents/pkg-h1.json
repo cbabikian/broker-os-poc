@@ -6,7 +6,7 @@
     "address": "7705 Lantana Ridge Ct, Austin, TX 78738",
     "type": "sale",
     "side": "buyer",
-    "price": 672500,
+    "price": 680000,
     "closingDate": "2026-12-18",
     "parties": [
       {
@@ -27,9 +27,8 @@
       }
     ],
     "agentPlan": {
-      "name": "Gold",
-      "split": "70/30",
-      "capRemaining": 2400
+      "name": "70/30 split",
+      "split": "70/30"
     },
     "conditions": {
       "financed": false,
@@ -46,9 +45,7 @@
       "closingExtended": false
     },
     "fundingRequest": {
-      "requestedPrice": 680000,
       "commissionRate": 0.03,
-      "split": "80/20",
       "referral": {
         "payee": "Lone Star Relocation",
         "amount": 5043.75
@@ -448,19 +445,19 @@
     },
     {
       "id": "pkg-h1-funding-request",
-      "title": "Commission Funding Request Summary",
-      "kind": "funding_request",
+      "title": "Commission Summary Sheet",
+      "kind": "commission_sheet",
       "pages": [
         {
           "n": 1,
           "lines": [
-            "COMMISSION FUNDING REQUEST SUMMARY",
-            "Summit Realty Group — internal document (agent-prepared; reviewed by transaction coordinator before funding)",
+            "COMMISSION SUMMARY SHEET",
+            "Summit Realty Group — internal document (prepared by the agent; reviewed by the transaction coordinator before the payout)",
             "Property address: 7705 Lantana Ridge Ct, Austin, TX 78738",
             "Transaction side: Buyer (selling side)          Office: Austin Central          Agent: Jordan Blake",
             "Prepared on: 12/09/2026          Prepared by: Jordan Blake",
             "",
-            "A. TRANSACTION FACTS (as entered by the agent)",
+            "A. TRANSACTION FACTS (as written on this sheet by the agent)",
             "   Sales price: $680,000",
             "   Closing date: December 18, 2026",
             "   Title company: Capitol Title & Escrow",
@@ -474,7 +471,7 @@
             "   Source of commission: Cooperative compensation offered by listing broker Riverbend Realty (3% of sales price)",
             "",
             "C. AGENT SPLIT",
-            "   Agent plan on file: Gold          Split (agent / brokerage): 80/20",
+            "   Agent plan on file: 70/30 split          Split (agent / brokerage): 80/20",
             "   Agent share (80%): $16,320          Brokerage share (20%): $4,080   (before referral deduction below)",
             "",
             "D. REFERRAL",
@@ -494,7 +491,7 @@
             "Agent signature: /s/ Jordan Blake   Date: 12/09/2026",
             "",
             "G. TRANSACTION COORDINATOR REVIEW (to be completed by the office)",
-            "Reviewer: ____________   Date: ________   Approved to fund: [ ] Yes  [ ] No  [ ] Hold",
+            "Reviewer: ____________   Date: ________   Approved to pay: [ ] Yes  [ ] No  [ ] Hold",
             "Notes: ________________________________________________________________________",
             "",
             "Page 1 of 1"

@@ -16,6 +16,7 @@ import { worksDealAs } from "@/domain/permissions";
 import { useActor, useData } from "@/domain/store";
 import type { AiRegion, Transaction } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
+import { PricingNotSet } from "@/components/PricingNotSet";
 import { AiPriceCard } from "./AiBits";
 import { Ai4cTag, ConfidenceChip, SourceLine } from "./Ai4cBits";
 
@@ -68,7 +69,7 @@ export function PhaseAnswersPanel({
         {editable && works && !tx.locked && (
           <span className="ml-auto">
           <Btn size="sm" variant="outline" onClick={() => readAnswers4c(tx.id)} disabled={tx.locked}>
-            <RefreshCw className="size-3" /> {read ? "Re-read the documents" : "Read the documents (1 call)"}
+            <RefreshCw className="size-3" /> {read ? "Re-read the documents" : "Read the documents"}
           </Btn>
           </span>
         )}
@@ -76,7 +77,7 @@ export function PhaseAnswersPanel({
       </div>
       {!read && (
         <p className="mt-2 text-xs text-muted-foreground">
-          One metered call reads the whole package and proposes an answer per question with the lines it came from; where the documents disagree it shows both; where nothing speaks to a question it says so. You confirm each one.
+          One metered call <PricingNotSet /> reads the whole package and proposes an answer per question with the lines it came from; where the documents disagree it shows both; where nothing speaks to a question it says so. You confirm each one.
         </p>
       )}
       {read && (

@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { VersionSwitch } from "@/components/VersionSwitch";
 import { TraceToggle } from "@/trace/TraceUI";
 import { Sparkles } from "lucide-react";
+import { withPricing } from "@/lib/pricing";
 
 /** Demo-only controls: persona, ownership, licenses, brokerage settings, scenarios, reset. */
 const PERSONAS = ["jordan", "ava", "farah", "priya", "marcus", "grace", "melissa", "mia", "agent-6"];
@@ -122,7 +123,7 @@ export function DemoPanel() {
             {!session.aiHidden && (
             <Row
               label="AI document review"
-              hint={`Metered add-on · ${(data.aiCalls ?? []).length} metered calls on record`}
+              hint={withPricing(`Metered add-on · ${(data.aiCalls ?? []).length} metered calls on record`)}
             >
               <Switch
                 checked={data.licenses.aiReview}
@@ -133,7 +134,7 @@ export function DemoPanel() {
             {!session.aiHidden && data.licenses.aiReview && (
               <Row
                 label="AI pre-review on upload"
-                hint="4b: every landing document is pre-reviewed (metered)"
+                hint={withPricing("Every landing document is pre-reviewed (metered)")}
               >
                 <Switch
                   checked={data.settings.aiOnUpload ?? true}
@@ -158,7 +159,7 @@ export function DemoPanel() {
             </Row>
             <Row
               label="Community module"
-              hint="Broadcast first: office news, recognition, banner (D10)"
+              hint="Broadcast first: office news, recognition, banner"
             >
               <Switch checked={data.settings.community} onCheckedChange={setCommunity} />
             </Row>
@@ -172,7 +173,7 @@ export function DemoPanel() {
             )}
             <Row
               label="Cap tracking module"
-              hint="On by default (D23): cap ledger, split cut to the remainder, cap notices. Only the managing broker can switch it."
+              hint="On by default: cap ledger, split cut to the remainder, cap notices. Only the managing broker can switch it."
             >
               <Switch
                 checked={Boolean(data.settings.capTracking)}

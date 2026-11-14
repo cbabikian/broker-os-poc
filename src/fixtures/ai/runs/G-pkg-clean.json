@@ -12,7 +12,7 @@
   "pkg-clean-disclosure": "ccc9a682a344076f",
   "pkg-clean-buyer-rep": "2ba0b1b6c2e39112",
   "pkg-clean-amend-1": "07768c91012a3b02",
-  "pkg-clean-funding-request": "2431d24db41c9913"
+  "pkg-clean-funding-request": "6fee4319ea2dab11"
  },
  "snapped": 0,
  "dropped": [],
@@ -216,7 +216,7 @@
      }
     ],
     "confidence": 0.9,
-    "note": "Contract names Riverbend Realty as listing broker on the other side; funding request names it as cooperating broker."
+    "note": "Contract names Riverbend Realty as listing broker on the other side; commission summary sheet names it as cooperating broker."
    },
    {
     "key": "waterDistrict",
@@ -327,5 +327,6 @@
     "note": "Contract shows two different brokerages (Riverbend Realty for Seller, Summit Realty Group for Buyer) with different license numbers."
    }
   ]
- }
+ },
+ "editedAfterRun": "lab-9b hand edit (scripts/reword-ai-fixtures-9b.py): wording re-pointed from a payout request that carried its own figures to the file, the documents and the plan on record; plan name and cap text made to match the agent record; regions, verdicts and confidences unchanged; docHash recomputed for the edited documents."
 }

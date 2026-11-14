@@ -16,7 +16,7 @@
  "snapped": 1,
  "dropped": [],
  "output": {
-  "summary": "2 findings block closing or funding: the contract says all-cash while a signed Third Party Financing Addendum is in the package, and the Seller's Disclosure Notice is unsigned by Seller.\n4 items must be fixed before approval and 1 should be checked: seller initials missing on contract page 2, uninitialed handwritten option-period change, financing addendum box unchecked, Unit 7B on the Condominium Addendum, and the deal record's pre-1978 flag.",
+  "summary": "2 findings block closing or the payout: the contract says all-cash while a signed Third Party Financing Addendum is in the package, and the Seller's Disclosure Notice is unsigned by Seller.\n4 items must be fixed before approval and 1 should be checked: seller initials missing on contract page 2, uninitialed handwritten option-period change, financing addendum box unchecked, Unit 7B on the Condominium Addendum, and the deal record's pre-1978 flag.",
   "findings": [
    {
     "id": "E-1",
@@ -169,9 +169,9 @@
   "checkedClean": [
    "Contract: header address 2200 Barton Creek Blvd, Unit 7A, Austin, TX 78735 matches deal record and page 2/3 headers",
    "Contract: Buyer Marcus Dunne and Seller Celeste Varga match deal record; brokers and agents match deal record parties",
-   "Contract: sales price $600,000 matches deal record and funding request; paragraph 3 arithmetic (600,000 + 0 = 600,000) internally consistent",
-   "Contract: closing date December 12, 2026 matches deal record and funding request; effective date November 5, 2026 matches execution dates 11/05/2026",
-   "Contract: earnest money $6,000 to Bluebonnet Title Co.; escrow/title company matches funding request; no deposit figure in deal record to compare",
+   "Contract: sales price $600,000 matches deal record; paragraph 3 arithmetic (600,000 + 0 = 600,000) internally consistent",
+   "Contract: closing date December 12, 2026 matches deal record; effective date November 5, 2026 matches execution dates 11/05/2026",
+   "Contract: earnest money $6,000 to Bluebonnet Title Co.; escrow/title company matches the file; no deposit figure in deal record to compare",
    "Contract: paragraph 2.5 and 21 reference Condominium Association Addendum, Seller's Disclosure Notice dated October 30, 2026 and Lead-Based Paint Disclosure; all three are present in the package",
    "Contract: Buyer and Seller signature blocks signed and dated 11/05/2026; page 1 and page 3 footers initialed MD and CV",
    "Contract: survey not required for condominium unit (6.3); no seller financing, no assumption (4.2)",
@@ -181,9 +181,10 @@
    "Seller's Disclosure Notice: flood zone NOT in special flood hazard area (consistent with deal record floodZone false); HOA yes (consistent with deal record hoa true); no manufactured home or land-only indicators",
    "Lead-Based Paint Disclosure: address, parties, price, effective date match contract; A.1, A.2 and B.3 each have exactly one box checked; signed and dated by Seller, Buyer, listing agent and selling agent 11/05/2026; footer initialed MD and CV",
    "Buyer Representation Agreement: client Marcus Dunne and broker Summit Realty Group (Austin Central), agent Jordan Blake match deal record; term October 28, 2026 to April 28, 2027 covers the contract effective date",
-   "Buyer Representation Agreement: 3% fee matches funding request commission rate 0.03; paragraph 10 states no referral fee, matching deal record referral null; signed and dated by client and broker 10/28/2026; both page footers initialed MD and JB; paragraph 8 acknowledgment initialed MD",
+   "Buyer Representation Agreement: 3% fee matches the file's 3% commission rate; paragraph 10 states no referral fee, matching deal record referral null; signed and dated by client and broker 10/28/2026; both page footers initialed MD and JB; paragraph 8 acknowledgment initialed MD",
    "Third Party Financing Addendum: address, effective date, price, buyer and seller match contract; signed and dated by both parties 11/05/2026; footer initialed MD and CV; financing approval deadline November 26, 2026 stated",
    "Deal record: inHouse false consistent with different listing and selling brokers; coopBroker true consistent with separate Riverbend Realty listing broker; no amendments in deal record and none in package"
   ]
- }
+ },
+ "editedAfterRun": "lab-9b hand edit (scripts/reword-ai-fixtures-9b.py): wording re-pointed from a payout request that carried its own figures to the file, the documents and the plan on record; plan name and cap text made to match the agent record; regions, verdicts and confidences unchanged; docHash recomputed for the edited documents."
 }

@@ -678,7 +678,7 @@ export function ProductsTab({ onOpen }: { onOpen: (userId: string) => void }) {
           })}
         </ul>
         <p className="mt-2 text-xs text-muted-foreground">
-          Broker OS includes Transact for everyone (D18).
+          Broker OS includes Transact for everyone.
         </p>
       </Card>
       <Card pad={false} title={`${X.PRODUCT_LABEL[pr]}: ${people.length} people`}>

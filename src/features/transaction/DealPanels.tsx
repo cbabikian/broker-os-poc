@@ -57,7 +57,7 @@ export function DealQuestions({ tx, editable, ai4c }: { tx: Transaction; editabl
       {editable && !ai4c && aiOn(data) && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Btn size="sm" variant="outline" disabled={!docsOnFile} onClick={() => aiProposeAnswers(tx.id)}>
-            <Sparkles className="size-3" /> Read answers from the documents (1 call)
+            <Sparkles className="size-3" /> Read answers from the documents
           </Btn>
           <TraceTag id="ai-phase-answers" />
           {open.length > 0 && <AiTag />}

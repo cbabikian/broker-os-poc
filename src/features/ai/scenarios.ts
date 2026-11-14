@@ -155,17 +155,17 @@ export const SCENARIOS: Scenario[] = [
   {
     id: "h-stale",
     flow: "H",
-    title: "Payout request on the pre-amendment price, wrong split, wrong title company",
+    title: "File still on the pre-amendment price, a commission sheet at the wrong split, a title company the contract does not name",
     persona: "marcus",
     txId: "tx-4c-pkg-h1",
     start: { to: "/payouts" },
     steps: [
-      "On Payouts, the Lantana Ridge card shows the reconciliation: 3 facts disagree with the documents.",
-      "Price: the request says $680,000; Amendment 1 changed it to $672,500 (line quoted). Split: 80/20 on the request vs the 70/30 plan. Title company differs from the contract.",
+      "On Payouts, the Lantana Ridge card shows the check before the payout: 3 facts disagree with the documents.",
+      "Price: the file says $680,000; Amendment 1 changed it to $672,500 (line quoted) and the file was not updated. Split: an uploaded commission sheet computes at 80/20; the plan on record is 70/30. Title company: the file names one the contract does not.",
       "The referral agrees: 25% of 3% of $672,500 matches the signed referral agreement.",
-      "Mark the price 'Checked: fix the request'. The CDA figures themselves still come from the request and Back Office.",
+      "Mark the price 'Checked · needs correcting'. The payout's figures come from the file and the agent's plan, so the fix is made on the file, once.",
     ],
-    expect: "Disagreements on price, split and title company; referral agrees; a cap note in words.",
+    expect: "Disagreements on price (file against amendment), split (sheet against plan on record) and title company; referral agrees; the cap line names the plan on the agent's record.",
     check: [
       { kind: "H-disagree", fact: "price" },
       { kind: "H-disagree", fact: "split" },
@@ -176,13 +176,13 @@ export const SCENARIOS: Scenario[] = [
   {
     id: "h-referral",
     flow: "H",
-    title: "Referral fee on the request with no referral agreement on file",
+    title: "Referral on the payout request with no referral agreement on file",
     persona: "melissa",
     txId: "tx-4c-pkg-g1",
     start: { to: "/payouts" },
     steps: [
       "Houston has no office manager, so the managing broker handles its payouts; open Payouts.",
-      "The Brazos Bend card shows a blocking disagreement: a $2,100 referral payee on the request and no referral agreement among the documents.",
+      "The Brazos Bend card shows a blocking disagreement: a $2,100 referral payee on the payout request (the one thing the agent adds there) and no referral agreement among the documents.",
       "Everything else (price, closing, title, commission rate, split) agrees.",
     ],
     expect: "referral disagrees (blocks); price, closingDate, titleCompany, commissionRate, split agree.",

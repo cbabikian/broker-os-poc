@@ -5,8 +5,9 @@
  *  F  the "amendment uploaded" deal (phase 3) carries the AI's reading of the amendment, waiting for the agent.
  *  G  the land listing (4a) gets two documents whose extracts disagree with the typed answers (the contract says
  *     cash; financing was never answered), so the reader has something to propose.
- *  H  the waiting-on-payout request carries a typed price $2,500 under the contract, so the draft flags it;
- *     the admin drafts with one click.
+ *  H  the waiting-on-payout deal has a signed amendment on file that lowers the price by $2,500; the file was not
+ *     updated, so the draft flags the file's price against the document. (Until run 9 the request carried a price of
+ *     its own; the payout request now reads the file and carries none.) The admin drafts with one click.
  */
 import { extractFor, simulateAmendment, simulatePhaseAnswers, simulatePreReview } from "./ai";
 import { allRules } from "./requirements";
@@ -77,9 +78,24 @@ export function enrichPhase4b(d: AppData): AppData {
     });
   }
 
-  // ---- H · the request's typed price differs from the contract (what the price flag compares).
+  // ---- H · a signed amendment changed the price and the file was not updated (what the price flag compares).
   const waiting = d.transactions.find((t) => t.scenario === "Approved, waiting on payout");
-  if (waiting?.funding && waiting.funding.requestedPrice === undefined) waiting.funding.requestedPrice = waiting.price - 2500;
+  if (waiting?.funding && !waiting.aiAmendment) {
+    const price = waiting.price - 2500;
+    const docId = `doc-4b-${waiting.id}-amend`;
+    const uploadedAt = at(now, -2, 15);
+    if (!d.documents.some((x) => x.id === docId))
+      d.documents.push({ id: docId, txId: waiting.id, ruleId: null, name: "Amendment_1_Sales_Price.pdf", uploadedBy: waiting.agentId, uploadedAt, pages: 1, review: "on_file" });
+    waiting.aiAmendment = {
+      docId,
+      at: uploadedAt,
+      price,
+      page: 1,
+      sourceLine: `"The Sales Price is amended to $${price.toLocaleString("en-US")}."`,
+      state: "proposed",
+    };
+    waiting.history.push({ at: uploadedAt, by: waiting.agentId, text: "Uploaded Amendment_1_Sales_Price.pdf" });
+  }
 
   // ---- G · proposed answers on the land listing (4a).
   const land = d.transactions.find((t) => t.id === "tx-4a1");

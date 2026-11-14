@@ -38,12 +38,15 @@ export interface PkgDeal {
   price: number;
   closingDate?: string;
   parties: Array<{ role: string; name: string }>;
-  agentPlan?: { name: string; split: string; capRemaining?: number };
+  agentPlan?: { name: string; split: string };
   conditions?: Partial<Record<ConditionKey, boolean | null>>;
+  /**
+   * What the package's record holds beside the deal. Run 9 (B): the payout request reads price, commission and plan
+   * from the file, so this block no longer carries a price or a split; `titleCompany` and `closingDate` are the file's,
+   * and only `referral` is something the agent adds on the request. The key keeps its recorded name.
+   */
   fundingRequest?: {
-    requestedPrice?: number;
     commissionRate?: number;
-    split?: string;
     referral?: { payee: string; amount: number } | null;
     titleCompany?: string;
     closingDate?: string;

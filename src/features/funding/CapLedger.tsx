@@ -9,11 +9,12 @@ import type { Person, Transaction } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
 import { cn } from "@/lib/utils";
 
-/** 4a (D): cap tracking. Phase 7 (D23): on by default in Broker OS, so the chip says that instead of "proposed". */
+/** 4a (D): cap tracking. Phase 7 (D23): on by default in Broker OS, so the chip says that instead of "proposed".
+ *  Run 9 (B): the decision id stays in this comment and in the trace; it is not shown on the product screen. */
 export function ProposedTag() {
   return (
     <span className="inline-flex items-center gap-1">
-      <Chip tone="muted">On by default · D23</Chip>
+      <Chip tone="muted">On by default</Chip>
       <TraceTag id="cap-tracking" />
     </span>
   );

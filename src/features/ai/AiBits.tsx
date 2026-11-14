@@ -6,6 +6,7 @@
 import { aiHidden, aiOn } from "@/domain/aiVisibility";
 import { Sparkles } from "lucide-react";
 import { Chip } from "@/components/kit";
+import { PricingNotSet } from "@/components/PricingNotSet";
 import { useData } from "@/domain/store";
 import type { AiKind } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
@@ -52,7 +53,7 @@ function AiMeterInner({ compact }: { compact?: boolean }) {
   if (compact)
     return (
       <span className="text-[11px] text-muted-foreground">
-        {m.total} metered AI call{m.total === 1 ? "" : "s"} this month
+        {m.total} metered AI call{m.total === 1 ? "" : "s"} this month <PricingNotSet />
       </span>
     );
   return (
@@ -61,8 +62,9 @@ function AiMeterInner({ compact }: { compact?: boolean }) {
         <Sparkles className="size-4 text-brand" />
         <p className="text-sm font-semibold">AI usage this month</p>
         <Chip tone={m.on ? "brand" : "muted"}>
-          {m.on ? "Licensed · billed per call" : "Not licensed"}
+          {m.on ? "Licensed · counted per call" : "Not licensed"}
         </Chip>
+        <PricingNotSet />
         <TraceTag id="ai-pay" className="ml-auto" />
       </div>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{m.total}</p>
@@ -75,8 +77,8 @@ function AiMeterInner({ compact }: { compact?: boolean }) {
         ))}
       </ul>
       <p className="mt-2 text-[11px] text-muted-foreground">
-        Charged per call on top of Broker OS (D6). The price itself is set by GTM (D7); the POC
-        meters, it doesn't bill.
+        A separate add-on on top of Broker OS, counted per call. No price has been set; the prototype
+        counts calls, it doesn't bill.
       </p>
     </div>
   );
@@ -91,8 +93,8 @@ export function AiPriceCard({ what }: { what: string }) {
         <Sparkles className="size-3.5 text-brand" /> {what} is an AI add-on
       </p>
       <p className="mt-1 text-muted-foreground">
-        Billed per call, separate from the Broker OS subscription. Turn on "AI document review" in
-        the demo panel to see it run.
+        A separate add-on, counted per call, not part of the Broker OS subscription. <PricingNotSet /> Turn on
+        "AI document review" in the demo panel to see it run.
       </p>
       <TraceTag id="ai-pay" className="mt-1" />
     </div>

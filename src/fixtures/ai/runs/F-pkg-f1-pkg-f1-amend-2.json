@@ -11,7 +11,7 @@
   "pkg-f1-disclosure": "7b70152bcf39cef6",
   "pkg-f1-amend-1": "d7ee634b5e33d0f3",
   "pkg-f1-amend-2": "5d848e6e419f5832",
-  "pkg-f1-funding-request": "abc188fabaf06aee"
+  "pkg-f1-funding-request": "9826fbd9b478dc29"
  },
  "snapped": 2,
  "dropped": [],
@@ -192,7 +192,7 @@
    },
    {
     "effect": "cda",
-    "detail": "If confirmed, the commission disbursement / funding request closing date should read January 12, 2027; the funding request summary already shows this date, so it would be consistent.",
+    "detail": "If confirmed, the commission disbursement closing date should read January 12, 2027; the commission summary sheet already shows this date, so it would be consistent.",
     "basedOn": "closingDate"
    },
    {
@@ -211,5 +211,6 @@
     "basedOn": "possession"
    }
   ]
- }
+ },
+ "editedAfterRun": "lab-9b hand edit (scripts/reword-ai-fixtures-9b.py): wording re-pointed from a payout request that carried its own figures to the file, the documents and the plan on record; plan name and cap text made to match the agent record; regions, verdicts and confidences unchanged; docHash recomputed for the edited documents."
 }

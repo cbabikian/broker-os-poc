@@ -11,7 +11,7 @@
   "pkg-h1-amend-1": "a313767ff6a5cbc9",
   "pkg-h1-buyer-rep": "d1a64f764c198fc1",
   "pkg-h1-referral-agreement": "6b94c001fa92fbd5",
-  "pkg-h1-funding-request": "3e6321fdf13c0bd5"
+  "pkg-h1-funding-request": "301d4672e4c223c7"
  },
  "snapped": 0,
  "dropped": [],
@@ -162,7 +162,7 @@
   "downstream": [
    {
     "effect": "cda",
-    "detail": "If the $672,500 price is confirmed, the 3% side commission would be recomputed to $20,175 (from $20,400 on $680,000) and the 25% referral to Lone Star Relocation to $5,043.75, which matches the deal record referral amount. The Commission Funding Request Summary (pkg-h1-funding-request, page 1, lines 8 and 17) still shows $680,000 and $20,400 and would be expected to need correction.",
+    "detail": "If the $672,500 price is confirmed, the 3% side commission would be recomputed to $20,175 (from $20,400 on $680,000) and the 25% referral to Lone Star Relocation to $5,043.75, which matches the referral amount on the payout request. The Commission Summary Sheet (page 1, lines 8 and 17) still shows $680,000 and $20,400 and would be expected to need correction.",
     "basedOn": "price"
    },
    {
@@ -181,5 +181,6 @@
     "basedOn": "other"
    }
   ]
- }
+ },
+ "editedAfterRun": "lab-9b hand edit (scripts/reword-ai-fixtures-9b.py): wording re-pointed from a payout request that carried its own figures to the file, the documents and the plan on record; plan name and cap text made to match the agent record; regions, verdicts and confidences unchanged; docHash recomputed for the edited documents."
 }

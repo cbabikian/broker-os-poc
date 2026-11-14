@@ -27,9 +27,8 @@
       }
     ],
     "agentPlan": {
-      "name": "Gold",
-      "split": "70/30",
-      "capRemaining": 20000
+      "name": "70/30 split",
+      "split": "70/30"
     },
     "conditions": {
       "financed": true,
@@ -46,9 +45,7 @@
       "closingExtended": true
     },
     "fundingRequest": {
-      "requestedPrice": 455000,
       "commissionRate": 0.03,
-      "split": "70/30",
       "referral": null,
       "titleCompany": "Mission Trail Title",
       "closingDate": "2027-01-16"
@@ -417,19 +414,19 @@
     },
     {
       "id": "pkg-f1-funding-request",
-      "title": "Commission Funding Request Summary",
-      "kind": "funding_request",
+      "title": "Commission Summary Sheet",
+      "kind": "commission_sheet",
       "pages": [
         {
           "n": 1,
           "lines": [
-            "COMMISSION FUNDING REQUEST SUMMARY",
-            "Summit Realty Group — internal document (agent-prepared; reviewed by transaction coordinator before funding)",
+            "COMMISSION SUMMARY SHEET",
+            "Summit Realty Group — internal document (prepared by the agent; reviewed by the transaction coordinator before the payout)",
             "Property address: 9308 Cibolo Ridge Ln, San Antonio, TX 78261",
             "Transaction side: Seller (listing side)          Office: San Antonio North          Agent: Farah Siddiqui",
             "Prepared on: 12/08/2026          Prepared by: Farah Siddiqui",
             "",
-            "A. TRANSACTION FACTS (as entered by the agent)",
+            "A. TRANSACTION FACTS (as written on this sheet by the agent)",
             "   Sales price: $448,000",
             "   Closing date: January 12, 2027 (per Amendment No. 2)",
             "   Title company: Mission Trail Title",
@@ -443,7 +440,7 @@
             "   Source of commission: Listing agreement dated 10/01/2026 (6% total; 3% paid to the cooperating broker)",
             "",
             "C. AGENT SPLIT",
-            "   Agent plan on file: Gold          Split (agent / brokerage): 70/30",
+            "   Agent plan on file: 70/30 split          Split (agent / brokerage): 70/30",
             "   Agent share (70%): $9,408          Brokerage share (30%): $4,032",
             "",
             "D. REFERRAL",
@@ -463,7 +460,7 @@
             "Agent signature: /s/ Farah Siddiqui   Date: 12/08/2026",
             "",
             "G. TRANSACTION COORDINATOR REVIEW (to be completed by the office)",
-            "Reviewer: ____________   Date: ________   Approved to fund: [ ] Yes  [ ] No  [ ] Hold",
+            "Reviewer: ____________   Date: ________   Approved to pay: [ ] Yes  [ ] No  [ ] Hold",
             "Notes: ________________________________________________________________________",
             "",
             "Page 1 of 1"

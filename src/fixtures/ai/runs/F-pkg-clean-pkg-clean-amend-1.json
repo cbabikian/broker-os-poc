@@ -12,7 +12,7 @@
   "pkg-clean-disclosure": "ccc9a682a344076f",
   "pkg-clean-buyer-rep": "2ba0b1b6c2e39112",
   "pkg-clean-amend-1": "07768c91012a3b02",
-  "pkg-clean-funding-request": "2431d24db41c9913"
+  "pkg-clean-funding-request": "6fee4319ea2dab11"
  },
  "snapped": 0,
  "dropped": [],
@@ -125,7 +125,7 @@
   "chain": [
    {
     "kind": "supersedes",
-    "detail": "Amendment No. 1 replaces the contract's Paragraph 9 closing date of December 15, 2026 with December 22, 2026. The amendment's stated 'from' value matches the contract, so there is no contradiction. The deal record (closingDate 2026-12-22, closingExtended true) and the funding request summary already reflect the amended date.",
+    "detail": "Amendment No. 1 replaces the contract's Paragraph 9 closing date of December 15, 2026 with December 22, 2026. The amendment's stated 'from' value matches the contract, so there is no contradiction. The deal record (closingDate 2026-12-22, closingExtended true) and the commission summary sheet already reflect the amended date.",
     "region": {
      "documentId": "pkg-clean-amend-1",
      "page": 1,
@@ -172,7 +172,7 @@
   "downstream": [
    {
     "effect": "reviewDueDate",
-    "detail": "If confirmed, the file review and funding target dates would move from the original December 15, 2026 closing to December 22, 2026.",
+    "detail": "If confirmed, the file review and payout target dates would move from the original December 15, 2026 closing to December 22, 2026.",
     "basedOn": "closingDate"
    },
    {
@@ -182,7 +182,7 @@
    },
    {
     "effect": "cda",
-    "detail": "If confirmed, the commission disbursement would be expected to carry a December 22, 2026 closing date; the funding request summary already shows this date, so no change to commission figures is expected since price and rate are unchanged.",
+    "detail": "If confirmed, the commission disbursement would be expected to carry a December 22, 2026 closing date; the commission summary sheet already shows this date, so no change to commission figures is expected since price and rate are unchanged.",
     "basedOn": "closingDate"
    },
    {
@@ -191,5 +191,6 @@
     "basedOn": "closingDate"
    }
   ]
- }
+ },
+ "editedAfterRun": "lab-9b hand edit (scripts/reword-ai-fixtures-9b.py): wording re-pointed from a payout request that carried its own figures to the file, the documents and the plan on record; plan name and cap text made to match the agent record; regions, verdicts and confidences unchanged; docHash recomputed for the edited documents."
 }

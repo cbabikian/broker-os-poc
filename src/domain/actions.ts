@@ -1229,7 +1229,12 @@ export function decideChange(txId: string, crId: string, approve: boolean) {
 }
 
 // ---------- funding ----------
-/** Agent or staff request funding; only approved files qualify (Horizon @36:35). */
+/**
+ * Agent or staff request funding; only approved files qualify (Horizon @36:35).
+ * Run 9 (B): the request reads the price, the commission and the agent's plan from the file and the agent record
+ * (domain/payoutRequest.ts). It takes only what the file cannot know: money given back at closing and a note. Anything
+ * else a caller passes (a price, a percentage, a split, a plan) is not read and never lands on the request.
+ */
 export function requestFunding(
   txId: string,
   opts: { contributions?: Contribution[]; agentNote?: string } = {},

@@ -16,6 +16,7 @@ import { dateTime, personOf } from "@/domain/format";
 import { useData } from "@/domain/store";
 import type { AiRegion, FirstLookLevel, Transaction } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
+import { PricingNotSet } from "@/components/PricingNotSet";
 import { AiMeter, AiPriceCard } from "./AiBits";
 import { Ai4cTag, ConfidenceChip, SourceLine } from "./Ai4cBits";
 
@@ -198,7 +199,7 @@ export function FirstLookPanel({
       )}
       <p className="mt-3 text-[11px] text-muted-foreground">
         Suggestions only: nothing is approved or rejected by the AI. Every finding shows the page, the lines and the text it read;
-        one without them is not shown. The report is one metered call per file (replays are free).
+        one without them is not shown. The report is one metered call per file; opening it again is not counted. <PricingNotSet />
       </p>
       <div className="mt-1">
         <AiMeter compact />

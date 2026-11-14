@@ -21,6 +21,8 @@ import {
   type RunFinding,
   type RunTerm,
 } from "../fixtures/ai";
+import { capStatus, splitForDeal } from "./cap";
+import { withPricing } from "../lib/pricing";
 import { computeRequirements } from "./requirements";
 import { reviewDueDate } from "./lab";
 import type {
@@ -250,7 +252,7 @@ export function amendmentReading(data: AppData, tx: Transaction, amendmentDocId:
     downstream.push({ effect: "notice", detail: "A critical date moved: title / lawyers' offices need a notice after confirmation (not sent automatically).", from: "deal" });
   }
   if (terms.some((t) => t.term === "price") && tx.funding)
-    downstream.push({ effect: "cda", detail: `The payout request types ${tx.funding.requestedPrice ? fmtMoney(tx.funding.requestedPrice) : "a price"}; the reconciliation will flag it until the request is corrected.`, from: "deal" });
+    downstream.push({ effect: "cda", detail: `The payout request reads the file's price (${fmtMoney(tx.price)}); the payout check flags it until the file is updated.`, from: "deal" });
   if (terms.some((t) => t.term === "financingType"))
     downstream.push({ effect: "checklist", detail: "Financing answer re-read: the financing-conditional checklist items would switch off only after the agent confirms the new answer.", from: "deal" });
   const ack = tx.aiReadings?.[amendmentDocId];
@@ -356,12 +358,16 @@ export const answerCounts = (items: AnswerItem[]) => ({
 
 // ------------------------------------------------------------------ H · reconciliation
 
+/** Which record a check's other side comes from, as the panel labels it (run 9 B). */
+export type SideLabel = "File says" | "Plan on record" | "Payout request says";
 export interface CheckItem extends RunCheck {
   decision?: AiDecision;
   blocks: boolean;
   /** What the model itself concluded, kept for the trace; the panel shows the record's side (critic X2). */
   modelAgrees: boolean;
   modelRequestValue: string;
+  /** Run 9 (B): where `requestValue` comes from. The field keeps its recorded name; it is never something typed on a request. */
+  sideLabel: SideLabel;
 }
 export interface Reconciliation {
   checks: CheckItem[];
@@ -373,40 +379,85 @@ export interface Reconciliation {
 }
 
 const FACTS: AiFact[] = ["price", "closingDate", "commissionRate", "split", "referral", "titleCompany", "cap"];
+export const SIDE_LABEL: Record<string, SideLabel> = {
+  price: "File says",
+  closingDate: "File says",
+  commissionRate: "File says",
+  titleCompany: "File says",
+  other: "File says",
+  split: "Plan on record",
+  cap: "Plan on record",
+  referral: "Payout request says",
+};
 
 const normText = (s: string) => s.replace(/[^a-z0-9]/gi, "").toLowerCase();
-/** What the payout request / record actually holds for a fact (critic X2): the system of record's side of the comparison. */
-export function requestSide(data: AppData, tx: Transaction, fact: AiFact): { value: string | undefined; compare: (documentValue: string) => boolean | undefined } {
+/**
+ * The record's side of each comparison (critic X2), computed here and never taken from the model. Run 9 (B): the payout
+ * request reads its figures from the file, so price, closing date, commission rate and title company are the FILE's;
+ * the split and the cap are the AGENT'S PLAN on record (agent record + cap module); only the referral is the request's,
+ * because it is the one thing the agent adds there. A stale file is what disagrees with a signed document now.
+ */
+export function recordSide(
+  data: AppData,
+  tx: Transaction,
+  fact: AiFact,
+): { value: string | undefined; compare: (documentValue: string) => boolean | undefined; detail?: string } {
   const fr = tx.funding;
   const none = { value: undefined, compare: () => undefined };
   if (!fr) return none;
+  const agent = data.people.find((p) => p.id === tx.agentId);
   switch (fact) {
     case "price": {
-      const v = fr.requestedPrice;
-      return v === undefined ? none : { value: fmtMoney(v), compare: (d) => { const n = toMoney(d); return n === undefined ? undefined : n === v; } };
+      const v = tx.price;
+      return { value: fmtMoney(v), compare: (d) => { const n = toMoney(d); return n === undefined ? undefined : n === v; } };
     }
     case "closingDate": {
-      const v = fr.requestedClosingDate ?? tx.closingDate?.slice(0, 10);
+      const v = tx.closingDate?.slice(0, 10);
       return v ? { value: v, compare: (d) => { const i = toIsoDate(d); return i ? i === v : undefined; } } : none;
     }
     case "commissionRate":
       return { value: `${tx.commissionPct}%`, compare: (d) => { const m = /(\d+(?:\.\d+)?)\s*(%|percent)/i.exec(d); return m ? Number(m[1]) === tx.commissionPct : undefined; } };
     case "split": {
-      // The record for a split is the agent's plan (Back Office); the request's typed split is shown beside it.
-      const plan = data.people.find((p) => p.id === tx.agentId)?.plan?.match(/\d+\/\d+/)?.[0];
-      if (!plan) return none;
-      const typed = fr.requestedSplit;
+      // The record for a split is the agent's plan. A document that states another split (an uploaded commission
+      // sheet, say) disagrees with the plan; nothing about a split is entered on the request.
+      const plan = agent?.plan?.match(/\d+\/\d+/)?.[0];
+      if (!plan || !agent?.plan) return none;
       return {
-        value: typed && typed !== plan ? `${typed} typed on the request · plan on file ${plan}` : plan,
+        value: agent.plan,
         compare: (d) => { const m = /(\d+)\s*\/\s*(\d+)/.exec(d); return m ? `${m[1]}/${m[2]}` === plan : undefined; },
+      };
+    }
+    case "cap": {
+      // Derived at render time from the agent record and the cap module, so the flag can never name a plan or a cap
+      // figure the deal's agent does not have. The cap module does the arithmetic; H only reports what it says.
+      if (!agent?.plan) return none;
+      const st = data.settings.capTracking ? capStatus(data, agent.id) : null;
+      if (!st)
+        return {
+          value: `${agent.plan} · no cap on this plan`,
+          compare: () => true,
+          detail: `Plan on record for ${agent.name}: ${agent.plan}. It has no cap, so there is no cap position to check this commission against.`,
+        };
+      const sp = splitForDeal(data, tx, agent);
+      const cut = Boolean(sp?.cut);
+      return {
+        value: `${agent.plan} · ${fmtMoney(st.remaining)} left of a ${fmtMoney(st.cap)} cap`,
+        compare: () => !cut,
+        detail: `Plan on record for ${agent.name}: ${agent.plan}, with ${fmtMoney(st.remaining)} left of a ${fmtMoney(st.cap)} cap this plan year (cap ledger). ${
+          st.hit
+            ? "The cap is already met, so the post-cap share applies."
+            : cut
+              ? "The plan share on this deal is more than what is left, so the split would be cut to the remainder."
+              : "The plan share on this deal fits within what is left."
+        }`,
       };
     }
     case "referral":
       return fr.referral
         ? { value: `${fr.referral.payee} · ${fmtMoney(fr.referral.amount)}`, compare: (d) => normText(d).includes(normText(fr.referral!.payee)) || undefined }
-        : { value: "not on request", compare: () => false };
+        : { value: "no referral on the payout request", compare: () => false };
     case "titleCompany": {
-      const v = fr.requestedTitleCompany ?? tx.parties.find((p) => p.role === "Title")?.name;
+      const v = tx.parties.find((p) => p.role === "Title")?.name;
       return v ? { value: v, compare: (d) => normText(d).includes(normText(v.split(",")[0]!)) || normText(v).includes(normText(d.split(",")[0]!)) } : none;
     }
     default:
@@ -414,7 +465,10 @@ export function requestSide(data: AppData, tx: Transaction, fact: AiFact): { val
   }
 }
 
-/** H · what the documents say against what the payout request typed, fact by fact. Flags only; no figures drafted. */
+/**
+ * H · what the documents say against the file and the agent's plan on record, fact by fact. Flags only; no figures
+ * drafted. (Until run 9 the other side was a payout request that carried its own figures; it no longer does.)
+ */
 export function reconciliation(data: AppData, tx: Transaction): Reconciliation | undefined {
   const pkgId = tx.aiPackageId;
   const run = pkgId ? runH(pkgId) : undefined;
@@ -423,14 +477,27 @@ export function reconciliation(data: AppData, tx: Transaction): Reconciliation |
     .filter((c) => quoteVerified(pkgId, c.source, c.source.quote))
     .map((c) => {
       const decision = tx.aiDecisions?.[`H:${c.fact}:${c.source.documentId}:${c.source.lineStart}`];
-      // Critic X2: the request side is the record's, and agreement is computed here. The model's own verdict is kept
-      // as `modelAgrees` and used only where the record holds nothing to compare with (cap, other).
-      const side = FACTS.includes(c.fact) ? requestSide(data, tx, c.fact) : undefined;
+      // Critic X2: the record's side is computed here, and so is agreement. The model's own verdict is kept as
+      // `modelAgrees` and used only where the record holds nothing to compare with (other).
+      const side = FACTS.includes(c.fact) ? recordSide(data, tx, c.fact) : undefined;
       const computed = side?.compare(c.documentValue);
       const agrees = computed === undefined ? c.agrees : computed;
       const requestValue = side?.value ?? c.requestValue;
       const severity = agrees ? ("info" as const) : c.severity === "info" ? ("check" as const) : c.severity;
-      return { ...c, agrees, requestValue, severity, modelAgrees: c.agrees, modelRequestValue: c.requestValue, ...(decision ? { decision } : {}), blocks: severity === "blocks" && !agrees };
+      // The cap sentence comes from the record (plan + cap module), after what the documents promise.
+      const detail = c.fact === "cap" && side?.detail ? `${c.detail} ${side.detail}` : c.detail;
+      return {
+        ...c,
+        detail,
+        agrees,
+        requestValue,
+        severity,
+        modelAgrees: c.agrees,
+        modelRequestValue: c.requestValue,
+        sideLabel: SIDE_LABEL[c.fact] ?? "File says",
+        ...(decision ? { decision } : {}),
+        blocks: severity === "blocks" && !agrees,
+      };
     })
     .sort((a, b) => Number(a.agrees) - Number(b.agrees) || FACTS.indexOf(a.fact) - FACTS.indexOf(b.fact));
   const known = checks.filter((c) => FACTS.includes(c.fact));
@@ -472,7 +539,7 @@ export function aiSummaryFor(data: AppData, actor: Person, visible: Transaction[
           txId: tx.id,
           address: tx.address,
           kind: "E",
-          text: metered(tx, "E") ? `First look: ${fl.blocks} block review, ${fl.toCheck} to check` : "First look available (one metered call opens it)",
+          text: metered(tx, "E") ? `First look: ${fl.blocks} block review, ${fl.toCheck} to check` : withPricing("First look available (one metered call opens it)"),
           to: `/reviews/${tx.id}`,
         });
     }
@@ -485,7 +552,7 @@ export function aiSummaryFor(data: AppData, actor: Person, visible: Transaction[
           kind: "F",
           text: metered(tx, `F:${am.pkgDocId}`)
             ? `${am.name.replace(/\.pdf$/, "").replace(/_/g, " ")} read: ${r.terms.length} change${r.terms.length === 1 ? "" : "s"}, ${r.open} to confirm`
-            : `${am.name.replace(/\.pdf$/, "").replace(/_/g, " ")}: reading available (one metered call opens it)`,
+            : withPricing(`${am.name.replace(/\.pdf$/, "").replace(/_/g, " ")}: reading available (one metered call opens it)`),
           to: `/transactions/${tx.id}?tab=documents`,
         });
     }
@@ -494,7 +561,7 @@ export function aiSummaryFor(data: AppData, actor: Person, visible: Transaction[
       if (tx.aiAnswers4c && c.proposed + c.conflicts)
         out.push({ txId: tx.id, address: tx.address, kind: "G", text: `${c.proposed} answer${c.proposed === 1 ? "" : "s"} to confirm${c.conflicts ? `, ${c.conflicts} conflict` : ""}`, to: `/transactions/${tx.id}?tab=details` });
       else if (!tx.aiAnswers4c && !tx.locked)
-        out.push({ txId: tx.id, address: tx.address, kind: "G", text: "Phase answers not read yet (one metered call reads the documents)", to: `/transactions/${tx.id}?tab=details` });
+        out.push({ txId: tx.id, address: tx.address, kind: "G", text: withPricing("Phase answers not read yet (one metered call reads the documents)"), to: `/transactions/${tx.id}?tab=details` });
     }
     if (actor.role === "office_manager" || actor.role === "broker") {
       const rc = tx.funding && !tx.funding.postedAt ? reconciliation(data, tx) : undefined;
@@ -503,7 +570,7 @@ export function aiSummaryFor(data: AppData, actor: Person, visible: Transaction[
           txId: tx.id,
           address: tx.address,
           kind: "H",
-          text: metered(tx, "H") ? `Payouts: ${rc.disagree.length} fact${rc.disagree.length === 1 ? "" : "s"} disagree with the documents` : "Payout request check available (one metered call opens it)",
+          text: metered(tx, "H") ? `Payouts: ${rc.disagree.length} fact${rc.disagree.length === 1 ? "" : "s"} on the file or the plan disagree with the documents` : withPricing("Payout check available (one metered call opens it)"),
           to: `/payouts#${tx.id}`,
         });
     }

@@ -257,15 +257,20 @@ export function simulateCdaDraft(data: AppData, tx: Transaction, at: string): Ai
       title: "Referral fee with no named referral party on the file",
       detail: `${referral.label} (${Math.round(referral.amount)}) is deducted, but nobody on the file is named as the referring agent or brokerage.`,
     });
-  // Price on the request vs the contract on file.
-  if (tx.funding?.requestedPrice !== undefined && tx.funding.requestedPrice !== tx.price)
+  // Run 9 (B): the payout request carries no price of its own (it reads the file), so the price flag compares the
+  // FILE's price with what a signed amendment on the file says, until the file holds that price or the
+  // reading is dismissed. A price on the request, if some caller put one there, is not read.
+  const am = tx.aiAmendment;
+  if (am?.price !== undefined && am.state !== "dismissed" && am.price !== tx.price) {
+    const amDoc = data.documents.find((x) => x.id === am.docId);
     anomalies.push({
       id: "an-price",
       kind: "price_mismatch",
       severity: "block",
-      title: "Price on the request differs from the contract",
-      detail: `Payout request shows $${tx.funding.requestedPrice.toLocaleString("en-US")}; the contract on file says $${tx.price.toLocaleString("en-US")}. Gross is drafted from the contract.`,
+      title: "The file's price differs from the signed amendment",
+      detail: `The file says $${tx.price.toLocaleString("en-US")}; ${amDoc ? amDoc.name.replace(/\.pdf$/, "").replace(/_/g, " ") : "the amendment on file"} says $${am.price.toLocaleString("en-US")} and the file was not updated. Gross is drafted from the file.`,
     });
+  }
   if (!tx.parties.some((p) => p.role === "Title"))
     anomalies.push({ id: "an-title", kind: "missing_title", severity: "warn", title: "No title company on the file", detail: "The CDA has nowhere to go." });
   return {
