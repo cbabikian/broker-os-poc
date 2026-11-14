@@ -29,7 +29,7 @@ export function AiCdaDraftPanel({ tx, canPost }: { tx: Transaction; canPost: boo
     return (
       <div className="flex flex-wrap items-center gap-2">
         <Btn size="sm" variant="outline" disabled={!canPost} onClick={() => aiDraftCda(tx.id)}>
-          <Sparkles className="size-3" /> Draft the CDA with AI (1 call)
+          <Sparkles className="size-3" /> Draft the CDA with AI
         </Btn>
         <TraceTag id="ai-cda-draft" />
         {d?.state === "discarded" && <span className="text-[11px] text-muted-foreground">Previous draft discarded.</span>}
@@ -58,7 +58,7 @@ export function AiCdaDraftPanel({ tx, canPost }: { tx: Transaction; canPost: boo
       )}
       {d.anomalies.length === 0 ? (
         <p className="mt-2 flex items-center gap-1 text-xs text-ok">
-          <Check className="size-3" /> No flags. Checked: split against the agent's plan, cap remainder (module), named referral payee, request price against the contract, title company on file.
+          <Check className="size-3" /> No flags. Checked: split against the agent's plan, cap remainder (module), named referral payee, the file's price against the signed amendment, title company on file.
         </p>
       ) : (
         <ul className="mt-2 space-y-1.5">

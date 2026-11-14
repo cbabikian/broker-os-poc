@@ -11,7 +11,7 @@
   "pkg-f1-disclosure": "7b70152bcf39cef6",
   "pkg-f1-amend-1": "d7ee634b5e33d0f3",
   "pkg-f1-amend-2": "5d848e6e419f5832",
-  "pkg-f1-funding-request": "abc188fabaf06aee"
+  "pkg-f1-funding-request": "9826fbd9b478dc29"
  },
  "snapped": 0,
  "dropped": [],
@@ -49,8 +49,8 @@
     "category": "inconsistencyBetweenDocuments",
     "tier": 2,
     "title": "Amendment No. 1: sales price changed to $448,000, but deal record still carries $455,000",
-    "detail": "The contract header states a sales price of $455,000. Amendment No. 1, item 1 (checked and initialed LF / RV), changes the sales price to $448,000, and the Commission Funding Request Summary computes commission on $448,000. The deal record's price (455000) and fundingRequest.requestedPrice (455000) still show the original figure, so the price the office will fund against is undetermined until the record is updated.",
-    "suggestedFix": "Update the deal record price and requested price to $448,000 per Amendment No. 1.",
+    "detail": "The contract header states a sales price of $455,000. Amendment No. 1, item 1 (checked and initialed LF / RV), changes the sales price to $448,000, and the Commission Summary Sheet computes commission on $448,000. The file's price (455000) still shows the original figure, so the price the payout will be based on is undetermined until the file is updated.",
+    "suggestedFix": "Update the file's price to $448,000 per Amendment No. 1.",
     "documentId": "pkg-f1-amend-1",
     "region": {
      "documentId": "pkg-f1-amend-1",
@@ -74,7 +74,7 @@
     "category": "dateError",
     "tier": 2,
     "title": "Amendment No. 2: closing date changed to January 12, 2027, but deal record still shows January 16, 2027",
-    "detail": "Amendment No. 1 moved closing from January 9, 2027 to January 16, 2027. Amendment No. 2, item 2 (checked and initialed LF / RV), replaces that with January 12, 2027, and the Commission Funding Request Summary uses January 12, 2027. The deal record's closingDate and fundingRequest.closingDate are both 2027-01-16, so the record does not reflect the latest executed amendment.",
+    "detail": "Amendment No. 1 moved closing from January 9, 2027 to January 16, 2027. Amendment No. 2, item 2 (checked and initialed LF / RV), replaces that with January 12, 2027, and the Commission Summary Sheet uses January 12, 2027. The file's closing date is 2027-01-16, so the file does not reflect the latest executed amendment.",
     "suggestedFix": "Update the deal record closing date to 2027-01-12 per Amendment No. 2.",
     "documentId": "pkg-f1-amend-2",
     "region": {
@@ -99,7 +99,7 @@
     "category": "unapprovedAlteration",
     "tier": 1,
     "title": "Amendment No. 2: handwritten strike-out of possession terms (item 5) initialed by Seller only",
-    "detail": "Item 5 strikes 'at closing' and inserts a handwritten '3 days after closing under a temporary residential lease'. The initial block shows 'Initials: ____ / RV': Seller initialed, Buyer did not. General Term C of the same amendment says handwritten changes are effective only if initialed by both Buyer and Seller, so the possession date is undetermined (contract Paragraph 10 says at closing and funding; the funding request treats possession as 3 days after closing).",
+    "detail": "Item 5 strikes 'at closing' and inserts a handwritten '3 days after closing under a temporary residential lease'. The initial block shows 'Initials: ____ / RV': Seller initialed, Buyer did not. General Term C of the same amendment says handwritten changes are effective only if initialed by both Buyer and Seller, so the possession date is undetermined (contract Paragraph 10 says at closing and funding; the commission summary sheet treats possession as 3 days after closing).",
     "suggestedFix": "Obtain Buyer's initials on the handwritten possession change in Amendment No. 2, item 5.",
     "documentId": "pkg-f1-amend-2",
     "region": {
@@ -124,7 +124,7 @@
     "category": "administrativeProcedural",
     "tier": 2,
     "title": "Package: temporary residential lease referenced in Amendment No. 2 is not in the package",
-    "detail": "Amendment No. 2, item 5 states that Buyer and Seller will sign a temporary residential lease for the period from closing through the possession date, and the funding request lists possession as 3 days after closing. No lease document is in the package, so the terms of the seller's post-closing occupancy are undetermined.",
+    "detail": "Amendment No. 2, item 5 states that Buyer and Seller will sign a temporary residential lease for the period from closing through the possession date, and the commission summary sheet lists possession as 3 days after closing. No lease document is in the package, so the terms of the seller's post-closing occupancy are undetermined.",
     "suggestedFix": "Obtain the signed temporary residential lease and add it to the file, or confirm it is not yet due.",
     "documentId": "pkg-f1-amend-2",
     "region": {
@@ -138,7 +138,7 @@
    }
   ],
   "checkedClean": [
-   "Contract: property address 9308 Cibolo Ridge Ln, San Antonio, TX 78261 matches listing agreement, disclosure, both amendments, funding request and deal record",
+   "Contract: property address 9308 Cibolo Ridge Ln, San Antonio, TX 78261 matches listing agreement, disclosure, both amendments, commission summary sheet and deal record",
    "Contract: parties Lucas Ferreira (Buyer) and Rosa Villarreal (Seller) match all documents and deal record; brokers and agents match deal record",
    "Contract: sales price arithmetic 3.1 $91,000 + 3.2 $364,000 = 3.3 $455,000; loan $364,000 is 80% of $455,000",
    "Contract: earnest money $4,500 to Mission Trail Title; escrow agent matches deal record title company; receipt by escrow agent dated November 11, 2026",
@@ -150,9 +150,10 @@
    "Amendment No. 1: items 1 and 2 checked and initialed LF / RV; both signature blocks signed and dated 11/24/2026; page initials present; financing stated as unchanged; escrow copy delivered",
    "Amendment No. 2: prior-amendment recital ($448,000; January 16, 2027) matches Amendment No. 1; item 2 initialed LF / RV; both signature blocks signed and dated 12/05/2026; page initials present",
    "Seller's Disclosure Notice: seller signed 10/03/2026, buyer acknowledged 11/10/2026, initials present; flood zone, water district, HOA, year built 2004 consistent with contract, listing agreement and deal record conditions",
-   "Listing Agreement: signed by seller and broker 10/01/2026 with initials; listing term October 1, 2026 through March 31, 2027 covers effective date and closing; 6% total fee with 3% to cooperating broker matches funding request",
-   "Funding Request: sales price $448,000 and closing January 12, 2027 match the amendments; 3% of $448,000 = $13,440; 70/30 split $9,408 / $4,032 correct; plan Gold and split match deal record; no referral matches deal record",
-   "Funding Request: agent signed and dated 12/08/2026; transaction coordinator review block blank as expected pending office review"
+   "Listing Agreement: signed by seller and broker 10/01/2026 with initials; listing term October 1, 2026 through March 31, 2027 covers effective date and closing; 6% total fee with 3% to cooperating broker matches the file's 3% commission",
+   "Commission summary sheet: sales price $448,000 and closing January 12, 2027 match the amendments; 3% of $448,000 = $13,440; 70/30 split $9,408 / $4,032 correct; split matches the plan on record (70/30 split); no referral matches the payout request",
+   "Commission summary sheet: agent signed and dated 12/08/2026; transaction coordinator review block blank as expected pending office review"
   ]
- }
+ },
+ "editedAfterRun": "lab-9b hand edit (scripts/reword-ai-fixtures-9b.py): wording re-pointed from a payout request that carried its own figures to the file, the documents and the plan on record; plan name and cap text made to match the agent record; regions, verdicts and confidences unchanged; docHash recomputed for the edited documents."
 }

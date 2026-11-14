@@ -80,8 +80,8 @@
      "lineEnd": 4,
      "quote": "No referral fee is payable on this engagement."
     },
-    "requestValue": "none (referral is null on the request)",
-    "detail": "The request carries no referral and the Buyer Representation Agreement Paragraph 10 states no referral fee is payable. No referral agreement is in the package.",
+    "requestValue": "none on the payout request",
+    "detail": "The payout request carries no referral and the Buyer Representation Agreement Paragraph 10 states no referral fee is payable. No referral agreement is in the package.",
     "suggestedFix": "none",
     "confidence": 0.9
    },
@@ -98,7 +98,7 @@
      "quote": "Escrow agent: Bluebonnet Title Co., Austin"
     },
     "requestValue": "Bluebonnet Title Co.",
-    "detail": "The contract names Bluebonnet Title Co. as escrow agent in Paragraphs 5, 6.1, 9.2, 18 and the broker information block, matching the request.",
+    "detail": "The contract names Bluebonnet Title Co. as escrow agent in Paragraphs 5, 6.1, 9.2, 18 and the broker information block, matching the file.",
     "suggestedFix": "none",
     "confidence": 0.95
    },
@@ -114,8 +114,8 @@
      "lineEnd": 21,
      "quote": "Client agrees that Broker will be paid a fee equal to 3% of the sales price of any"
     },
-    "requestValue": "capRemaining 30000; split 70/30",
-    "detail": "The buyer representation agreement promises 3 percent of a $600,000 price to the broker, which is below the remaining cap of 30000 even before the 70/30 split is applied; the agent's share does not appear to exceed the cap.",
+    "requestValue": "not on the file",
+    "detail": "The buyer representation agreement promises 3 percent of a $600,000 price to the broker.",
     "suggestedFix": "none",
     "confidence": 0.8
    },
@@ -131,7 +131,7 @@
      "lineEnd": 27,
      "quote": "All cash. Buyer will pay the entire sales price in cash at closing. This contract is NOT contingent on Buyer"
     },
-    "requestValue": "not on request (deal record conditions.financed is true)",
+    "requestValue": "not a payout figure (file: conditions.financed is true)",
     "detail": "The contract says the purchase is all cash and on page 3 line 26 leaves the Third Party Financing Addendum unchecked as not applicable, yet the package contains a signed Third Party Financing Addendum (pkg-e1-financing-addendum page 1 line 7) for a $480,000 loan, and the deal record marks the deal as financed.",
     "suggestedFix": "Confirm with the agent whether the purchase is cash or financed and remove or incorporate the financing addendum so the contract and package agree.",
     "confidence": 0.9
@@ -148,7 +148,7 @@
      "lineEnd": 2,
      "quote": "Addendum to the contract concerning 2200 Barton Creek Blvd, Unit 7B, Austin, TX 78735"
     },
-    "requestValue": "not on request (deal record address is Unit 7A)",
+    "requestValue": "not a payout figure (file: address is Unit 7A)",
     "detail": "The contract, disclosures and buyer representation agreement all describe Unit 7A; the Condominium Association Addendum header reads Unit 7B.",
     "suggestedFix": "Have the parties correct and re-initial the unit number on the Condominium Association Addendum.",
     "confidence": 0.9
@@ -165,7 +165,7 @@
      "lineEnd": 37,
      "quote": "Seller signature: ____________   Date: ________"
     },
-    "requestValue": "not on request",
+    "requestValue": "not on the file",
     "detail": "Contract Paragraph 7.1 says the Seller's Disclosure Notice is attached, but the notice in the package is unsigned by the seller; only the buyer acknowledgment is signed.",
     "suggestedFix": "Obtain the seller's signature and date on the Seller's Disclosure Notice before approving.",
     "confidence": 0.9
@@ -182,7 +182,7 @@
      "lineEnd": 19,
      "quote": "Option period: ~~10 days~~ 7 days (handwritten) after the effective date.   Initials: MD / ____"
     },
-    "requestValue": "not on request",
+    "requestValue": "not on the file",
     "detail": "Paragraph 20.2 has a handwritten change from 10 to 7 days with buyer initials only, and page 2 line 38 shows the seller initials blank, so the contract as executed may not be fully agreed.",
     "suggestedFix": "Have the seller initial page 2 and the Paragraph 20.2 change, or confirm the executed version on file.",
     "confidence": 0.85
@@ -199,16 +199,17 @@
      "lineEnd": 6,
      "quote": "Lead-based paint: the building was constructed in 1971, before 1978."
     },
-    "requestValue": "not on request (deal record conditions.pre1978 is false)",
+    "requestValue": "not a payout figure (file: conditions.pre1978 is false)",
     "detail": "The contract, Seller's Disclosure Notice and Lead-Based Paint Disclosure all state the building was built in 1971; the deal record flags pre1978 as false. Immaterial to the disbursement.",
     "suggestedFix": "Correct the pre1978 flag on the deal record.",
     "confidence": 0.9
    }
   ],
   "notFound": [
-   "agent split or commission plan (70/30, Gold plan) - no document in the package states the agent's split",
+   "agent split or commission plan (70/30 split) - no document in the package states the agent's split",
    "cooperative compensation offer or listing agreement stating what the seller or listing broker pays the buyer's broker",
    "price or closing-date amendment - none in the package and none on the deal record"
   ]
- }
+ },
+ "editedAfterRun": "lab-9b hand edit (scripts/reword-ai-fixtures-9b.py): wording re-pointed from a payout request that carried its own figures to the file, the documents and the plan on record; plan name and cap text made to match the agent record; regions, verdicts and confidences unchanged; docHash recomputed for the edited documents."
 }

@@ -11,7 +11,7 @@
   "pkg-f1-disclosure": "7b70152bcf39cef6",
   "pkg-f1-amend-1": "d7ee634b5e33d0f3",
   "pkg-f1-amend-2": "5d848e6e419f5832",
-  "pkg-f1-funding-request": "abc188fabaf06aee"
+  "pkg-f1-funding-request": "9826fbd9b478dc29"
  },
  "snapped": 0,
  "dropped": [],
@@ -30,8 +30,8 @@
      "quote": "[x] 1. SALES PRICE. The sales price in Paragraph 3.3 of the contract is changed from $455,000 to $448,000."
     },
     "requestValue": "455000",
-    "detail": "The request carries the original contract price of $455,000, but Amendment No. 1 (executed 11/24/2026) reduced the price to $448,000 and Amendment No. 2 states it remains $448,000. The agent-prepared Commission Funding Request Summary in the package also shows $448,000.",
-    "suggestedFix": "Change the requested price to $448,000 per Amendment No. 1 before the commission is calculated.",
+    "detail": "The file carries the original contract price of $455,000, but Amendment No. 1 (executed 11/24/2026) reduced the price to $448,000 and Amendment No. 2 states it remains $448,000. The agent-prepared Commission Summary Sheet in the package also shows $448,000.",
+    "suggestedFix": "Update the file's price to $448,000 per Amendment No. 1 before the commission is calculated.",
     "confidence": 0.95
    },
    {
@@ -47,8 +47,8 @@
      "quote": "[x] 2. CLOSING DATE. The closing date is changed to January 12, 2027, replacing the date of January 16, 2027 stated in"
     },
     "requestValue": "2027-01-16",
-    "detail": "The request uses the Amendment No. 1 closing date of January 16, 2027, but Amendment No. 2 (executed 12/05/2026) moved closing to January 12, 2027. The Commission Funding Request Summary in the package also shows January 12, 2027.",
-    "suggestedFix": "Update the request closing date to January 12, 2027 per Amendment No. 2.",
+    "detail": "The file uses the Amendment No. 1 closing date of January 16, 2027, but Amendment No. 2 (executed 12/05/2026) moved closing to January 12, 2027. The Commission Summary Sheet in the package also shows January 12, 2027.",
+    "suggestedFix": "Update the file's closing date to January 12, 2027 per Amendment No. 2.",
     "confidence": 0.95
    },
    {
@@ -64,7 +64,7 @@
      "quote": "paid from the total fee above. Broker retains the remaining 3% as the listing-side fee."
     },
     "requestValue": "0.03",
-    "detail": "Listing agreement paragraph 4 sets a 6% total fee with 3% to a cooperating broker, leaving 3% as the listing-side fee; this matches the 3% on the request for the seller side.",
+    "detail": "Listing agreement paragraph 4 sets a 6% total fee with 3% to a cooperating broker, leaving 3% as the listing-side fee; this matches the 3% on the file for the seller side.",
     "suggestedFix": "none",
     "confidence": 0.95
    },
@@ -72,16 +72,16 @@
     "fact": "split",
     "agrees": true,
     "severity": "check",
-    "documentValue": "Gold plan, split (agent / brokerage) 70/30",
+    "documentValue": "Split (agent / brokerage) 70/30",
     "source": {
      "documentId": "pkg-f1-funding-request",
      "page": 1,
      "lineStart": 21,
      "lineEnd": 21,
-     "quote": "Agent plan on file: Gold          Split (agent / brokerage): 70/30"
+     "quote": "Agent plan on file: 70/30 split          Split (agent / brokerage): 70/30"
     },
-    "requestValue": "70/30 (agentPlan Gold, split 70/30)",
-    "detail": "The only document stating the split is the agent-prepared Commission Funding Request Summary, which matches the request and the agent plan; no independent plan or agent agreement in the package states the split.",
+    "requestValue": "70/30",
+    "detail": "The only document stating the split is the agent-prepared Commission Summary Sheet, which matches the plan on record; no independent plan or agent agreement in the package states the split.",
     "suggestedFix": "none",
     "confidence": 0.7
    },
@@ -114,8 +114,8 @@
      "lineEnd": 17,
      "quote": "Gross side commission: $13,440 (3% of $448,000)"
     },
-    "requestValue": "not on request (agentPlan.capRemaining 20000)",
-    "detail": "The listing agreement promises 3 percent of the sales price as the listing-side fee; at the amended price of $448,000 the package's own summary states $13,440, which does not appear to exceed the remaining cap of 20000. If the request's $455,000 price were used, 3 percent would still appear to be below the remaining cap.",
+    "requestValue": "not on the file",
+    "detail": "The listing agreement promises 3 percent of the sales price as the listing-side fee; at the amended price of $448,000 the commission summary sheet states $13,440.",
     "suggestedFix": "none",
     "confidence": 0.85
    },
@@ -131,16 +131,17 @@
      "lineEnd": 14,
      "quote": "after closing under a temporary residential lease (handwritten)   Initials: ____ / RV"
     },
-    "requestValue": "not on request",
+    "requestValue": "not on the file",
     "detail": "General term C of the amendment says handwritten changes are effective only if initialed by both Buyer and Seller; the Buyer's initials are blank on the possession change. This does not change the commission amount or payee but affects whether the amendment is fully executed.",
-    "suggestedFix": "Have the Buyer initial the handwritten possession change in Amendment No. 2 or confirm the possession terms with the parties before funding.",
+    "suggestedFix": "Have the Buyer initial the handwritten possession change in Amendment No. 2 or confirm the possession terms with the parties before the payout.",
     "confidence": 0.85
    }
   ],
   "notFound": [
-   "referral agreement or referral fee (request carries no referral; the Commission Funding Request Summary states referral payee None)",
-   "independent agent commission plan or independent contractor agreement stating the Gold plan 70/30 split (only the agent-prepared funding request summary states it)",
+   "referral agreement or referral fee (the payout request carries no referral; the Commission Summary Sheet states referral payee None)",
+   "independent agent commission plan or independent contractor agreement stating the 70/30 split plan (only the agent-prepared commission summary sheet states it)",
    "temporary residential lease referenced in Amendment No. 2 item 5"
   ]
- }
+ },
+ "editedAfterRun": "lab-9b hand edit (scripts/reword-ai-fixtures-9b.py): wording re-pointed from a payout request that carried its own figures to the file, the documents and the plan on record; plan name and cap text made to match the agent record; regions, verdicts and confidences unchanged; docHash recomputed for the edited documents."
 }

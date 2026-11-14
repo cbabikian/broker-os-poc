@@ -15,6 +15,7 @@ import type { DocFile } from "@/domain/types";
 import { REASON_LABEL } from "@/features/transaction/Phase3Panels";
 import { TraceTag } from "@/trace/TraceUI";
 import { AiMeter, AiPriceCard, AiTag } from "@/features/ai/AiBits";
+import { PricingNotSet } from "@/components/PricingNotSet";
 
 export function AiPreReviewPanel({ doc, canReview }: { doc: DocFile; canReview: boolean }) {
   const data = useData();
@@ -32,7 +33,7 @@ export function AiPreReviewPanel({ doc, canReview }: { doc: DocFile; canReview: 
         <div className="mt-2 space-y-2">
           <p className="text-xs text-muted-foreground">
             This document landed before pre-review on upload was on. One metered call reviews it
-            now.
+            now. <PricingNotSet />
           </p>
           <Btn
             size="sm"
@@ -40,7 +41,7 @@ export function AiPreReviewPanel({ doc, canReview }: { doc: DocFile; canReview: 
             disabled={!canReview || Boolean(doc.generated)}
             onClick={() => aiPreReviewDoc(doc.id)}
           >
-            <Sparkles className="size-3" /> Pre-review with AI (1 call)
+            <Sparkles className="size-3" /> Pre-review with AI
           </Btn>
         </div>
       ) : (
@@ -111,7 +112,7 @@ export function AiPreReviewPanel({ doc, canReview }: { doc: DocFile; canReview: 
       )}
       <p className="mt-2 text-[11px] text-muted-foreground">
         Suggestions only: the reviewer decides, and the thread records when a suggestion was
-        accepted. Every pre-review is one metered call.
+        accepted. Every pre-review is one metered call. <PricingNotSet />
       </p>
       <div className="mt-2">
         <AiMeter compact />

@@ -194,7 +194,7 @@ function useEntries(): Entry[] {
     { kind: "item", label: "Spacio", icon: DoorOpen, to: placeholder("connected/spacio") },
     { kind: "section", label: "Prototype" },
     { kind: "item", label: "Scenarios", icon: Sparkles, to: "/scenarios" },
-    ...(data.access ? [{ kind: "item" as const, label: "Upgrade (member benefit)", icon: Rocket, to: "/upgrade" }] : []),
+    ...(data.access ? [{ kind: "item" as const, label: "Upgrade to Broker OS", icon: Rocket, to: "/upgrade" }] : []),
   );
   return entries;
 }

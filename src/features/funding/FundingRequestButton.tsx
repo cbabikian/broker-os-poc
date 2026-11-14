@@ -9,12 +9,17 @@ import {
 } from "@/components/ui/dialog";
 import { Btn } from "@/components/kit";
 import { requestFunding } from "@/domain/actions";
+import { requestFigures } from "@/domain/payoutRequest";
+import { useData } from "@/domain/store";
 import type { Contribution, Transaction } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
 
 /**
  * Payout request (Melissa WS @6:58): the agent lists what they give back (home warranty, closing
  * costs) and adds a note for the payout reviewer. Each contribution becomes a letter to title.
+ * Run 9 (B): the price, the commission and the plan are shown read-only, each with where it comes
+ * from (the file, the agent's plan). Nothing the file already holds can be entered here; the only
+ * inputs are what the file cannot know. tests/domain9b.test.ts scans this file for that.
  */
 export function FundingRequestButton({
   tx,
@@ -25,6 +30,7 @@ export function FundingRequestButton({
   label?: string;
   variant?: "outline";
 }) {
+  const data = useData();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<Contribution[]>([]);
   const [note, setNote] = useState("");
@@ -43,10 +49,23 @@ export function FundingRequestButton({
               Payout request <TraceTag id="cda-generation" />
             </DialogTitle>
             <DialogDescription>
-              Splits and fees come from your plan. Add anything you're giving back so title gets a
-              letter for it, and a note for the payout reviewer.
+              This request is made from your file: nothing below is entered again. Add only what
+              the file cannot know: anything you're giving back at closing, so title gets a letter
+              for it, and a note for the payout reviewer.
             </DialogDescription>
           </DialogHeader>
+          <dl className="grid gap-2 rounded-xl border border-border bg-secondary/40 p-3 sm:grid-cols-3" data-readonly-figures>
+            {requestFigures(data, tx).map((f) => (
+              <div key={f.key}>
+                <dt className="text-xs text-muted-foreground">{f.label}</dt>
+                <dd className="text-sm font-semibold tabular-nums">{f.value}</dd>
+                <dd className="text-[11px] text-muted-foreground">{f.source}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-[11px] text-muted-foreground">
+            Read-only here. If a figure is wrong, it is corrected on the file or on your plan, once.
+          </p>
           <div className="space-y-2">
             {rows.map((r, i) => (
               <div key={i} className="grid grid-cols-[1fr_90px_1fr_auto] gap-2">

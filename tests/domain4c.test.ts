@@ -34,7 +34,10 @@ describe("4c fixtures: recorded model output, verified at the lines it cites", (
     for (const p of PACKAGES) {
       const t = tx(`tx-4c-${p.id}`);
       expect(t.aiPackageId).toBe(p.id);
-      expect(data().documents.filter((d) => d.txId === t.id).length).toBe(p.documents.length);
+      // Run 9 (B): one DocFile per fixture document, plus the generated payout request on the deals that have one
+      // (it used to be the package's agent-prepared sheet; that sheet is now an ordinary uploaded document).
+      expect(data().documents.filter((d) => d.txId === t.id && !d.generated).length).toBe(p.documents.length);
+      expect(data().documents.filter((d) => d.txId === t.id && d.generated).length).toBe(t.funding ? 1 : 0);
     }
   });
 
@@ -241,23 +244,31 @@ describe("4c H: reconciliation flags, never figures", () => {
     as("marcus");
     A.decideCheck(t.id, "price", price.source.documentId, price.source.lineStart, "checked", "request to be corrected");
     expect(reconciliation(data(), tx(t.id))!.disagree.find((c) => c.fact === "price")!.decision!.how).toBe("checked");
-    // Nothing on the payout request or the CDA figures changed.
-    expect(tx(t.id).funding!.requestedPrice).toBe(680000);
-    expect(tx(t.id).price).toBe(672500);
+    // Nothing on the file or the payout request changed. Run 9 (B): the request carries no price of its own; the
+    // stale figure is the file's ($680,000, where Amendment 1 says $672,500).
+    expect(tx(t.id).funding!.requestedPrice).toBeUndefined();
+    expect(tx(t.id).funding!.requestedSplit).toBeUndefined();
+    expect(tx(t.id).price).toBe(680000);
   });
 
-  it("the request side of every check is the record's, and agreement is computed in code (critic X2)", () => {
+  it("the other side of every check is the record's (the file, the plan), and agreement is computed in code (critic X2)", () => {
     const t = tx("tx-4c-pkg-h1");
     const price = reconciliation(data(), t)!.disagree.find((c) => c.fact === "price")!;
     expect(price.requestValue).toBe("$680,000");
-    // Correct the request on the record: the same recorded reading now agrees, without any new model run.
-    const fixed = { ...t, funding: { ...t.funding!, requestedPrice: 672500 } };
+    expect(price.sideLabel).toBe("File says");
+    // Run 9 (B): a price on the request is not read at all; only the file's price is compared.
+    const typed = { ...t, funding: { ...t.funding!, requestedPrice: 672500 } };
+    expect(reconciliation(data(), typed)!.disagree.some((c) => c.fact === "price")).toBe(true);
+    // Update the file: the same recorded reading now agrees, without any new model run.
+    const fixed = { ...t, price: 672500 };
     const rc = reconciliation(data(), fixed)!;
     expect(rc.agree.some((c) => c.fact === "price")).toBe(true);
     expect(rc.disagree.some((c) => c.fact === "price")).toBe(false);
-    // The split compares the documents with the agent's plan on file (Back Office), not with what the request typed.
+    // The split compares the documents (an uploaded commission sheet at 80/20) with the agent's plan on record.
     const split = reconciliation(data(), t)!.disagree.find((c) => c.fact === "split")!;
-    expect(split.requestValue).toMatch(/80\/20 typed on the request · plan on file 70\/30/);
+    expect(split.requestValue).toBe("70/30 split");
+    expect(split.sideLabel).toBe("Plan on record");
+    expect(split.documentValue).toMatch(/80\/20/);
   });
 });
 

@@ -10,7 +10,7 @@
   "pkg-g1-disclosure": "d27450f2aa1eb9b4",
   "pkg-g1-listing-broker-cover": "790da5b3e7fa3e9a",
   "pkg-g1-buyer-rep": "41a6eaec5a444613",
-  "pkg-g1-funding-request": "bb35d09f19bb4ba1"
+  "pkg-g1-funding-request": "16383b6624930e9e"
  },
  "snapped": 0,
  "dropped": [],
@@ -55,7 +55,7 @@
      }
     ],
     "confidence": 0.95,
-    "note": "Contract Paragraph 4.1 states an all-cash purchase with $0 financing; funding request agrees."
+    "note": "Contract Paragraph 4.1 states an all-cash purchase with $0 financing; commission summary sheet agrees."
    },
    {
     "key": "shortSale",
@@ -163,7 +163,7 @@
      }
     ],
     "confidence": 0.7,
-    "note": "No amendment is in the package; the funding request prepared 12/10/2026 still shows the original December 19, 2026 closing date."
+    "note": "No amendment is in the package; the commission summary sheet prepared 12/10/2026 still shows the original December 19, 2026 closing date."
    },
    {
     "key": "coopBroker",
@@ -315,5 +315,6 @@
     "note": "Seller is represented by Alamo Heights Properties and Buyer by Summit Realty Group, two different brokerages."
    }
   ]
- }
+ },
+ "editedAfterRun": "lab-9b hand edit (scripts/reword-ai-fixtures-9b.py): wording re-pointed from a payout request that carried its own figures to the file, the documents and the plan on record; plan name and cap text made to match the agent record; regions, verdicts and confidences unchanged; docHash recomputed for the edited documents."
 }

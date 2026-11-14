@@ -12,7 +12,7 @@
   "pkg-clean-disclosure": "ccc9a682a344076f",
   "pkg-clean-buyer-rep": "2ba0b1b6c2e39112",
   "pkg-clean-amend-1": "07768c91012a3b02",
-  "pkg-clean-funding-request": "2431d24db41c9913"
+  "pkg-clean-funding-request": "6fee4319ea2dab11"
  },
  "snapped": 0,
  "dropped": [],
@@ -51,12 +51,13 @@
    "Buyer Representation Agreement: Broker's fee 3% of sales price matches deal record commissionRate 0.03; no referral fee payable (p1 lines 21-22, p2 line 4)",
    "Buyer Representation Agreement: Client and Broker signatures signed and dated 10/15/2026; broker license 9004412 matches contract broker information block; page initials MD / JB on both pages; Paragraph 8 acknowledgment initialed MD (p2 lines 23-24, 26, 31, 36)",
    "Amendment No. 1: references contract dated November 3, 2026, correct parties, address, original price $612,000 and original closing date December 15, 2026 (lines 2-4)",
-   "Amendment No. 1: only item 2 (closing date) is checked [x], changing closing from December 15, 2026 to December 22, 2026, initialed MD / TO; new date matches deal record closingDate and funding request; items 1 and 3-6 unchecked with 'no change' text (lines 7-13)",
+   "Amendment No. 1: only item 2 (closing date) is checked [x], changing closing from December 15, 2026 to December 22, 2026, initialed MD / TO; new date matches the closing date on the file; items 1 and 3-6 unchecked with 'no change' text (lines 7-13)",
    "Amendment No. 1: Buyer and Seller signatures signed and dated 12/01/2026 (before original closing date); copy delivered to escrow December 1, 2026; page initials MD / TO present (lines 28, 30-31, 34, 36)",
-   "Commission Funding Request Summary: address, side, office, agent, price $612,000, closing December 22, 2026, title company Bluebonnet Title Co., parties, cooperating broker and financing all match the contract, amendment and deal record fundingRequest (lines 3-5, 8-13)",
-   "Commission Funding Request Summary: arithmetic verified: 3% of $612,000 = $18,360; 70% = $12,852; 30% = $5,508; split 70/30 and plan Gold match deal record agentPlan; referral none matches fundingRequest.referral null (lines 16-18, 21-22, 25-27)",
-   "Commission Funding Request Summary: documents listed in Section E all present in package with matching dates; agent certification signed and dated 12/08/2026 (lines 30-33, 38)",
-   "Commission Funding Request Summary: Section G transaction coordinator review block (reviewer, date, approval checkboxes, notes) is blank; this block is marked 'to be completed by the office' and is the review this report feeds, so it is not recorded as a defect (lines 40-42)"
+   "Commission Summary Sheet: address, side, office, agent, price $612,000, closing December 22, 2026, title company Bluebonnet Title Co., parties, cooperating broker and financing all match the contract, amendment and file (lines 3-5, 8-13)",
+   "Commission Summary Sheet: arithmetic verified: 3% of $612,000 = $18,360; 70% = $12,852; 30% = $5,508; split 70/30 matches the plan on record; referral none matches the payout request (lines 16-18, 21-22, 25-27)",
+   "Commission Summary Sheet: documents listed in Section E all present in package with matching dates; agent certification signed and dated 12/08/2026 (lines 30-33, 38)",
+   "Commission Summary Sheet: Section G transaction coordinator review block (reviewer, date, approval checkboxes, notes) is blank; this block is marked 'to be completed by the office' and is the review this report feeds, so it is not recorded as a defect (lines 40-42)"
   ]
- }
+ },
+ "editedAfterRun": "lab-9b hand edit (scripts/reword-ai-fixtures-9b.py): wording re-pointed from a payout request that carried its own figures to the file, the documents and the plan on record; plan name and cap text made to match the agent record; regions, verdicts and confidences unchanged; docHash recomputed for the edited documents."
 }

@@ -4,11 +4,15 @@
  * viewer shows the fixture text), so every AI surface in the app is a replay of the recorded model output:
  *  pkg-clean  Austin · in review · nothing wrong (the control)
  *  pkg-e1     Austin · in review · the first look has five planted defects, two of which conflict about financing
- *  pkg-f1     San Antonio (seller side) · approved, payout requested on stale figures · two amendments to confirm
+ *  pkg-f1     San Antonio (seller side) · approved, payout requested while the file is stale · two amendments to confirm
  *  pkg-f2     San Antonio · unsubmitted · amendment converts the deal to cash (the financing answer is stale)
  *  pkg-g1     Houston · approved, payout requested · land deal whose typed answers are wrong; referral with no agreement
- *  pkg-h1     Austin · approved, payout requested on the pre-amendment price with the wrong split and title company
+ *  pkg-h1     Austin · approved, payout requested · the file still holds the pre-amendment price and a title company
+ *             the contract does not name; an uploaded commission sheet computes at 80/20 against the 70/30 plan
  * The deal record each package carries (what the brokerage "holds") is copied as-is, stale values included.
+ * Run 9 (B): the payout request reads its price, commission and plan from the file, so the request here carries only
+ * what the file cannot know (a referral). What used to be "the request's" price / closing date / title company is the
+ * file's; the agent-prepared sheet in four packages is an uploaded document (kind `commission_sheet`), not the request.
  * Data version 10.
  */
 import { PACKAGES, runF, type Pkg, type PkgDocument } from "../fixtures/ai";
@@ -41,7 +45,9 @@ const parties = (p: Pkg): Party[] => {
     }
   }
   const title = p.documents.find((d) => d.kind === "contract")?.pages.flatMap((pg) => pg.lines).find((l) => /(title company|escrow agent):/i.test(l));
-  const titleName = title ? title.split(/(?:title company|escrow agent):/i)[1]?.split(/[;,(]/)[0]?.trim() : undefined;
+  // Run 9 (B): the title company is the file's (the Title party). Where the package's record names one, the file holds
+  // that name, stale or not (pkg-h1's differs from the contract); otherwise it is read off the contract as before.
+  const titleName = p.deal.fundingRequest?.titleCompany ?? (title ? title.split(/(?:title company|escrow agent):/i)[1]?.split(/[;,(]/)[0]?.trim() : undefined);
   if (titleName) out.push({ role: "Title", name: titleName, company: `GF# 26-4C${p.id.slice(-2).toUpperCase()}` });
   return out;
 };
@@ -77,10 +83,10 @@ interface Plan {
 const PLAN: Record<string, Plan> = {
   "pkg-clean": { lane: "pending_review", locked: true, stagesDone: 0, phase: "contract", scenario: "4c · clean package in review (control: the first look finds nothing)", submittedDaysAgo: 1 },
   "pkg-e1": { lane: "pending_review", locked: true, stagesDone: 0, phase: "contract", scenario: "4c · first look: missing initials, uninitialed strike-out, unit mismatch, unsigned disclosure, cash vs financing", submittedDaysAgo: 2 },
-  "pkg-f1": { lane: "approved", locked: true, stagesDone: 2, phase: "pre_closing", funding: true, scenario: "4c · two amendments read whole on an approved file; payout request still on the old price", submittedDaysAgo: 12 },
-  "pkg-f2": { lane: "none", locked: false, stagesDone: 0, phase: "contract", scenario: "4c · amendment converts the deal to cash; the typed financing answer is stale" },
-  "pkg-g1": { lane: "approved", locked: true, stagesDone: 2, phase: "pre_closing", funding: true, scenario: "4c · land deal: typed answers wrong (financed, land); referral payee with no agreement on file", submittedDaysAgo: 9 },
-  "pkg-h1": { lane: "approved", locked: true, stagesDone: 2, phase: "pre_closing", funding: true, scenario: "4c · payout request on the pre-amendment price, 80/20 split vs the 70/30 plan, wrong title company", submittedDaysAgo: 10 },
+  "pkg-f1": { lane: "approved", locked: true, stagesDone: 2, phase: "pre_closing", funding: true, scenario: "4c · two amendments read whole on an approved file; the file is still on the old price", submittedDaysAgo: 12 },
+  "pkg-f2": { lane: "none", locked: false, stagesDone: 0, phase: "contract", scenario: "4c · amendment converts the deal to cash; the file's financing answer is stale" },
+  "pkg-g1": { lane: "approved", locked: true, stagesDone: 2, phase: "pre_closing", funding: true, scenario: "4c · land deal: the file's answers are wrong (financed, land); referral payee with no agreement on file", submittedDaysAgo: 9 },
+  "pkg-h1": { lane: "approved", locked: true, stagesDone: 2, phase: "pre_closing", funding: true, scenario: "4c · file still on the pre-amendment price, a commission sheet at 80/20 against the 70/30 plan, title company differs from the contract", submittedDaysAgo: 10 },
 };
 
 export function enrichPhase4c(d: AppData): AppData {
@@ -134,10 +140,7 @@ export function enrichPhase4c(d: AppData): AppData {
               requestedAt: at(now, -3, 11),
               by: agentId,
               recipe: "standard" as const,
-              ...(fr.requestedPrice !== undefined ? { requestedPrice: fr.requestedPrice } : {}),
-              ...(fr.closingDate ? { requestedClosingDate: fr.closingDate } : {}),
-              ...(fr.split ? { requestedSplit: fr.split } : {}),
-              ...(fr.titleCompany ? { requestedTitleCompany: fr.titleCompany } : {}),
+              // Run 9 (B): no price, split, closing date or title company on the request; those are read from the file.
               ...(fr.referral ? { referral: { payee: fr.referral.payee, amount: fr.referral.amount } } : {}),
             },
           }
@@ -154,18 +157,18 @@ export function enrichPhase4c(d: AppData): AppData {
       const isAmend = amendIds.includes(doc.id);
       const order = isAmend ? amendIds.indexOf(doc.id) : -1;
       const uploadedAt = isAmend ? at(now, -4 + order * 2, 16) : at(now, -19 + i, 10 + (i % 5));
-      const generated = doc.kind === "funding_request" ? ("funding_request" as const) : undefined;
+      // Run 9 (B): the agent-prepared commission sheet is an uploaded document like any other, not the payout request.
+      const sheet = doc.kind === "commission_sheet";
       const file: DocFile = {
         id: `doc-4c-${doc.id}`,
         txId: id,
-        ruleId: generated ? null : ruleFor(tx, d, doc),
+        ruleId: sheet ? null : ruleFor(tx, d, doc),
         name: docName(doc.title),
         uploadedBy: agentId,
         uploadedAt,
         pages: doc.pages.length,
-        review: plan.lane === "approved" && !isAmend && !generated ? "approved" : "on_file",
+        review: plan.lane === "approved" && !isAmend && !sheet ? "approved" : "on_file",
         pkgDocId: doc.id,
-        ...(generated ? { generated } : {}),
       };
       if (file.review === "approved") file.reviewedBy = office === "hou" ? "tomas" : "priya";
       d.documents.push(file);
@@ -174,6 +177,9 @@ export function enrichPhase4c(d: AppData): AppData {
       // (critic X17: an amendment the reading shows changes no date raises no check).
       if (isAmend && runF(pkg.id, doc.id)?.terms.some((t) => t.term === "closingDate")) tx.closingCheck = { docId: file.id, at: uploadedAt };
     });
+    // The payout request itself, as requestFunding files it: generated from the file, nothing typed on it.
+    if (tx.funding)
+      d.documents.push({ id: `doc-4c-${pkg.id}-payout-request`, txId: id, ruleId: null, name: "Payout_Request.pdf", uploadedBy: agentId, uploadedAt: tx.funding.requestedAt, pages: 1, review: "approved", generated: "funding_request" });
     tx.history.sort((a, b) => a.at.localeCompare(b.at));
     // Critic X17: an approved file passed its review, so whatever the Texas defaults still demand that the package
     // does not hold was waived at approval (with a record), the way a reviewer would have had to do it.

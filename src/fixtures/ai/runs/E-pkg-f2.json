@@ -14,7 +14,7 @@
  "snapped": 0,
  "dropped": [],
  "output": {
-  "summary": "0 items block review; all four documents are fully executed and internally consistent.\n3 items to check: deal record still marks the deal as financed after Amendment No. 1 made it all cash, proof of funds referenced but not in package, and no broker compensation agreement supporting the 3% funding request.",
+  "summary": "0 items block review; all four documents are fully executed and internally consistent.\n3 items to check: deal record still marks the deal as financed after Amendment No. 1 made it all cash, proof of funds referenced but not in package, and no broker compensation agreement supporting the file's 3% commission.",
   "findings": [
    {
     "id": "E-1",
@@ -65,7 +65,7 @@
     "category": "commissionCompensation",
     "tier": 2,
     "title": "Contract: broker fees are under separate written agreements not included in the package (page 2)",
-    "detail": "Paragraph 8.3 states broker fees are paid under separate written agreements and are not part of the contract. The deal record's funding request shows a 3% commission rate with a cooperating broker, but no buyer representation agreement, compensation agreement or commission disbursement authorization is in the package. The commission source and rate cannot be verified from the documents provided.",
+    "detail": "Paragraph 8.3 states broker fees are paid under separate written agreements and are not part of the contract. The file shows a 3% commission rate with a cooperating broker, but no buyer representation agreement, compensation agreement or commission disbursement authorization is in the package. The commission source and rate cannot be verified from the documents provided.",
     "suggestedFix": "Add the written compensation agreement (buyer representation and/or cooperating broker compensation) supporting the 3% commission.",
     "documentId": "pkg-f2-contract",
     "region": {
@@ -82,9 +82,9 @@
    "Contract: property address 5516 Wild Plum Way, San Antonio, TX 78253 matches deal record and all other documents (header, Paragraph 2, page headers)",
    "Contract: parties Isabel Moreno (Buyer) and Gregory Hale (Seller) match deal record and all other documents",
    "Contract: sales price $385,000 matches deal record, financing addendum, amendment and disclosure; 3.1 $77,000 + 3.2 $308,000 = 3.3 $385,000; $308,000 is 80% of $385,000",
-   "Contract: closing date December 30, 2026 (header and Paragraph 9) is consistent with the amendment's 'original closing date'; amended date December 19, 2026 matches deal record and funding request",
+   "Contract: closing date December 30, 2026 (header and Paragraph 9) is consistent with the amendment's 'original closing date'; amended date December 19, 2026 matches deal record",
    "Contract: effective date November 18, 2026; financing approval deadline December 16, 2026 is 28 days after effective date; option period end November 25, 2026 is 7 days after effective date",
-   "Contract: earnest money $3,850 to Mission Trail Title; escrow agent matches funding request title company",
+   "Contract: earnest money $3,850 to Mission Trail Title; escrow agent matches the title company on the file",
    "Contract: listing broker Alamo Heights Properties / Daniel Reyes and selling broker Summit Realty Group (San Antonio North) / Farah Siddiqui match deal record; different brokerages, consistent with coopBroker true and inHouse false",
    "Contract: 2.5 and Paragraph 21 state no owners association; Lead-Based Paint Addendum marked not applicable, built 1998 (7.2); consistent with deal record hoa false and pre1978 false",
    "Contract: Paragraph 21 addenda checkboxes marked for Third Party Financing Addendum and Seller's Disclosure Notice dated November 2, 2026; both present in package",
@@ -98,5 +98,6 @@
    "Seller's Disclosure Notice: year built 1998, no HOA, not in a flood zone; consistent with contract and deal record conditions (pre1978 false, hoa false, floodZone false)",
    "Seller's Disclosure Notice: seller signature signed and dated 11/02/2026; buyer acknowledgment signed and dated 11/18/2026; initials IM / GH present"
   ]
- }
+ },
+ "editedAfterRun": "lab-9b hand edit (scripts/reword-ai-fixtures-9b.py): wording re-pointed from a payout request that carried its own figures to the file, the documents and the plan on record; plan name and cap text made to match the agent record; regions, verdicts and confidences unchanged; docHash recomputed for the edited documents."
 }

@@ -426,7 +426,7 @@ export function buildSetupPlan(officeName: string, backOffice = true): Provision
       `Create the agent in ${officeName} with the Agent role`,
       "Platform",
       "extend",
-      "Platform user, office and role endpoints exist but only Transact calls them. One orchestrated 'create agent' call is the D9 Agent API (new).",
+      "Platform user, office and role endpoints exist but only Transact calls them. One orchestrated 'create agent' call is the Agent API (new).",
     ),
     step(
       "licenses",
@@ -440,7 +440,7 @@ export function buildSetupPlan(officeName: string, backOffice = true): Provision
       "Publish the agent to roster and downstream apps",
       "Roster Service",
       "extend",
-      "Roster Service only publishes to Platform; nothing writes into it. Downstream sync rides Platform user events; agent.* events are new (D9).",
+      "Roster Service only publishes to Platform; nothing writes into it. Downstream sync rides Platform user events; agent.* events are new.",
     ),
     backOffice
       ? step(
@@ -448,7 +448,7 @@ export function buildSetupPlan(officeName: string, backOffice = true): Provision
           "Agent, commission plan and fees in Back Office",
           "Back Office",
           "extend",
-          "Back Office creates agents only through the I.1.1 screen flow (LWI11 addcode/store-code: plan on page 3, fees on page 7); there is no API. Until D9's Back Office consumer exists, staff enter it and tick here.",
+          "Back Office creates agents only through the I.1.1 screen flow (LWI11 addcode/store-code: plan on page 3, fees on page 7); there is no API. Until the Agent API's Back Office consumer exists, staff enter it and tick here.",
           { needsPerson: true },
         )
       : step(
@@ -517,7 +517,7 @@ export function buildOffboardPlan(backOffice = true): ProvisionStep[] {
       "Remove from roster and downstream apps",
       "Roster Service",
       "extend",
-      "Roster Service only publishes; nothing removes an agent from it today. An agent.terminated event is new (D9). Staff remove and tick here.",
+      "Roster Service only publishes; nothing removes an agent from it today. An agent.terminated event is new. Staff remove and tick here.",
       { needsPerson: true },
     ),
     backOffice

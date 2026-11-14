@@ -27,9 +27,8 @@
       }
     ],
     "agentPlan": {
-      "name": "Gold",
-      "split": "70/30",
-      "capRemaining": 30000
+      "name": "70/30 split",
+      "split": "70/30"
     },
     "conditions": {
       "financed": true,
@@ -46,9 +45,7 @@
       "closingExtended": false
     },
     "fundingRequest": {
-      "requestedPrice": 600000,
       "commissionRate": 0.03,
-      "split": "70/30",
       "referral": null,
       "titleCompany": "Bluebonnet Title Co.",
       "closingDate": "2026-12-12"

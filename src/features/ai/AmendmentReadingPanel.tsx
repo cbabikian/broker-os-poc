@@ -18,6 +18,7 @@ import { dateTime, personOf, relDay } from "@/domain/format";
 import { useActor, useData } from "@/domain/store";
 import type { AiRegion, Transaction } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
+import { PricingNotSet } from "@/components/PricingNotSet";
 import { AiPriceCard } from "./AiBits";
 import { Ai4cTag, ConfidenceChip, SourceLine } from "./Ai4cBits";
 
@@ -262,7 +263,7 @@ export function AmendmentReadingPanel({
             </Btn>
           )
         )}
-        <span>Suggestions only; confirmation follows the file's own change paths. One metered call per amendment.</span>
+        <span>Suggestions only; confirmation follows the file's own change paths. One metered call per amendment. <PricingNotSet /></span>
         {tx.lane === "pending_review" && (
           <Link to="/reviews/$txId" params={{ txId: tx.id }} className="underline">
             Open in review

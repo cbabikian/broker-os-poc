@@ -233,7 +233,7 @@ export function updateRole(roleId: string, patch: Partial<RoleInput>): AccessRes
         return fail("A role with that name exists.");
     }
     if (patch.defaults && !patch.defaults.includes("transact"))
-      return fail("Broker OS includes Transact for everyone (D18).");
+      return fail("Broker OS includes Transact for everyone."); // D18
     Object.assign(role, {
       ...patch,
       ...(patch.name ? { name: patch.name.trim() } : {}),
@@ -298,7 +298,7 @@ export function setProduct(userId: string, product: ProductId, on: boolean): Acc
       return fail(`${CLIENT_NAME} has no ${PRODUCT_LABEL[product]} licence.`);
     if (product === "transact" && !on)
       return fail(
-        "Broker OS includes Transact for everyone (D18): it can't be taken away from one person.",
+        "Broker OS includes Transact for everyone: it can't be taken away from one person.", // D18
       );
     const ua = ensure(a, s, userId)!;
     const fromRole = roleOfUser(s.data, userId)?.defaults.includes(product);

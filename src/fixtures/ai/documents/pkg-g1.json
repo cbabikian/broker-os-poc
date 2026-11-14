@@ -27,9 +27,8 @@
       }
     ],
     "agentPlan": {
-      "name": "Gold",
-      "split": "70/30",
-      "capRemaining": 15000
+      "name": "70/30 split",
+      "split": "70/30"
     },
     "conditions": {
       "financed": true,
@@ -46,9 +45,7 @@
       "closingExtended": false
     },
     "fundingRequest": {
-      "requestedPrice": 310000,
       "commissionRate": 0.03,
-      "split": "70/30",
       "referral": {
         "payee": "Gulf Coast Referral Network",
         "amount": 2100
@@ -395,19 +392,19 @@
     },
     {
       "id": "pkg-g1-funding-request",
-      "title": "Commission Funding Request Summary",
-      "kind": "funding_request",
+      "title": "Commission Summary Sheet",
+      "kind": "commission_sheet",
       "pages": [
         {
           "n": 1,
           "lines": [
-            "COMMISSION FUNDING REQUEST SUMMARY",
-            "Summit Realty Group — internal document (agent-prepared; reviewed by transaction coordinator before funding)",
+            "COMMISSION SUMMARY SHEET",
+            "Summit Realty Group — internal document (prepared by the agent; reviewed by the transaction coordinator before the payout)",
             "Property address: Tract 4, Brazos Bend Rd, Needville, TX 77461 (12.4 acres, Fort Bend County)",
             "Transaction side: Buyer (selling side)          Office: Houston Galleria          Agent: Elena Marsh",
             "Prepared on: 12/10/2026          Prepared by: Elena Marsh",
             "",
-            "A. TRANSACTION FACTS (as entered by the agent)",
+            "A. TRANSACTION FACTS (as written on this sheet by the agent)",
             "   Sales price: $310,000",
             "   Closing date: December 19, 2026",
             "   Title company: Bayou City Title",
@@ -421,13 +418,13 @@
             "   Source of commission: Cooperative compensation offered by listing broker Alamo Heights Properties (3% of sales price; see cover sheet)",
             "",
             "C. AGENT SPLIT",
-            "   Agent plan on file: Gold          Split (agent / brokerage): 70/30",
+            "   Agent plan on file: 70/30 split          Split (agent / brokerage): 70/30",
             "   Agent share (70%): $6,510          Brokerage share (30%): $2,790   (before referral deduction below)",
             "",
             "D. REFERRAL",
             "   Referral payee: Gulf Coast Referral Network",
             "   Referral amount: $2,100 (flat referral fee, deducted from the gross side commission before the split)",
-            "   Referral agreement on file: Not attached to this request",
+            "   Referral agreement on file: Not attached to this sheet",
             "",
             "E. DOCUMENTS LISTED BY AGENT AS IN THE FILE",
             "   Unimproved Property Contract (3 pages), executed 11/14/2026",
@@ -441,7 +438,7 @@
             "Agent signature: /s/ Elena Marsh   Date: 12/10/2026",
             "",
             "G. TRANSACTION COORDINATOR REVIEW (to be completed by the office)",
-            "Reviewer: ____________   Date: ________   Approved to fund: [ ] Yes  [ ] No  [ ] Hold",
+            "Reviewer: ____________   Date: ________   Approved to pay: [ ] Yes  [ ] No  [ ] Hold",
             "Notes: ________________________________________________________________________",
             "",
             "Page 1 of 1"

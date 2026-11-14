@@ -429,9 +429,12 @@ describe("4b critic fixes (R1–R18)", () => {
     }
   });
 
-  it("R5: the price flag compares the request's typed price with the contract; R8: cleared flags stay on the record and discard needs funding rights", () => {
+  // Run 9 (B): the payout request carries no price (it reads the file). The price flag now compares the file's price
+  // with the signed amendment on the file, which the seed leaves $2,500 under the file.
+  it("R5: the price flag compares the file's price with the signed amendment; R8: cleared flags stay on the record and discard needs funding rights", () => {
     const t = waiting();
-    expect(t.funding!.requestedPrice).toBe(t.price - 2500);
+    expect(t.funding!.requestedPrice).toBeUndefined();
+    expect(t.aiAmendment!.price).toBe(t.price - 2500);
     as(t.agentId);
     A.aiDraftCda(t.id);
     expect(tx(t.id).aiCdaDraft).toBeUndefined();

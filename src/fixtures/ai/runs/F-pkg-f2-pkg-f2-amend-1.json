@@ -301,7 +301,7 @@
   "downstream": [
    {
     "effect": "reviewDueDate",
-    "detail": "If confirmed, closing-based review dates would key off December 19, 2026 instead of December 30, 2026. The deal record and funding request already show 2026-12-19, so expect no change there.",
+    "detail": "If confirmed, closing-based review dates would key off December 19, 2026 instead of December 30, 2026. The deal record already shows 2026-12-19, so expect no change there.",
     "basedOn": "closingDate"
    },
    {
@@ -325,5 +325,6 @@
     "basedOn": "closingDate"
    }
   ]
- }
+ },
+ "editedAfterRun": "lab-9b hand edit (scripts/reword-ai-fixtures-9b.py): wording re-pointed from a payout request that carried its own figures to the file, the documents and the plan on record; plan name and cap text made to match the agent record; regions, verdicts and confidences unchanged; docHash recomputed for the edited documents."
 }

@@ -11,7 +11,7 @@
   "pkg-f1-disclosure": "7b70152bcf39cef6",
   "pkg-f1-amend-1": "d7ee634b5e33d0f3",
   "pkg-f1-amend-2": "5d848e6e419f5832",
-  "pkg-f1-funding-request": "abc188fabaf06aee"
+  "pkg-f1-funding-request": "9826fbd9b478dc29"
  },
  "snapped": 0,
  "dropped": [],
@@ -237,7 +237,7 @@
   "downstream": [
    {
     "effect": "cda",
-    "detail": "If confirmed, the deal record price (455000) and fundingRequest.requestedPrice (455000) would be expected to update to $448,000, and the 3% side commission would recompute from $448,000 ($13,440 gross; 70/30 split $9,408 / $4,032) instead of from $455,000.",
+    "detail": "If confirmed, the file's price (455000) would be expected to update to $448,000, and the 3% side commission would recompute from $448,000 ($13,440 gross; 70/30 split $9,408 / $4,032) instead of from $455,000.",
     "basedOn": "price"
    },
    {
@@ -256,5 +256,6 @@
     "basedOn": "closingDate"
    }
   ]
- }
+ },
+ "editedAfterRun": "lab-9b hand edit (scripts/reword-ai-fixtures-9b.py): wording re-pointed from a payout request that carried its own figures to the file, the documents and the plan on record; plan name and cap text made to match the agent record; regions, verdicts and confidences unchanged; docHash recomputed for the edited documents."
 }

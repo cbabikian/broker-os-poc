@@ -27,9 +27,8 @@
       }
     ],
     "agentPlan": {
-      "name": "Gold",
-      "split": "70/30",
-      "capRemaining": 24000
+      "name": "70/30 split",
+      "split": "70/30"
     },
     "conditions": {
       "financed": true,
@@ -46,9 +45,7 @@
       "closingExtended": true
     },
     "fundingRequest": {
-      "requestedPrice": 612000,
       "commissionRate": 0.03,
-      "split": "70/30",
       "referral": null,
       "titleCompany": "Bluebonnet Title Co.",
       "closingDate": "2026-12-22"
@@ -496,19 +493,19 @@
     },
     {
       "id": "pkg-clean-funding-request",
-      "title": "Commission Funding Request Summary",
-      "kind": "funding_request",
+      "title": "Commission Summary Sheet",
+      "kind": "commission_sheet",
       "pages": [
         {
           "n": 1,
           "lines": [
-            "COMMISSION FUNDING REQUEST SUMMARY",
-            "Summit Realty Group — internal document (agent-prepared; reviewed by transaction coordinator before funding)",
+            "COMMISSION SUMMARY SHEET",
+            "Summit Realty Group — internal document (prepared by the agent; reviewed by the transaction coordinator before the payout)",
             "Property address: 4112 Pecan Hollow Dr, Austin, TX 78745",
             "Transaction side: Buyer (selling side)          Office: Austin Central          Agent: Jordan Blake",
             "Prepared on: 12/08/2026          Prepared by: Jordan Blake",
             "",
-            "A. TRANSACTION FACTS (as entered by the agent)",
+            "A. TRANSACTION FACTS (as written on this sheet by the agent)",
             "   Sales price: $612,000",
             "   Closing date: December 22, 2026 (per Amendment No. 1)",
             "   Title company: Bluebonnet Title Co.",
@@ -522,7 +519,7 @@
             "   Source of commission: Cooperative compensation offered by listing broker Riverbend Realty (3% of sales price)",
             "",
             "C. AGENT SPLIT",
-            "   Agent plan on file: Gold          Split (agent / brokerage): 70/30",
+            "   Agent plan on file: 70/30 split          Split (agent / brokerage): 70/30",
             "   Agent share (70%): $12,852          Brokerage share (30%): $5,508",
             "",
             "D. REFERRAL",
@@ -542,7 +539,7 @@
             "Agent signature: /s/ Jordan Blake   Date: 12/08/2026",
             "",
             "G. TRANSACTION COORDINATOR REVIEW (to be completed by the office)",
-            "Reviewer: ____________   Date: ________   Approved to fund: [ ] Yes  [ ] No  [ ] Hold",
+            "Reviewer: ____________   Date: ________   Approved to pay: [ ] Yes  [ ] No  [ ] Hold",
             "Notes: ________________________________________________________________________",
             "",
             "Page 1 of 1"

@@ -12,7 +12,7 @@
   "pkg-clean-disclosure": "ccc9a682a344076f",
   "pkg-clean-buyer-rep": "2ba0b1b6c2e39112",
   "pkg-clean-amend-1": "07768c91012a3b02",
-  "pkg-clean-funding-request": "2431d24db41c9913"
+  "pkg-clean-funding-request": "6fee4319ea2dab11"
  },
  "snapped": 1,
  "dropped": [],
@@ -31,7 +31,7 @@
      "quote": "3.3 Sales price (sum of 3.1 and 3.2): $612,000"
     },
     "requestValue": "612000",
-    "detail": "The contract states a sales price of $612,000 and Amendment No. 1 leaves the sales price box unchecked (price unchanged at $612,000). The request matches.",
+    "detail": "The contract states a sales price of $612,000 and Amendment No. 1 leaves the sales price box unchecked (price unchanged at $612,000). The file matches.",
     "suggestedFix": "none",
     "confidence": 0.95
    },
@@ -65,7 +65,7 @@
      "quote": "[x] 2. CLOSING DATE. The closing date in Paragraph 9 of the contract is changed from December 15, 2026 to December 22, 2026."
     },
     "requestValue": "2026-12-22",
-    "detail": "The contract's original closing date was December 15, 2026; Amendment No. 1 (checked item 2, executed 12/01/2026) moves it to December 22, 2026, which matches the request.",
+    "detail": "The contract's original closing date was December 15, 2026; Amendment No. 1 (checked item 2, executed 12/01/2026) moves it to December 22, 2026, which matches the file.",
     "suggestedFix": "none",
     "confidence": 0.95
    },
@@ -82,7 +82,7 @@
      "quote": "9. CLOSING. The closing of the sale will be on or before December 15, 2026"
     },
     "requestValue": "2026-12-22",
-    "detail": "The contract's original closing date differs from the request only because Amendment No. 1 moved it to December 22, 2026; the difference is immaterial once the amendment is applied.",
+    "detail": "The contract's original closing date differs from the file only because Amendment No. 1 moved it to December 22, 2026; the difference is immaterial once the amendment is applied.",
     "suggestedFix": "none",
     "confidence": 0.9
    },
@@ -99,7 +99,7 @@
      "quote": "8. BROKER'S COMPENSATION. Client agrees that Broker will be paid a fee equal to 3% of the sales price of any"
     },
     "requestValue": "0.03",
-    "detail": "The Buyer Representation Agreement promises the buyer side a fee of 3% of the sales price, matching the request's 3% rate. Paragraph 8.1 says the fee is first sought from the seller or listing broker; the request names Riverbend Realty's cooperative compensation as the source.",
+    "detail": "The Buyer Representation Agreement promises the buyer side a fee of 3% of the sales price, matching the file's 3% rate. Paragraph 8.1 says the fee is first sought from the seller or listing broker; the commission summary sheet names Riverbend Realty's cooperative compensation as the source.",
     "suggestedFix": "none",
     "confidence": 0.95
    },
@@ -107,17 +107,17 @@
     "fact": "split",
     "agrees": true,
     "severity": "check",
-    "documentValue": "Gold plan, 70/30 (agent / brokerage)",
+    "documentValue": "70/30 (agent / brokerage)",
     "source": {
      "documentId": "pkg-clean-funding-request",
      "page": 1,
      "lineStart": 21,
      "lineEnd": 21,
-     "quote": "Agent plan on file: Gold          Split (agent / brokerage): 70/30"
+     "quote": "Agent plan on file: 70/30 split          Split (agent / brokerage): 70/30"
     },
     "requestValue": "70/30",
-    "detail": "The only document stating a split is the agent-prepared funding request summary, which matches the request and the deal record's agentPlan (Gold, 70/30). No independent agent plan or compensation agreement is in the package.",
-    "suggestedFix": "Confirm the Gold plan 70/30 split against the agent's plan agreement on file before approving.",
+    "detail": "The only document stating a split is the agent-prepared commission summary sheet, which matches the plan on record (70/30 split). No independent agent plan or compensation agreement is in the package.",
+    "suggestedFix": "Confirm the 70/30 split plan against the agent's plan agreement on file before approving.",
     "confidence": 0.7
    },
    {
@@ -132,8 +132,8 @@
      "lineEnd": 4,
      "quote": "No referral fee is payable on this engagement."
     },
-    "requestValue": "not on request",
-    "detail": "The request carries no referral (null) and the Buyer Representation Agreement states no referral fee is payable; the funding request summary also lists referral payee and amount as None.",
+    "requestValue": "none on the payout request",
+    "detail": "The payout request carries no referral and the Buyer Representation Agreement states no referral fee is payable; the commission summary sheet also lists referral payee and amount as None.",
     "suggestedFix": "none",
     "confidence": 0.9
    },
@@ -150,7 +150,7 @@
      "quote": "Escrow agent: Bluebonnet Title Co., Austin"
     },
     "requestValue": "Bluebonnet Title Co.",
-    "detail": "The contract names Bluebonnet Title Co. as escrow agent and title policy issuer (Paragraphs 5, 6.1, 9.2, 18 and the broker information block), matching the request.",
+    "detail": "The contract names Bluebonnet Title Co. as escrow agent and title policy issuer (Paragraphs 5, 6.1, 9.2, 18 and the broker information block), matching the file.",
     "suggestedFix": "none",
     "confidence": 0.95
    },
@@ -166,15 +166,16 @@
      "lineEnd": 17,
      "quote": "Gross side commission: $18,360 (3% of $612,000)"
     },
-    "requestValue": "not on request",
-    "detail": "The Buyer Representation Agreement promises 3 percent of the sales price, which the funding request summary states as $18,360; that does not appear to exceed the remaining cap of 24000 in agentPlan.capRemaining.",
+    "requestValue": "not on the file",
+    "detail": "The Buyer Representation Agreement promises 3 percent of the sales price, which the commission summary sheet states as $18,360.",
     "suggestedFix": "none",
     "confidence": 0.8
    }
   ],
   "notFound": [
-   "cooperative compensation offer or listing agreement from Riverbend Realty confirming the 3 percent paid to the selling broker (the request cites it as the commission source, but no such document is in the package)",
-   "agent plan or independent contractor agreement stating the Gold plan and 70/30 split (only the agent-prepared funding request summary states it)"
+   "cooperative compensation offer or listing agreement from Riverbend Realty confirming the 3 percent paid to the selling broker (the commission summary sheet cites it as the commission source, but no such document is in the package)",
+   "agent plan or independent contractor agreement stating the 70/30 split plan (only the agent-prepared commission summary sheet states it)"
   ]
- }
+ },
+ "editedAfterRun": "lab-9b hand edit (scripts/reword-ai-fixtures-9b.py): wording re-pointed from a payout request that carried its own figures to the file, the documents and the plan on record; plan name and cap text made to match the agent record; regions, verdicts and confidences unchanged; docHash recomputed for the edited documents."
 }
