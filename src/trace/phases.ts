@@ -25,7 +25,9 @@ export const tracedIn6 = (f: FeatureTrace) => f.traceRun === "lab-6";
 export const tracedIn7 = (f: FeatureTrace) => f.traceRun === "lab-7";
 /** Lab run 8 (story v2, a draft positioning): shown with phase 7, traced as its own run. */
 export const tracedIn8 = (f: FeatureTrace) => f.traceRun === "lab-8";
-export const tracedUnderRules = (f: FeatureTrace) => tracedIn4a(f) || tracedIn4b(f) || tracedIn4c(f) || tracedIn5(f) || tracedIn6(f) || tracedIn7(f) || tracedIn8(f);
+/** Lab run 9 (answers to the run 8 buyer test; story v2 is still a draft): shown with phase 7. */
+export const tracedIn9 = (f: FeatureTrace) => f.traceRun === "lab-9";
+export const tracedUnderRules = (f: FeatureTrace) => tracedIn4a(f) || tracedIn4b(f) || tracedIn4c(f) || tracedIn5(f) || tracedIn6(f) || tracedIn7(f) || tracedIn8(f) || tracedIn9(f);
 
 export interface PhaseSummary {
   phase: PocPhase;

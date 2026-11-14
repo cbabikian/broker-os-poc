@@ -6,6 +6,7 @@ import { FEATURES_5 } from "./features.5";
 import { FEATURES_6 } from "./features.6";
 import { FEATURES_7 } from "./features.7";
 import { FEATURES_8 } from "./features.8";
+import { FEATURES_9 } from "./features.9";
 import type { FeatureTrace, SourceKey } from "./types";
 
 /**
@@ -80,6 +81,10 @@ export const SOURCES: Record<SourceKey, { label: string; file: string }> = {
     file: "products/broker-os/agent-onboarding/critic-2026-10-29.md",
   },
   DAN: { label: "Dan's decisions", file: "products/broker-os/decisions.md" },
+  BROKDOC: {
+    label: "Process documents and discovery sessions from two large multi-office brokerage groups, and brokerage discovery transcripts",
+    file: "BrokerOS/1 Synthesis (process documents and transcripts; names kept in the intelligence layer)",
+  },
   WSCODE: {
     label: "workspace-main master @ e9f726b",
     file: "Documents/Repo/git/workspace-main/master",
@@ -888,5 +893,6 @@ FEATURES.push(...FEATURES_5);
 FEATURES.push(...FEATURES_6);
 FEATURES.push(...FEATURES_7);
 FEATURES.push(...FEATURES_8);
+FEATURES.push(...FEATURES_9);
 
 export const featureById = (id: string) => FEATURES.find((f) => f.id === id);

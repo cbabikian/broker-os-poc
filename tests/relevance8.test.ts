@@ -46,7 +46,7 @@ describe("run 8 trace", () => {
   it("the critics' open findings are on the features, including the buyer test", () => {
     for (const id of FEATURE_IDS_8) expect(CRITIC_BY_FEATURE[id]?.length, id).toBeGreaterThan(0);
     const open = FEATURE_IDS_8.flatMap((id) => CRITIC_BY_FEATURE[id]!).filter((x) => x.state === "open");
-    expect(open.length).toBeGreaterThanOrEqual(10);
+    expect(open.length).toBeGreaterThanOrEqual(5); // run 9 closed seven of the fourteen left open in run 8
     expect(open.some((x) => /second meeting/.test(x.text))).toBe(true);
   });
   it("features are unique across phases", () => {

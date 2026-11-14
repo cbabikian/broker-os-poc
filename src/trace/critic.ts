@@ -15,6 +15,11 @@ export interface CriticFinding {
 
 export const CRITIC_RUNS = [
   {
+    date: "2026-11-14",
+    scope: "Run 9 (answers to the run 8 buyer test), plan P1–P16, build X1–X11, product-marketing critic M1–M22, buyer panel of ten seats",
+    file: "products/broker-os/poc-v9/critic-2026-11-14-lab-9.md",
+  },
+  {
     date: "2026-11-13",
     scope: "Run 8 (story v2, draft positioning), plan P1–P16, build X1–X16, product-marketing critic (repeat test) and a buyer test",
     file: "products/broker-os/poc-v8/critic-2026-11-13-lab-8.md",
@@ -84,6 +89,46 @@ const f = (
 ): CriticFinding => ({ id, sev, state, text });
 
 export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
+  // ---- Run 9 (answers to the run 8 buyer test), 2026-11-14: plan critic P1–P16 (before code), build critic X1–X11, product-marketing critic M1–M22
+  "ledger-split-cap-correction": [
+    f("P2", "blocker", "fixed", "Plan: a typed corrected share has no plan to be bounded by. A split correction takes the correct plan and the system computes the share; a cap correction takes the corrected cap paid before the deal."),
+    f("P4", "blocker", "fixed", "Plan: a cap-ledger adjustment needs the original approval's date, or a January correction to a December deal lands in the wrong cap year. Adjustments carry effective and recorded dates; tested across a year end."),
+    f("P5", "blocker", "fixed", "Plan: say what happens to money already paid. Every split or cap correction shows the difference against the amount first approved; collecting from or paying the agent is Not built and says so."),
+    f("P6", "blocker", "fixed", "Plan: the paid agent could correct their own split. Nobody may approve or correct their own payout; build critic X4 extended it to the actions that clear blocks before approval."),
+    f("X1", "major", "fixed", "After an earlier correction pushed the year past the cap, a later deal could only be cleared by recording a false cap position, which hid the over-cap total. The true figure is accepted and the excess stays visible."),
+    f("X2", "major", "fixed", "Correcting to or from a plan with a different transaction fee left the other plan's fee on the entry. Refused, with Not built, in both directions."),
+    f("M3", "blocker", "accepted", "Marketing: the one-deal walk shows a payout approved with the wrong cap, the failure the Pay pillar promises to remove. The step now says the cause was cap history missing from before the brokerage moved to Broker OS. Whether cap corrections belong in the flagship walk is left for Dan."),
+    f("M8", "major", "open", "Marketing: the one-deal walk is ten steps with two corrections and six dollar figures, closer to an accounting tutorial than one clean story."),
+  ],
+  "request-from-file": [
+    f("P11", "major", "fixed", "Plan: labelling the old typed figures 'older flow' kept the contradiction. The AI comparisons were rebuilt as file against documents and plan; no payout request has an editable price, percentage or plan (tested)."),
+    f("B1", "major", "accepted", "The recorded AI outputs were reworded by hand to match (21 of 23 runs, marked editedAfterRun, with the script). They are no longer verbatim model output until someone re-runs the models."),
+  ],
+  "review-release-roles": [
+    f("P12", "major", "fixed", "Plan: 'Approved by' would be read as releasing the money. Every payout card says approval records the payout in the simulated ledger and that releasing payment is Not built."),
+    f("X3", "major", "fixed", "An assistant, a coordinator from another office and compliance reviewers could see ledger entries and correction reasons. Agents see their own; staff see an office's entries only if they approve its payouts or are a broker covering it. X11: the cap ledger page follows the same rule."),
+    f("X4", "major", "fixed", "The own-payout rule stopped at the final approval. The paid agent can no longer draft the statement, clear a flag or decide a check on their own payout."),
+  ],
+  "walk-rules-measure": [
+    f("P14", "major", "fixed", "Plan: an approval that always succeeds proves nothing. The step runs the real submit and review actions, and a test shows the same approval refused when a required, non-exemptible item is missing."),
+    f("M9", "major", "fixed", "Marketing: the walk's title described the 48-hour rule that had moved out, and 'nothing is sent back' proved completeness, not correctness. Retitled; the note says which returns it removes."),
+  ],
+  "walk-people-recut": [
+    f("M10", "major", "open", "Marketing: the walk ends on a list, not on a working agent; the commission plan is not carried by the invitation, so 'one invitation' is still not quite true."),
+  ],
+  "status-vocabulary": [
+    f("X5", "major", "fixed", "Three claims said In this prototype for things the prototype does not do (a live listing feed, the form joined to the file, an existing customer's products joining). They are Planned. X6: pain lines whose step uses stand-in data now show the flag."),
+    f("M1", "blocker", "open", "Marketing: the sentence that defines the product names forms, signing and trust accounting, none of which the prototype shows. The sentence is the draft's and was left for Dan."),
+    f("M4", "blocker", "open", "Marketing: the page does not know whether its reader is a prospect or an internal reviewer (draft banner, 'product owners have not confirmed', six rows not checked)."),
+    f("M5", "blocker", "open", "Marketing: there is no ask. The critic's suggestion is a design-partner invitation. Left for Dan."),
+    f("M12", "major", "open", "Marketing: the status table serves an internal reviewer; a buyer needs three lines and a link. 'None are joined' also undersells what Workspace alone already does."),
+    f("M14", "major", "fixed", "Walk notes said 'in development' where the page says Planned. One vocabulary now; other status words remain in the table's own column (Not checked, Not available today, Named only)."),
+  ],
+  "payout-screens-consistent": [
+    f("P10", "major", "fixed", "Plan: the rounding fix could leave frozen postings a dollar out. Cards render from the standing entry and every seeded deal foots to the cent (tested)."),
+    f("X7", "minor", "fixed", "With cap tracking off, the AI cap line said a capped plan had no cap. X8: the line no longer prints a person's name beside documents that name someone else."),
+    f("X9", "minor", "fixed", "Four tests did not test what their names said (a replay branch never taken, a snapshot compared with itself, a capped branch never run). Rewritten."),
+  ],
   // ---- Run 8 (story v2), 2026-11-13: plan critic P1–P16 (before code), build critic X1–X16, product-marketing critic M1–M23, buyer test B
   "ledger-posting": [
     f("P1", "blocker", "fixed", "Plan: a posted entry must be frozen when it is posted, or a later change to the deal or plan rewrites history. The posting is a snapshot; tested."),
@@ -91,16 +136,16 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
     f("X2", "major", "fixed", "A returned fee had no upper bound. A return can't exceed the fees charged on the entry, and never gives back the brokerage's split."),
     f("X3", "major", "fixed", "The backfill for deals already paid never fires on this seed, and its test was empty. The panel now says deals seeded as paid have no entry; the test builds the case."),
     f("X4", "major", "fixed", "The panel ignored office scope: an office manager saw another office's entry. Staff see entries only for offices they cover; tested with a payout approver from another office (X8)."),
-    f("X9", "minor", "open", "After a correction the payout card above still shows the approved net while the entry below shows the corrected one."),
+    f("X9", "minor", "fixed", "After a correction the payout card above still shows the approved net while the entry below shows the corrected one."),
     f("X14", "minor", "accepted", "A correction is allowed on a filed deal, on purpose: figures change after the file is closed."),
-    f("B1", "major", "open", "Buyer test: only fee deductions can be corrected. Split and cap corrections, the ones a payout team needs, are not built and say so."),
+    f("B1", "major", "fixed", "Buyer test: only fee deductions can be corrected. Split and cap corrections, the ones a payout team needs, are not built and say so."),
     f("B2", "major", "open", "Buyer test: the commission figures are mocked stand-ins for Back Office, so the entry shows a shape, not a calculation a buyer could check."),
   ],
   "walk-form-to-ledger": [
     f("M4", "blocker", "fixed", "The walk said the deal was 'typed once' but nobody is seen typing it: the file is seeded and forms are outside the prototype. It now says nothing was entered again after the agent's file, and that starting the file from the signed form is in development."),
     f("X7", "major", "fixed", "The agent step opened Overview while its note described the history. It opens the History tab; the cap sentence was removed."),
     f("X13", "minor", "open", "The new deal gives the walk's agent a third closing on the same day, while the Pay walk still says two."),
-    f("B3", "major", "open", "Buyer test: the payout request in earlier phases shows figures 'typed on the request', which a buyer reads as a second entry. Not reconciled with this walk's claim."),
+    f("B3", "major", "fixed", "Buyer test: the payout request in earlier phases shows figures 'typed on the request', which a buyer reads as a second entry. Not reconciled with this walk's claim."),
   ],
   "story-v2-page": [
     f("P3", "blocker", "fixed", "Plan: the hero line needs its status next to it, and the page a draft marker. Both shown; tested."),
@@ -108,7 +153,7 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
     f("M2", "blocker", "fixed", "The footer implied anything not marked In development was available. It now says nothing on the page can be bought as one connected product today."),
     f("X6", "major", "fixed", "'What it is' and the affiliate sub-line were present-tense claims outside the claims file. Both carry an In development label; tested."),
     f("M10", "major", "fixed", "Every walk ended on the same sentence about the lead measure. Each now says how its own measure saves staff time."),
-    f("M5", "major", "open", "Too many status words (In development, Simulated, Shown, Named, Separate products today, Target). A three-state legend was proposed; not done."),
+    f("M5", "major", "fixed", "Too many status words (In development, Simulated, Shown, Named, Separate products today, Target). A three-state legend was proposed; not done."),
     f("M7", "major", "open", "The one-deal walk leads the page but is not a pillar, and its promise overlaps Pay's. Left for Dan: it is a positioning choice."),
     f("M12", "major", "open", "The page has no ask (a pilot, a meeting). Left for Dan."),
     f("M13", "major", "open", "No dates on In development; trust accounting is named but never shown; the page does not answer 'why pay to join products I already own'."),
@@ -117,7 +162,7 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
   "status-table": [
     f("P2", "blocker", "fixed", "Plan: 'available today' must not read as 'connected'. Three separate columns; the joined column is always In development; tested."),
     f("M3", "blocker", "fixed", "'Broker OS is the work of joining them' hid how much is new. The line above the table now counts the steps that exist today and the ones that are new, from the rows."),
-    f("M6", "major", "open", "The joined column says In development on every row, and the rows don't match the pillar bullets one for one."),
+    f("M6", "major", "fixed", "The joined column says In development on every row, and the rows don't match the pillar bullets one for one."),
   ],
   "affiliate-variant": [
     f("M11", "major", "open", "The variant is the same page with one block added, three of its four claims are unbuilt, and 'whatever the brand supplies' can read as an exit kit. Data ownership under a franchise agreement needs legal review before any of it is said outside."),
@@ -125,8 +170,8 @@ export const CRITIC_BY_FEATURE: Record<string, CriticFinding[]> = {
   "walk-measures": [
     f("P4", "blocker", "fixed", "Plan: claims pointed at step numbers, which move when a walk is re-cut. Steps have stable ids; tested."),
     f("X5", "major", "fixed", "Two See it links landed on a step that did not show the claim (who has read a notice). The People walk has a step for the sender's list again, and both claims point at it."),
-    f("M8", "major", "open", "The Rules walk never approves a file, so it does not reach its own measure (files approved first time)."),
-    f("M9", "major", "open", "The People walk tells three stories (setup, notice, leaving) and enters the new agent twice (invitation, then onboarding)."),
+    f("M8", "major", "fixed", "The Rules walk never approves a file, so it does not reach its own measure (files approved first time)."),
+    f("M9", "major", "fixed", "The People walk tells three stories (setup, notice, leaving) and enters the new agent twice (invitation, then onboarding)."),
   ],
   // ---------- Phase 7 (lab run 7): build X1–X13, re-check N1–N4 (fresh subagents on the diff, no evidence files) ----------
   "walk-rules": [
