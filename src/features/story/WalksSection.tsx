@@ -1,4 +1,4 @@
-/** Phase 7 (run 8: four walks, the one-deal walk first): the guided walks first on /scenarios, plus the day-one brokerage start for the setup checklist. */
+/** Phase 7 (run 8: four walks, the one-deal walk first; run 9 C: plus two short walks split out of Rules and People): the guided walks first on /scenarios, plus the day-one brokerage start for the setup checklist. */
 import { useNavigate } from "@tanstack/react-router";
 import { Play, Sparkles } from "lucide-react";
 import { Btn, Card, Chip } from "@/components/kit";
@@ -18,13 +18,13 @@ export function WalksSection() {
         <TraceTag id="guided-walks" />
       </div>
       <p className="mb-3 text-sm text-muted-foreground">Press play: a coach bar takes you step by step, switching persona and page. Starting a walk resets the demo data.</p>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {WALKS.map((w) => (
-          <Card key={w.id} title={w.title} action={<Chip tone="brand">{w.pillar}</Chip>}>
-            <p className="text-sm text-muted-foreground">{w.promise} · {w.steps.length} steps</p>
-            <p className="text-xs text-muted-foreground">Target: {w.measure}.</p>
+          <Card key={w.id} title={w.title} action={<Chip tone="brand">{w.short ? `${w.pillar} · short walk` : w.pillar}</Chip>}>
+            <p className="text-sm text-muted-foreground" data-walk={w.id}>{w.promise} · {w.steps.length} steps</p>
+            {w.measure && <p className="text-xs text-muted-foreground">Measure (a target, not measured here): {w.measure}.</p>}
             <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-xs">
-              {w.steps.map((s, i) => <li key={i}>{s.title}</li>)}
+              {w.steps.map((s) => <li key={s.id}>{s.title}</li>)}
             </ol>
             <div className="mt-3"><Btn size="sm" onClick={() => start(w.id)}><Play className="size-3.5" /> Play</Btn></div>
           </Card>

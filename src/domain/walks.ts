@@ -7,6 +7,11 @@
  * a persona and a page, and may carry one action the viewer can do on that page. Next does the action only if the
  * viewer didn't (actions are the app's own, permission-checked), then opens the next step.
  *
+ * Run 9 (C): the Rules walk ends on a land file approved the first time it is submitted (its measure), through the same
+ * submit and review actions as the one-deal walk. The 48-hour deadline is its own two-step walk ("deadline"); the People
+ * walk tells one story (one invitation to a working new agent) and the notices and departure steps are a second short
+ * walk ("leaving"). Short walks carry no headline measure.
+ *
  * State: the engine snapshots data + session at the entry of every step. Back restores the snapshot of the previous
  * step (plan critic P1: a real snapshot, not a replay compared with a replay); Reset goes back to the walk's seed at
  * step 1; Exit leaves the data as it is. After a reload the snapshots are gone, so Back rebuilds by replaying from the
@@ -16,14 +21,14 @@ import * as A from "./actions";
 import { canIn, can } from "./permissions";
 import { getState, resetDemo, restoreState, update, type State } from "./store";
 import { DEMO_PASSWORD } from "./seed.5";
-import { computeRequirements } from "./requirements";
+import { canSubmit, checklistFor, checklistLevel, computeRequirements } from "./requirements";
 import { REFERRAL_DEAL, WALK_PAY_A, WALK_PAY_B, dayOne } from "./seed.7";
 import { WALK_LEDGER } from "./seed.8";
 import { standing, TARGET_LABEL } from "./ledger";
 import type { Action } from "./permissions";
 import type { AppData } from "./types";
 
-export type WalkId = "ledger" | "rules" | "pay" | "people";
+export type WalkId = "ledger" | "rules" | "pay" | "people" | "deadline" | "leaving";
 export interface Nav { to: string; params?: Record<string, string>; search?: Record<string, string>; hash?: string }
 export interface WalkStep {
   /** Stable id: claims and the status table point at steps by id, so reordering can't shift them (plan critic P4). */
@@ -36,7 +41,16 @@ export interface WalkStep {
   nav: (d: AppData) => Nav;
   act?: { label: string; run: () => void; done: (d: AppData) => boolean };
 }
-export interface Walk { id: WalkId; pillar: "One deal" | "Pay" | "Rules" | "People"; title: string; promise: string; /** The target this walk ends on; not measured in a prototype. */ measure: string; steps: WalkStep[]; /** Applied to the demo seed before step 1. */ setup?: () => void }
+export interface Walk {
+  id: WalkId; pillar: "One deal" | "Pay" | "Rules" | "People"; title: string; promise: string;
+  /** The target this walk ends on; not measured in a prototype. A short walk has none. */
+  measure?: string;
+  /** Run 9 (C): a short walk split out of a pillar walk. Reached from /scenarios and from the claims that point at it. */
+  short?: true;
+  steps: WalkStep[];
+  /** Applied to the demo seed before step 1. */
+  setup?: () => void;
+}
 
 const STAFF = ["priya", "tomas", "grace", "marcus", "dana", "melissa"];
 /** First staff persona who may do this in that office (so the walk follows the permission rules, never bypasses them). */
@@ -53,8 +67,9 @@ const stageDone = (d: AppData, id: string, stage: string) => Boolean(tx(d, id)?.
 const NOAH = "noah.walsh@inbox.example";
 const noahUser = (d: AppData) => d.lwa?.users.find((u) => u.email === NOAH);
 const noahInv = (d: AppData) => { const u = noahUser(d); return d.lwa?.invitations.find((i) => i.userId === u?.id && !i.revokedAt); };
-const noahPerson = (d: AppData) => noahUser(d)?.personId ?? null;
 const NOTICE = "Listing agreements: start the file within 48 hours";
+/** A new agent already in onboarding in a second office (base seed): Houston Galleria, invited the day before. */
+export const SECOND_OFFICE_RECRUIT = "r-elena";
 const LAND = "tx-w7-land";
 const exemptibleRule = (d: AppData) => {
   const t = tx(d, LAND);
@@ -62,6 +77,46 @@ const exemptibleRule = (d: AppData) => {
   // Build critic X2: pinned to the brokerage-services notice (exemptible), with a reason that fits it.
   return computeRequirements(t, d, true).find((r) => r.rule.id === "tx-056" && r.rule.exemptible)?.rule;
 };
+
+/**
+ * Run 9 (C): what the land file still needs, supplied by its agent through the app's own actions, in the order it
+ * comes due: upload each required item, tick each required checklist step, and move the listing on until submission
+ * opens (pre-closing). Nothing is written to the file directly.
+ */
+function supplyLandFile() {
+  as("jordan", () => {
+    for (let guard = 0; guard < 4; guard++) {
+      const d = getState().data;
+      const t = tx(d, LAND);
+      if (!t || t.locked) return;
+      for (const r of computeRequirements(t, d, true)) if (r.status === "required_now") A.uploadDoc(LAND, r.rule.id, r.rule.title);
+      for (const c of checklistFor(t, d)) if (c.due && checklistLevel(c.item) === "required" && !c.done) A.toggleChecklistItem(LAND, c.item.id);
+      if (t.phase === "pre_closing" || t.phase === "post_closing") return;
+      A.advancePhase(LAND);
+    }
+  });
+}
+const landReady = (d: AppData) => { const t = tx(d, LAND); return Boolean(t && (t.locked || canSubmit(t, computeRequirements(t, d, true), d, true).ok)); };
+/** Submit as the agent, then review as the people allowed to: the exemption, each document, broker approval. */
+function submitAndApproveLand() {
+  as("jordan", () => A.submitForReview(LAND));
+  const d0 = getState().data;
+  const office = tx(d0, LAND)?.officeId ?? "aus";
+  as(who(d0, "exemption.decide", office), () => { for (const e of tx(getState().data, LAND)?.exemptions ?? []) if (e.state === "requested") A.decideExemption(LAND, e.ruleId, true); });
+  as(who(d0, "doc.review", office), () => {
+    A.bulkApproveDocs(getState().data.documents.filter((x) => x.txId === LAND && x.review === "on_file").map((x) => x.id));
+    if (tx(getState().data, LAND)?.reviewStep === "preliminary") A.sendToBroker(LAND);
+  });
+  as(who(d0, "review.final", office), () => A.completeStage(LAND, "approval"));
+}
+/** Approved, submitted exactly once, never returned to the agent, and no document on it was ever rejected. */
+export function approvedFirstTime(d: AppData, txId: string): boolean {
+  const t = tx(d, txId);
+  if (!t || !stageDone(d, txId, "approval")) return false;
+  const said = (re: RegExp) => t.history.filter((h) => re.test(h.text)).length;
+  if (said(/^Submitted for review/) !== 1 || said(/^Returned to agent/) > 0) return false;
+  return !d.documents.some((x) => x.txId === txId && (x.review === "denied" || (x.thread ?? []).some((c) => c.kind === "rejected")));
+}
 
 const LINE = "Run the brokerage, not the spreadsheets.";
 /** The lead measure, said the same way at the end of every walk. A target: nothing here measures it. */
@@ -76,7 +131,7 @@ export const WALKS: Walk[] = [
     id: "ledger", pillar: "One deal", title: "One deal, entered once", promise: "The form is the file that pays", measure: "times a closing is entered after the agent's file (none)",
     steps: [
       { id: "cap", title: "Farah has $600 left on her cap", persona: () => "farah", nav: () => ({ to: "/", hash: "cap" }),
-        notice: `${LINE} One deal, start to books. Farah joined in October, so her $10,000 cap is prorated to $2,500; $600 is left. This walk follows her closing at 1208 Larkspur Trail.` },
+        notice: `${LINE} One deal, start to books. Farah has $600 left on her cap for the year. This walk follows her closing at 1208 Larkspur Trail.` },
       { id: "file", title: "The file she started is the file that gets paid", persona: () => "farah", nav: () => ({ to: "/transactions/$txId", params: { txId: WALK_LEDGER } }),
         notice: "The file says where it started: the listing agreement she signed. Forms and signing are Lone Wolf products outside this prototype, so that step is named here, not shown. Her documents were reviewed as they landed.",
         act: { label: "Submit the file", run: () => as("farah", () => A.submitForReview(WALK_LEDGER)), done: (d) => tx(d, WALK_LEDGER)?.lane !== "submission_required" } },
@@ -108,6 +163,9 @@ export const WALKS: Walk[] = [
   },
   {
     id: "rules", pillar: "Rules", title: "The rule holds without anyone chasing", promise: "The file is right before it pays", measure: "files approved the first time they are submitted",
+    // Run 9 (C): the simulated AI pre-review flags uploads at random; it is switched off for this walk (the
+    // brokerage's own "AI on upload" setting), so the reviewer's approval in the last step is the only check on screen.
+    setup: () => A.setAiOnUpload(false),
     steps: [
       { id: "policies", title: "Your policies", persona: () => "melissa", nav: () => ({ to: "/checklists", hash: "policies" }),
         notice: `${LINE} Rules: the brokerage sets them once: the property before submit, a file within 48 hours, exemptions only where a rule allows.` },
@@ -120,17 +178,16 @@ export const WALKS: Walk[] = [
       { id: "property", title: "No property, no submit", persona: () => "jordan", nav: () => ({ to: "/transactions/$txId", params: { txId: LAND } }),
         notice: "The banner asks for the property every time the file opens, and Submit is refused and names it. Try Submit first if you like. Once the property is set the banner goes and the file asks for the next thing it needs.",
         act: { label: "Set the property", run: () => as("jordan", () => void A.setTxAddress(LAND, "Lot 14, Cedar Hollow Rd")), done: (d) => Boolean(tx(d, LAND)?.address) } },
-      { id: "flags", title: "Same policies, second rule: files not started in 48 hours", persona: () => "melissa", nav: () => ({ to: "/", hash: "start-flags" }),
-        notice: "A different file and a different agent now. From the listing feed (simulated in this prototype; the live feed is in development): listings on the market and purchases under contract with no file after 48 hours." },
-      { id: "startflag", title: "Avery starts the flagged file", persona: () => "agent-3", nav: () => ({ to: "/", hash: "start-flags" }),
-        notice: "The agent sees the same flag on Home and starts the file from it, address filled in.",
-        act: { label: "Start the file", run: () => as("agent-3", () => void A.startFileFromMls("ML8120477")), done: (d) => Boolean(d.mlsListings.find((l) => l.mlsId === "ML8120477")?.txId) } },
-      { id: "exempt", title: "Back on Jordan's land file: an exemption where the rule allows it", persona: () => "jordan", nav: () => ({ to: "/transactions/$txId", params: { txId: LAND }, search: { tab: "documents" } }),
+      { id: "exempt", title: "An exemption where the rule allows it", persona: () => "jordan", nav: () => ({ to: "/transactions/$txId", params: { txId: LAND }, search: { tab: "documents" } }),
         notice: "The brokerage-services notice can be exempted: the seller signed one with the brokerage last spring, so Jordan asks, and the request goes to the reviewer.",
         act: { label: "Request an exemption", run: () => as("jordan", () => { const r = exemptibleRule(getState().data); if (r) A.requestExemption(LAND, r.id, "Signed IABS already on file from this seller's listing with us last spring"); }),
           done: (d) => (tx(d, LAND)?.exemptions.length ?? 0) > 0 } },
       { id: "none", title: "And none where it doesn't", persona: () => "jordan", nav: () => ({ to: "/transactions/$txId", params: { txId: LAND }, search: { tab: "documents" } }),
-        notice: `Items the brokerage marked as never exempt have no exemption button. ${ladder("files approved the first time they are submitted", "Every file approved first time is a file staff do not send back and review again.")}` },
+        notice: "Items the brokerage marked as never exempt have no exemption button, so Jordan supplies them. Weeks pass in one click here: the lot goes under contract, and he adds each document and ticks each checklist step as it comes due. AI pre-review of uploads is switched off for this walk.",
+        act: { label: "Add each document as it comes due", run: supplyLandFile, done: landReady } },
+      { id: "approved", title: "Approved the first time", persona: (d) => who(d, "doc.review", tx(d, LAND)?.officeId ?? "aus"), nav: () => ({ to: "/reviews/$txId", params: { txId: LAND } }),
+        notice: `Jordan submits. The reviewer grants the exemption the rule allows and approves each document, and the broker gives final approval. Nothing is sent back, because the file could not be submitted without what it needs. This is what the measure would count. ${ladder("files approved the first time they are submitted", "Every file approved first time is a file staff do not send back and review again.")}`,
+        act: { label: "Submit, then approve", run: submitAndApproveLand, done: (d) => approvedFirstTime(d, LAND) } },
     ],
   },
   {
@@ -169,7 +226,7 @@ export const WALKS: Walk[] = [
     ],
   },
   {
-    id: "people", pillar: "People", title: "Set up once, leave cleanly", promise: "One invitation, the same setup in every office", measure: "days to set up a new agent",
+    id: "people", pillar: "People", title: "One invitation to a working new agent", promise: "One invitation, the same setup in every office", measure: "days to set up a new agent",
     // Build critic X3: the walk starts as a day-one brokerage, so Home's setup checklist is the real starting point.
     // Re-check N3: only the data change; startWalk already reset the demo.
     setup: () => update((s) => void dayOne(s.data, "melissa")),
@@ -177,7 +234,7 @@ export const WALKS: Walk[] = [
       { id: "home", title: "Setup starts on Home", persona: () => "melissa", nav: () => ({ to: "/" }),
         notice: `${LINE} People: Melissa's brokerage is new to Broker OS in this demo. Her setup checklist on Home shows what is left, and each step opens its screen.` },
       { id: "invite", title: "One invitation carries role, office and products", persona: () => "melissa", nav: () => ({ to: "/users" }),
-        notice: "She adds Noah once: his role, his office and the products he gets travel with the invitation.",
+        notice: "She adds Noah once: his role, his office and his products (the Lone Wolf apps he gets, here Cloud CMA) travel with the invitation.",
         act: { label: "Add Noah and send the invitation", run: () => as("melissa", () => {
           const r = A.createUser({ firstName: "Noah", lastName: "Walsh", email: NOAH, roleId: "agent", officeIds: ["aus"], sendInvite: true });
           if (r.ok) A.setProduct(r.userId, "cloudcma", true);
@@ -186,20 +243,39 @@ export const WALKS: Walk[] = [
         notice: "From the email: one step to create his account, with the details Melissa already entered.",
         act: { label: "Create Noah's account", run: () => { const i = noahInv(getState().data); if (!i) return; A.lwaSignOut(); A.lwaCreateAccount({ email: NOAH, firstName: "Noah", lastName: "Walsh", password: DEMO_PASSWORD, proof: { kind: "mail-token", inviteId: i.id, token: i.mailToken }, inviteId: i.id }); },
           done: (d) => Boolean(noahInv(d)?.acceptedAt) } },
-      { id: "checklist", title: "One onboarding checklist", persona: () => "melissa", nav: () => ({ to: "/onboarding", search: { tab: "template" } }),
-        notice: "The same checklist runs in every office: the state's items plus the brokerage's own.",
-        act: { label: "Start Noah's onboarding", run: () => as("melissa", () => void A.inviteRecruit({ name: "Noah Walsh", email: NOAH, officeId: "aus", plan: "90/10 to a $10,000 cap", startDate: getState().data.now.slice(0, 10) })),
+      // Run 9 (C): onboarding starts from the invitation. Only the plan and the start date are new.
+      { id: "checklist", title: "Onboarding starts from the invitation", persona: () => "melissa", nav: () => ({ to: "/onboarding" }),
+        notice: "Melissa picks Noah from the invitations already sent (Invite agent, From an invitation already sent) and adds only his plan and start date. His name, email and office are not entered again.",
+        act: { label: "Start Noah's onboarding from his invitation", run: () => as("melissa", () => { const u = noahUser(getState().data); if (u) A.inviteRecruit({ fromUserId: u.id, plan: "90/10 cap", startDate: getState().data.now.slice(0, 10) }); }),
           done: (d) => d.recruits.some((r) => r.email === NOAH) } },
-      { id: "pipeline", title: "Where Noah stands", persona: () => "melissa", nav: () => ({ to: "/onboarding" }),
-        notice: "Every new agent is in one list with what's done and what's waiting. No spreadsheet beside it." },
+      { id: "second", title: "The same checklist in a second office", persona: () => "melissa", nav: () => ({ to: "/onboarding/$recruitId", params: { recruitId: SECOND_OFFICE_RECRUIT } }),
+        notice: "Elena was invited to the Houston office the day before. Her checklist has the same state items and the same brokerage items as Noah's in Austin; an office can add its own on top." },
+      { id: "pipeline", title: "Where the new agent stands", persona: () => "melissa", nav: () => ({ to: "/onboarding" }),
+        notice: `Every new agent, in every office, is in one list with what's done and what's waiting. No spreadsheet beside it. ${ladder("days to set up a new agent", "An agent set up from one invitation and one checklist takes no extra back-office hours in any office.")}` },
+    ],
+  },
+  // ---------- Run 9 (C): two short walks, split out of Rules and People. No headline measure. ----------
+  {
+    id: "deadline", pillar: "Rules", short: true, title: "Files not started in 48 hours", promise: "A late file is flagged to staff and to the agent",
+    steps: [
+      { id: "flags", title: "Staff see what has no file after 48 hours", persona: () => "melissa", nav: () => ({ to: "/", hash: "start-flags" }),
+        notice: "From the listing feed (simulated in this prototype; the live feed is in development): listings on the market and purchases under contract with no file after the brokerage's 48 hours." },
+      { id: "startflag", title: "Avery starts the flagged file", persona: () => "agent-3", nav: () => ({ to: "/", hash: "start-flags" }),
+        notice: "The agent sees the same flag on Home and starts the file from it, address filled in. Nobody phones to ask where the file is.",
+        act: { label: "Start the file", run: () => as("agent-3", () => void A.startFileFromMls("ML8120477")), done: (d) => Boolean(d.mlsListings.find((l) => l.mlsId === "ML8120477")?.txId) } },
+    ],
+  },
+  {
+    id: "leaving", pillar: "People", short: true, title: "Notices, and when someone leaves", promise: "A record of who confirmed, and files kept when an agent goes",
+    steps: [
       { id: "notice", title: "A policy notice agents must confirm", persona: () => "melissa", nav: () => ({ to: "/notices" }),
         notice: "A change reaches every agent from the brokerage, with a record of who read it.",
         act: { label: "Send the notice", run: () => as("melissa", () => A.sendNotice({ title: NOTICE, body: "Start the file in Broker OS within 48 hours of a listing going on the market or a purchase going under contract.", audience: { officeIds: ["aus"], roles: ["agent"] }, requireAck: true })),
           done: (d) => d.notices.some((n) => n.title === NOTICE) } },
-      { id: "ack", title: "Noah confirms", persona: (d) => noahPerson(d) ?? "jordan", nav: () => ({ to: "/notices" }),
+      { id: "ack", title: "Jordan confirms", persona: () => "jordan", nav: () => ({ to: "/notices" }),
         notice: "One click for the agent, and it is on his record.",
-        act: { label: "Acknowledge", run: () => { const d = getState().data; const n = d.notices.find((x) => x.title === NOTICE); const p = noahPerson(d); if (n && p) as(p, () => A.ackNotice(n.id)); },
-          done: (d) => { const n = d.notices.find((x) => x.title === NOTICE); const p = noahPerson(d); return Boolean(n && p && n.acks[p]); } } },
+        act: { label: "Acknowledge", run: () => { const n = getState().data.notices.find((x) => x.title === NOTICE); if (n) as("jordan", () => A.ackNotice(n.id)); },
+          done: (d) => Boolean(d.notices.find((x) => x.title === NOTICE)?.acks["jordan"]) } },
       { id: "readers", title: "Melissa sees who has confirmed", persona: () => "melissa", nav: () => ({ to: "/notices" }),
         notice: "The sender's view lists who has confirmed and who hasn't. Nobody is chased by email to find out." },
       { id: "leave", title: "When an agent leaves", persona: () => "melissa", nav: () => ({ to: "/onboarding", search: { tab: "agents" } }),
@@ -207,7 +283,7 @@ export const WALKS: Walk[] = [
         act: { label: "Record Grant's departure", run: () => as("melissa", () => { const id = A.startOffboarding({ personId: "agent-15", reason: "Joined another brokerage", lastDay: getState().data.now.slice(0, 10), reassignTo: "melissa" }); if (id) A.runOffboarding(id); }),
           done: (d) => Boolean(d.offboardings.find((o) => o.personId === "agent-15")?.retainedUntil) } },
       { id: "kept", title: "Kept for the retention period", persona: () => "melissa", nav: () => ({ to: "/onboarding", search: { tab: "agents" } }),
-        notice: `The brokerage keeps Grant's files for its retention period (five years by default, set in your policies). ${ladder("days to set up a new agent", "An agent set up from one invitation and one checklist takes no extra back-office hours in any office.")}` },
+        notice: "The brokerage keeps Grant's files for its retention period (five years by default, set in your policies)." },
     ],
   },
 ];

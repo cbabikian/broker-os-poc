@@ -1,4 +1,6 @@
 /**
+ * Run 9 (C) changed the walk-order, claims and status-table tests here to the re-cut walks and the closed status
+ * vocabulary; the new behaviour is tested in tests/domain9c.test.ts.
  * Run 8 (story v2): the simulated ledger (frozen posting, reverse-and-replace corrections, permissions), the four
  * guided walks (stable step ids, end to end, Back and Reset, walk isolation), the corporate page's claims and status
  * table on both variants, and the wording rules. Plan critic P1-P16.
@@ -6,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as A from "../src/domain/actions";
-import { AFFILIATE, AUDIENCE, CLAIMS, LINE, STATUS, statusAbove, SUBLINE, SUBLINE_STATUS, WHAT, type StepRef } from "../src/domain/claims";
+import { AFFILIATE, AUDIENCE, CLAIMS, LINE, STATES, STATUS, statusAbove, SUBLINE, SUBLINE_STATUS, WHAT, type StepRef } from "../src/domain/claims";
 import { balances, centsText, correctionProblem, ledgerDeals, ledgerFor, refundable, standing } from "../src/domain/ledger";
 import { can, canIn, visibleTransactions } from "../src/domain/permissions";
 import { enrichPhase8, WALK_LEDGER } from "../src/domain/seed.8";
@@ -119,12 +121,15 @@ describe("Correction after posting: reverse and replace, never edit", () => {
 });
 
 describe("Guided walks, run 8", () => {
-  it("order of the story: one deal, then Rules, Pay, People; each at most 10 steps with unique step ids and a measure", () => {
-    expect(W.WALKS.map((w) => w.id)).toEqual(["ledger", "rules", "pay", "people"]);
+  it("order of the story: one deal, then Rules, Pay, People, then the two short walks (run 9 C); each at most 10 steps with unique step ids; the four main walks end on a measure", () => {
+    expect(W.WALKS.map((w) => w.id)).toEqual(["ledger", "rules", "pay", "people", "deadline", "leaving"]);
+    expect(W.WALKS.filter((w) => !w.short).map((w) => w.id)).toEqual(["ledger", "rules", "pay", "people"]);
     for (const w of W.WALKS) {
       expect(w.steps.length, w.id).toBeLessThanOrEqual(10);
       expect(new Set(w.steps.map((s) => s.id)).size, w.id).toBe(w.steps.length);
-      expect(w.measure.length, w.id).toBeGreaterThan(5);
+      // Run 9 (C): a short walk carries no headline measure and does not ladder to the lead measure.
+      if (w.short) { expect(w.measure, w.id).toBeUndefined(); expect(w.steps.at(-1)!.notice, w.id).not.toContain("Target for this walk"); continue; }
+      expect(w.measure!.length, w.id).toBeGreaterThan(5);
       // Every walk ends on its measure and ladders to the lead measure, marked as a target.
       const last = w.steps.at(-1)!.notice;
       expect(last, w.id).toContain("not measured in a prototype");
@@ -144,7 +149,7 @@ describe("Guided walks, run 8", () => {
   });
   it("walks don't spoil each other: any order, back to back, each still completes (P9)", () => {
     const ids = W.WALKS.map((w) => w.id);
-    for (const order of [ids, [...ids].reverse(), ["pay", "ledger", "people", "rules"] as const]) {
+    for (const order of [ids, [...ids].reverse(), ["pay", "leaving", "ledger", "deadline", "people", "rules"] as const]) {
       for (const id of order) {
         const w = W.walkById(id)!;
         W.startWalk(id);
@@ -174,45 +179,57 @@ describe("Guided walks, run 8", () => {
 
 describe("Corporate page v2: every claim and every status row is honest about what it is", () => {
   const exists = (r: StepRef) => W.stepIndex(r.id, r.step) > 0;
-  it("each claim is exactly one of: shown by a step, In development, available today, or a target; pointers are real steps", () => {
+  it("each claim is exactly one of: a state from the closed list, a measure, or a pain line; pointers are real steps", () => {
+    // Run 9 (C): the run 8 kinds (walk step / In development / available today / target) became one closed vocabulary.
     for (const c of CLAIMS) {
-      const kinds = [Boolean(c.walk), Boolean(c.inDevelopment), Boolean(c.today), Boolean(c.target)].filter(Boolean).length;
+      const kinds = [Boolean(c.state), Boolean(c.measure), c.section === "pain"].filter(Boolean).length;
       expect(kinds, c.id).toBe(1);
-      if (c.walk) expect(exists(c.walk), c.id).toBe(true);
-      if (c.simulatedAt) { expect(c.inDevelopment, c.id).toBe(true); expect(exists(c.simulatedAt), c.id).toBe(true); }
+      if (c.state) expect(STATES, c.id).toContain(c.state);
+      if (c.step) expect(exists(c.step), c.id).toBe(true);
+      // "In this prototype" always opens a real step; the other states never carry one.
+      if (c.state) expect(Boolean(c.step), c.id).toBe(c.state === "prototype");
+      if (c.standIn) expect(c.state, c.id).toBe("prototype");
     }
     for (const p of ["rules", "pay", "people", "pain", "why", "measure", "affiliate"]) expect(CLAIMS.some((c) => c.section === p), p).toBe(true);
     expect(CLAIMS.filter((c) => c.section === "measure")[0]!.text).toContain("agents per operations staff member");
+    expect(CLAIMS.filter((c) => c.section === "measure").every((c) => c.measure && !c.state && !c.step)).toBe(true);
   });
-  it("steps that say what they show: a claim about posting or correcting is never marked as shown, only simulated (P2, P3)", () => {
-    for (const c of CLAIMS.filter((x) => x.section !== "pain" && /post|ledger|books|QuickBooks|correct/i.test(x.text))) expect(Boolean(c.walk), c.id).toBe(false);
-    expect(SUBLINE_STATUS).toMatch(/in development/i);
+  it("steps that say what they show: a claim about posting or correcting is never plain In this prototype, only with stand-in data (P2, P3)", () => {
+    for (const c of CLAIMS.filter((x) => x.section !== "pain" && /post|ledger|books|QuickBooks|correct/i.test(x.text))) expect(c.state !== "prototype" || c.standIn === true, c.id).toBe(true);
+    // Run 9 (C): the sub-line's caveat says Planned (was "in development") and still says posting sends nothing.
+    expect(SUBLINE_STATUS).toContain("Planned");
+    expect(SUBLINE_STATUS).toMatch(/none are joined/);
+    expect(SUBLINE_STATUS).toMatch(/stand-in data and sends nothing/);
     expect(statusAbove()).toMatch(/None are joined yet/);
-    // PM critic B3: the count of new steps is said, and is counted from the table.
-    expect(STATUS.length).toBe(13);
-    expect(statusAbove()).toContain(`${STATUS.filter((x) => !x.today).length} are new`);
-    // Build critic X6: the two sentences outside CLAIMS carry a label where they are rendered.
+    // PM critic B3: the count of new steps is said, and is counted from the table. Run 9 (C): one row per pillar
+    // claim plus four chain steps (was 13 hand-written rows).
+    expect(STATUS.length).toBe(CLAIMS.filter((c) => ["rules", "pay", "people"].includes(c.section)).length + 4);
+    expect(statusAbove()).toContain(`${STATUS.filter((x) => x.today === null).length} are new`);
+    expect(statusAbove()).toContain(`For ${STATUS.filter((x) => typeof x.today === "string").length} of these ${STATUS.length} steps`);
+    // Build critic X6: the two sentences outside CLAIMS carry a label where they are rendered. Run 9 (C): Planned.
     const page = readFileSync("src/routes/broker-os.tsx", "utf8");
-    expect(page).toMatch(/\{WHAT\} <Pill kind="dev">In development/);
-    expect(page).toMatch(/hero\.subline\}\{affiliate && <> <Pill kind="dev">In development/);
-    expect(readFileSync("src/routes/broker-os.tsx", "utf8")).toMatch(/data-col="joined"><Pill kind="dev">In development/);
+    expect(page).toMatch(/\{WHAT\}<StatePill state="planned" \/>/);
+    expect(page).toMatch(/hero\.subline\}\{affiliate && <StatePill state="planned" \/>/);
+    // Run 9 (C): the "Joined into one file" column is gone; the sentence above the table carries it.
+    expect(page).not.toMatch(/data-col="joined"|Joined into one file/);
+    expect(page).toMatch(/data-testid="status-above">\{statusAbove\(\)\}/);
   });
   it("status table: a named product wherever something is available today, a real step wherever the prototype shows it", () => {
     expect(new Set(STATUS.map((r) => r.id)).size).toBe(STATUS.length);
     for (const r of STATUS) {
-      if (r.today !== null) expect(r.today.length, r.id).toBeGreaterThan(3);
+      if (typeof r.today === "string") expect(r.today.length, r.id).toBeGreaterThan(3);
       if (r.protoKind === "none") expect(r.proto, r.id).toBeUndefined();
       else { expect(r.proto, r.id).toBeDefined(); expect(exists(r.proto!), r.id).toBe(true); }
     }
-    // Posting and correcting are simulated here, never "shown"; bring-your-own-CRM is not available today (P13).
-    expect(STATUS.find((r) => r.id === "st-post")!.protoKind).toBe("simulated");
-    expect(STATUS.find((r) => r.id === "st-correct")!.protoKind).toBe("simulated");
-    expect(STATUS.find((r) => r.id === "st-crm")!.today).toBeNull();
+    // Posting and correcting run on stand-in data here, never plain "In this prototype"; bring-your-own-CRM is not available today (P13).
+    expect(STATUS.find((r) => r.claimId === "pay-books")!.protoKind).toBe("standIn");
+    expect(STATUS.find((r) => r.claimId === "pay-correct")!.protoKind).toBe("standIn");
+    expect(STATUS.find((r) => r.claimId === "people-crm")!.today).toBeNull();
   });
   it("no competitor, customer or franchise brand is named, and the affiliate variant never criticises a brand (P16)", () => {
     const page = readFileSync("src/routes/broker-os.tsx", "utf8");
     const text = [LINE, SUBLINE, SUBLINE_STATUS, WHAT, AUDIENCE, statusAbove(), ...Object.values(AFFILIATE), ...CLAIMS.map((c) => c.text), ...STATUS.flatMap((r) => [r.step, r.today ?? ""]),
-      ...W.WALKS.flatMap((w) => [w.title, w.promise, w.measure, ...w.steps.flatMap((s) => [s.title, s.notice, s.act?.label ?? ""])])].join("\n");
+      ...W.WALKS.flatMap((w) => [w.title, w.promise, w.measure ?? "", ...w.steps.flatMap((s) => [s.title, s.notice, s.act?.label ?? ""])])].join("\n");
     for (const n of ["SkySlope", "dotloop", "Dotloop", "BoldTrail", "Brokermint", "Paperless", "Lofty", "Rechat", "Docusign", "DocuSign", "Brokerage Engine", "kvCORE",
       "RE/MAX", "REMAX", "Keller", "Coldwell", "Century 21", "Berkshire", "Royal LePage", "eXp", "Compass", "Sotheby", "Weichert", "HomeLife", "Intero",
       "VRS", "Village", "Windermere", "John L. Scott", "Howard Hanna", "Kelli", "Lawler"]) { expect(text, n).not.toContain(n); expect(page, n).not.toContain(n); }

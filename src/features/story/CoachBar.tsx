@@ -47,7 +47,7 @@ export function CoachBar() {
       <div className="mx-auto flex max-w-5xl flex-col gap-2 md:flex-row md:items-center md:gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-brand">
-            {walk.pillar} · {walk.title} · <span data-testid="coach-step">step {n} of {m}</span>
+            {walk.pillar}{walk.short ? " · short walk" : ""} · {walk.title} · <span data-testid="coach-step">step {n} of {m}</span>
             {who ? <span className="ml-2 normal-case tracking-normal text-muted-foreground">as {personOf(data, who)?.name ?? who}</span> : <span className="ml-2 normal-case tracking-normal text-muted-foreground">signed out</span>}
           </p>
           <p className="text-sm font-semibold">{step.title}</p>
