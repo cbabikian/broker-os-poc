@@ -10,7 +10,11 @@ import { AlertTriangle, Check, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Btn, Chip } from "@/components/kit";
 import { aiDraftCda, clearAiAnomaly, decideAiCda } from "@/domain/actions";
-import { dateTime, money, personOf } from "@/domain/format";
+import { dateTime, personOf } from "@/domain/format";
+import { centsText } from "@/domain/ledger";
+
+/** Run 9: the draft lists lines and a net, so it is shown to the cent and foots exactly. */
+const usd = (n: number) => centsText(Math.round(n * 100));
 import { useData } from "@/domain/store";
 import type { Transaction } from "@/domain/types";
 import { AiPriceCard, AiTag } from "@/features/ai/AiBits";
@@ -40,14 +44,14 @@ export function AiCdaDraftPanel({ tx, canPost }: { tx: Transaction; canPost: boo
         <TraceTag id="ai-cda-draft" className="ml-auto" />
       </div>
       <div className="mt-2 text-xs">
-        <div className="flex justify-between"><span>Gross commission</span><span className="tabular-nums">{money(d.gross)}</span></div>
+        <div className="flex justify-between"><span>Gross commission</span><span className="tabular-nums">{usd(d.gross)}</span></div>
         {d.lines.map((l) => (
           <div key={l.label} className="flex justify-between text-muted-foreground">
             <span>− {l.label} → {l.to}</span>
-            <span className="tabular-nums">{money(l.amount)}</span>
+            <span className="tabular-nums">{usd(l.amount)}</span>
           </div>
         ))}
-        <div className="mt-1 flex justify-between border-t border-border pt-1 font-medium"><span>Agent net</span><span className="tabular-nums">{money(d.agentNet)}</span></div>
+        <div className="mt-1 flex justify-between border-t border-border pt-1 font-medium"><span>Agent net</span><span className="tabular-nums">{usd(d.agentNet)}</span></div>
       </div>
       {d.parties.length > 0 && (
         <p className="mt-1 text-[11px] text-muted-foreground">Parties on the CDA: {d.parties.map((p) => `${p.role}: ${p.name}`).join(" · ")}</p>

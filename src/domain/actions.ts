@@ -1273,6 +1273,8 @@ export function postCDA(txId: string) {
   update((s) => {
     const tx = s.data.transactions.find((t) => t.id === txId);
     if (!tx?.funding || !allowed(s, "stage.funding", tx.officeId)) return;
+    // Run 9: nobody approves their own payout, whatever roles they hold (same rule as correctPosting).
+    if (tx.agentId === s.session.actorId) return;
     if (licenseExpired(s.data, tx.agentId)) return;
     if (nextStage(tx.stages) !== "funding") return;
     tx.funding.postedTo = s.data.settings.backOffice ? "backoffice" : "quickbooks";

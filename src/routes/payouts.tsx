@@ -26,8 +26,9 @@ import { ReconciliationPanel } from "@/features/ai/ReconciliationPanel";
 import { isAiFile } from "@/domain/ai4c";
 import { useNavigate } from "@tanstack/react-router";
 import { cda } from "@/domain/cda";
+import { needsCorrection, OWN_PAYOUT, payoutCard, reviewedApproved } from "@/domain/ledger";
 import { daysFrom, money, personOf, relDay, STAGE_LABEL } from "@/domain/format";
-import { brokerOSOn, can, canIn, coversOffice } from "@/domain/permissions";
+import { brokerOSOn, can, canIn, coversOffice, ROLE_LABEL } from "@/domain/permissions";
 import { useActor, useData, useSession } from "@/domain/store";
 import type { AppData, Person, Transaction } from "@/domain/types";
 
@@ -172,6 +173,11 @@ function FundingPage() {
         {rows.map(({ t, next }) => {
           const agent = personOf(data, t.agentId);
           const c = cda(t, agent, data);
+          // Run 9: figures in cents; once a posting exists they are the standing ledger entry's, not a second sum.
+          const card = payoutCard(data, t);
+          const flag = needsCorrection(data, t);
+          const ra = reviewedApproved(t);
+          const named = (id?: string) => { const p = id ? personOf(data, id) : undefined; return p ? `${p.name}, ${ROLE_LABEL[p.role]}` : null; };
           const title = t.parties.find((p) => p.role === "Title");
           return (
             <Card
@@ -209,20 +215,31 @@ function FundingPage() {
                 <div className="text-sm">
                   <div className="flex items-baseline justify-between">
                     <span className="text-muted-foreground">Gross commission</span>
-                    <span className="font-semibold tabular-nums">{money(c.gross)}</span>
+                    <span className="font-semibold tabular-nums">{card.shown.gross}</span>
                   </div>
-                  {c.lines.map((l) => (
-                    <div key={l.label} className="flex items-baseline justify-between text-xs">
+                  {card.lines.map((l, i) => (
+                    <div key={i} className="flex items-baseline justify-between text-xs">
                       <span className="text-muted-foreground">
                         − {l.label} <span className="opacity-70">→ {l.to}</span>
                       </span>
-                      <span className="tabular-nums">{money(l.amount)}</span>
+                      <span className="tabular-nums">{card.shown.lines[i]}</span>
                     </div>
                   ))}
                   <div className="mt-1 flex items-baseline justify-between border-t border-border pt-1">
                     <span className="font-medium">Agent net</span>
-                    <span className="font-semibold tabular-nums">{money(c.agent)}</span>
+                    <span className="font-semibold tabular-nums" data-card-net>{card.shown.net}</span>
                   </div>
+                  {card.source === "entry" && (
+                    <p className="mt-1 text-[11px] text-muted-foreground" data-card-source>
+                      {card.corrected ? <a href={`#ledger-${t.id}`} className="font-medium text-foreground underline">Corrected: see the entries below</a> : "These are the figures on the entry below."}
+                    </p>
+                  )}
+                  {flag && <p className="mt-1 rounded-lg bg-warn-soft/50 px-2 py-1 text-[11px] font-medium" data-needs-correction>{flag.text}</p>}
+                  <p className="mt-1 text-[11px] text-muted-foreground" data-reviewed-approved>
+                    {named(ra.reviewedBy) ? `Reviewed by ${named(ra.reviewedBy)}` : "Review: nobody on record"} · {named(ra.approvedBy) ? `Approved by ${named(ra.approvedBy)}` : "Approval: not yet"}
+                    {ra.same && <><br />Same person reviewed and approved (your roles allow it)</>}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">Approval records the payout in the simulated ledger. Releasing payment: Not built.</p>
                   {(t.funding?.contributions ?? []).map((x, i) => (
                     <div
                       key={i}
@@ -282,7 +299,9 @@ function FundingPage() {
                           ? "Table: CDA to title before closing"
                           : "Standard: CDA after closing"}
                       </Chip>
-                      {canIn(actor, "stage.funding", t.officeId) ? (
+                      {t.agentId === actor.id ? (
+                        <span className="text-xs text-muted-foreground">{OWN_PAYOUT}</span>
+                      ) : canIn(actor, "stage.funding", t.officeId) ? (
                         <Btn onClick={() => postCDA(t.id)}>
                           <Check className="size-4" />{" "}
                           {data.settings.backOffice

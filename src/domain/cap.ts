@@ -23,6 +23,79 @@ export function proratedCap(plan: CapPlan, atIso: string): number {
   return Math.round((plan.cap * monthsLeft) / 12);
 }
 
+const toCents = (n: number) => Math.round(n * 100);
+/** Run 9: when a cap line counts. An adjustment counts at the original posting's time, not when it was written. */
+export const effectiveAt = (e: CapEntry) => e.effectiveAt ?? e.at;
+const yearOf = (iso: string) => new Date(iso).getUTCFullYear();
+/** What one line adds to the cap paid, in cents: the share taken (or its correction) plus any position fix. */
+export const capLineCents = (e: CapEntry) => toCents(e.brokerageShare) + toCents(e.positionFix ?? 0);
+
+/** Brokerage percentage a plan name stands for (the mock CDA's rule): "70/30 split" takes 30. */
+export const planPct = (plan?: string) => (plan?.startsWith("70") ? 30 : plan?.startsWith("80") ? 20 : plan?.startsWith("90") ? 10 : 0);
+
+export interface PlanDef { name: string; brokeragePct: number; cap?: { cap: number; postCapPct: number; label: string } }
+/** Run 9: the plans that exist in the data (the ones agents are on), for "the wrong plan was applied". */
+export function plansIn(data: AppData): PlanDef[] {
+  const out = new Map<string, PlanDef>();
+  for (const p of data.people) {
+    if (p.role !== "agent" || !p.plan) continue;
+    const cur = out.get(p.plan) ?? { name: p.plan, brokeragePct: planPct(p.plan) };
+    if (p.capPlan && !cur.cap) { cur.brokeragePct = p.capPlan.brokeragePct; cur.cap = { cap: p.capPlan.cap, postCapPct: p.capPlan.postCapPct, label: p.capPlan.label }; }
+    out.set(p.plan, cur);
+  }
+  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * The one place a share is worked out against a cap (run 9): used when a payout is approved, when a posted one is
+ * corrected, and when later payouts are replayed. `cap` null means the plan has no cap. With a cap, the plan share
+ * is rounded to the dollar (as the module always has) and cut to what is left; once the cap is met the post-cap
+ * share applies.
+ */
+export function takeFor(plan: { brokeragePct: number; postCapPct: number; cap: number | null }, gross: number, paidBeforeCents: number) {
+  if (plan.cap === null) {
+    const plannedCents = Math.round((toCents(gross) * plan.brokeragePct) / 100);
+    return { plannedCents, takenCents: plannedCents, cut: false, remainingBeforeCents: 0, remainingAfterCents: 0, hit: false };
+  }
+  const remainingBeforeCents = Math.max(0, toCents(plan.cap) - paidBeforeCents);
+  const hit = remainingBeforeCents === 0;
+  const plannedCents = Math.round(gross * ((hit ? plan.postCapPct : plan.brokeragePct) / 100)) * 100;
+  const takenCents = hit ? plannedCents : Math.min(plannedCents, remainingBeforeCents);
+  return { plannedCents, takenCents, cut: takenCents < plannedCents, remainingBeforeCents, remainingAfterCents: Math.max(0, remainingBeforeCents - takenCents), hit };
+}
+
+/** The agent's lines for one cap year, in the order they count: by effective time, then the order written. */
+function yearLines(data: AppData, agentId: string, year: number): CapEntry[] {
+  return (data.capLedger ?? [])
+    .filter((e) => e.agentId === agentId && yearOf(effectiveAt(e)) === year)
+    .sort((a, b) => effectiveAt(a).localeCompare(effectiveAt(b)));
+}
+/** The line a payout wrote when it was approved (never an adjustment). */
+export const postedLine = (data: AppData, txId: string) => (data.capLedger ?? []).find((e) => e.txId === txId && e.kind !== "adjustment");
+/** Every cap-ledger line for one deal: the posted line, then its adjustments. */
+export const dealLines = (data: AppData, txId: string) => (data.capLedger ?? []).filter((e) => e.txId === txId);
+/** What the cap ledger says was taken on a deal, in cents: the sum of its lines. Equals the split on its standing entry. */
+export const dealShareCents = (data: AppData, txId: string) => dealLines(data, txId).reduce((n, e) => n + toCents(e.brokerageShare), 0);
+
+/** The agent's deals in the cap year a deal was posted in, in posting order (time, then the order approved). */
+export function postingOrder(data: AppData, agentId: string, year: number): string[] {
+  return yearLines(data, agentId, year).filter((e) => e.kind !== "adjustment").map((e) => e.txId);
+}
+
+/**
+ * Cap paid BEFORE a deal, as of its posting, in cents: every line of the deals posted earlier in the same cap year,
+ * plus position fixes recorded on this deal. Null when the payout was not posted against a cap.
+ */
+export function paidBeforeCents(data: AppData, txId: string): number | null {
+  const own = postedLine(data, txId);
+  if (!own) return null;
+  const year = yearOf(effectiveAt(own));
+  const order = postingOrder(data, own.agentId, year);
+  const before = new Set(order.slice(0, order.indexOf(txId)));
+  return yearLines(data, own.agentId, year).reduce(
+    (n, e) => n + (before.has(e.txId) ? capLineCents(e) : e.txId === txId ? toCents(e.positionFix ?? 0) : 0), 0);
+}
+
 export interface CapStatus {
   plan: CapPlan;
   cap: number;
@@ -35,20 +108,20 @@ export interface CapStatus {
   entries: CapEntry[];
   /** Brokerage share that applies to the next dollar: the plan's pre-cap share, or the post-cap share once hit. */
   currentPct: number;
+  /** Run 9: taken beyond the cap this year (after a correction; the later deals are flagged, never auto-corrected). */
+  over: number;
 }
 
-/** Where an agent stands on their cap this plan year. */
+/** Where an agent stands on their cap this plan year. Lines count by their effective time (run 9). */
 export function capStatus(data: AppData, agentId: string, atIso = data.now): CapStatus | null {
   const agent = data.people.find((p) => p.id === agentId);
   if (!agent?.capPlan) return null;
-  const year = new Date(atIso).getUTCFullYear();
-  const entries = (data.capLedger ?? [])
-    .filter((e) => e.agentId === agentId && new Date(e.at).getUTCFullYear() === year)
-    .sort((a, b) => a.at.localeCompare(b.at));
+  const entries = yearLines(data, agentId, yearOf(atIso));
   const cap = proratedCap(agent.capPlan, atIso);
-  const paid = Math.min(cap, Math.round(entries.reduce((n, e) => n + e.brokerageShare, 0)));
+  const total = entries.reduce((n, e) => n + capLineCents(e), 0) / 100;
+  const paid = Math.min(cap, total);
   const remaining = Math.max(0, cap - paid);
-  const hitEntry = entries.find((e) => e.remainingAfter === 0);
+  const hitEntry = remaining === 0 ? (entries.find((e) => e.remainingAfter === 0) ?? entries.at(-1)) : undefined;
   return {
     plan: agent.capPlan,
     cap,
@@ -59,6 +132,7 @@ export function capStatus(data: AppData, agentId: string, atIso = data.now): Cap
     ...(hitEntry ? { hitAt: hitEntry.at } : {}),
     entries,
     currentPct: remaining === 0 ? agent.capPlan.postCapPct : agent.capPlan.brokeragePct,
+    over: Math.max(0, total - cap),
   };
 }
 
@@ -80,17 +154,15 @@ export function splitForDeal(data: AppData, tx: Transaction, agent: Person | und
   const st = capStatus(data, agent.id);
   if (!st) return null;
   const gross = grossFor(tx);
-  const planned = Math.round(gross * (st.currentPct / 100));
-  const taken = st.hit ? planned : Math.min(planned, st.remaining);
-  const remainingAfter = Math.max(0, st.remaining - taken);
+  const t = takeFor({ ...agent.capPlan, cap: st.cap }, gross, toCents(st.paid));
   return {
     gross,
-    planned,
-    taken,
-    cut: taken < planned,
+    planned: t.plannedCents / 100,
+    taken: t.takenCents / 100,
+    cut: t.cut,
     remainingBefore: st.remaining,
-    remainingAfter,
-    hitsCap: !st.hit && remainingAfter === 0,
+    remainingAfter: t.remainingAfterCents / 100,
+    hitsCap: !st.hit && t.remainingAfterCents === 0,
   };
 }
 

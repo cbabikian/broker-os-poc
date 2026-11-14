@@ -67,6 +67,19 @@ export interface CapEntry {
   by: string;
   /** Address shown when the deal itself is not in the demo (seeded history). */
   label?: string;
+  /** Run 9: a correcting line appended by a split or cap correction on a posted payout. Existing lines are never
+   *  edited or deleted. `brokerageShare` is then the DIFFERENCE in the share taken (may be negative). */
+  kind?: "adjustment";
+  /** The ledger correction this line belongs to. */
+  correctionId?: string;
+  /** When the line counts: the original posting's time, so it lands in that cap year and posting order.
+   *  `at` carries the same value so every reader places the line by it. */
+  effectiveAt?: string;
+  /** When the adjustment was written. */
+  recordedAt?: string;
+  /** Cap correction only: the fix to the cap paid BEFORE this deal (dollars, to the cent), kept apart from the share
+   *  difference. It counts toward the cap; it is not part of this deal's split. */
+  positionFix?: number;
 }
 
 export interface HrNote {
@@ -923,7 +936,8 @@ export interface AiAnswer4c {
 
 
 /** Run 8 (ledger posting, simulated). Amounts are integer cents. Positive = paid to that party out of the gross. */
-export interface LedgerLine { label: string; cents: number; to: string }
+/** `changed`: the one line a correction changed or added on a replacement entry (run 9). */
+export interface LedgerLine { label: string; cents: number; to: string; changed?: boolean }
 export interface LedgerPosting {
   target: "backoffice" | "quickbooks";
   at: string;
@@ -933,15 +947,44 @@ export interface LedgerPosting {
   lines: LedgerLine[];
   agentNetCents: number;
 }
-/** The only corrections the prototype takes: a deduction charged to (or returned to) the agent's net. */
+/** Fee corrections: a deduction charged to (or returned to) the agent's net. */
 export type DeductionKind = "courier" | "wire" | "admin" | "warranty" | "returned";
-export interface LedgerCorrection {
+interface CorrectionBase {
   id: string;
   txId: string;
   at: string;
   by: string;
+  reason: string;
+}
+/** Run 9: the plan a share was computed under, frozen on the correction. `cap` is the cap for the deal's cap year
+ *  (prorated, dollars), or null when the plan has none or the payout was not posted against a cap. */
+export interface AppliedPlan { name: string; brokeragePct: number; postCapPct: number; cap: number | null }
+export interface FeeCorrection extends CorrectionBase {
   kind: DeductionKind;
   /** Positive: charged to the agent (net goes down). Negative: returned to the agent. Integer cents, never zero. */
   cents: number;
-  reason: string;
 }
+/** Run 9: the wrong plan was applied on this deal. The agent's plan record is not changed. */
+export interface SplitCorrection extends CorrectionBase {
+  kind: "split";
+  plan: string;
+  applied: AppliedPlan;
+  /** Cap paid before this deal as the cap ledger had it (null: not posted against a cap). */
+  paidBeforeCents: number | null;
+  fromShareCents: number;
+  shareCents: number;
+  lineLabel: string;
+}
+/** Run 9: the agent's cap position before this deal was wrong. */
+export interface CapCorrection extends CorrectionBase {
+  kind: "cap";
+  /** The corrected amount of cap paid before this deal. */
+  capPaidBeforeCents: number;
+  /** What the cap ledger had before the correction. */
+  wasPaidBeforeCents: number;
+  applied: AppliedPlan;
+  fromShareCents: number;
+  shareCents: number;
+  lineLabel: string;
+}
+export type LedgerCorrection = FeeCorrection | SplitCorrection | CapCorrection;
