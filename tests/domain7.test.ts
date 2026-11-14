@@ -107,7 +107,10 @@ describe("Rules: start the file within 48 h (D23; VRS p85: listings and purchase
 
 describe("Build critic fixes (X1, X4, X5, X12)", () => {
   it("X1: a non-exemptible item can't be exempted by request and decision", () => {
-    W.replayTo("rules", 9);
+    // Run 9 (C): by step id, and before the file is submitted (the walk now ends with the file approved and locked,
+    // where every exemption request is refused for a different reason).
+    W.replayTo("rules", W.stepIndex("rules", "none"));
+    expect(tx("tx-w7-land").locked).toBeFalsy();
     as("jordan"); A.requestExemption("tx-w7-land", "tx-045", "x");
     expect(tx("tx-w7-land").exemptions.some((e) => e.ruleId === "tx-045")).toBe(false);
     update((s) => void s.data.transactions.find((t) => t.id === "tx-w7-land")!.exemptions.push({ ruleId: "tx-045", state: "requested", reason: "x", requestedBy: "jordan" }));
@@ -171,8 +174,11 @@ describe("Guided walks", () => {
         const c = W.current()!;
         expect(c.n).toBe(n);
         expect(ROUTES.has(c.step.nav(data()).to)).toBe(true);
+        // Run 9 (C): a walk with a setup gives the demo back when it finishes, so its last action is checked before Next.
+        const lastWithSetup = n === w.steps.length && Boolean(w.setup) && Boolean(c.step.act);
+        if (lastWithSetup) { expect(c.step.act!.done(data())).toBe(false); c.step.act!.run(); expect(c.step.act!.done(data())).toBe(true); }
         const r = W.next();
-        if (c.step.act) expect(c.step.act.done(data())).toBe(true);
+        if (c.step.act && !lastWithSetup) expect(c.step.act.done(data())).toBe(true);
         expect(r).toBe(n === w.steps.length ? "finished" : "next");
       }
       expect(getState().session.walk).toBeUndefined();
@@ -197,10 +203,11 @@ describe("Guided walks", () => {
     expect(tx(WALK_PAY_A).lane).toBe("submission_required");
   });
   it("Reset goes back to the walk's seed at step 1 (compared with the state captured when the walk first opened)", () => {
-    for (const id of ["rules", "people"] as const) {
+    // Run 9 (C): every walk, the two short ones included; stop one short of the end so the walk is still open.
+    for (const { id, steps } of W.WALKS) {
       W.startWalk(id);
       const first = structuredClone(getState());
-      for (let i = 0; i < 6; i++) W.next();
+      for (let i = 0; i < Math.min(6, steps.length - 1); i++) W.next();
       expect(getState().data).not.toEqual(first.data);
       W.resetWalk();
       expect(getState().data).toEqual(first.data);

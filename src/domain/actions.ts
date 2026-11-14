@@ -1453,13 +1453,40 @@ export function ackNotice(id: string) {
 const recruitOf = (s: State, id: string) => s.data.recruits.find((r) => r.id === id);
 const log = (r: Recruit, by: string, text: string) => r.history.push({ at: now(), by, text });
 
-export function inviteRecruit(input: {
-  name: string;
-  email: string;
-  officeId: string;
-  plan: string;
-  startDate: string;
-}): string {
+/**
+ * Run 9 (C): people who were invited on the People page (role agent, invitation not revoked) and have no onboarding
+ * record yet. Onboarding can start from one of them, so nobody enters the same name, email and office twice.
+ */
+export function invitedWithoutOnboarding(data: AppData) {
+  const lwa = data.lwa;
+  if (!lwa) return [];
+  return lwa.users.filter(
+    (u) =>
+      u.roleId === "agent" &&
+      u.status !== "deactivated" &&
+      Boolean(u.email) &&
+      u.officeIds.length > 0 &&
+      lwa.invitations.some((i) => i.userId === u.id && !i.revokedAt) &&
+      !data.recruits.some((r) => r.email.toLowerCase() === u.email!.toLowerCase()),
+  );
+}
+
+type RecruitDetails = { name: string; email: string; officeId: string };
+/**
+ * Start a new agent's onboarding. Either with the details typed here, or (run 9 C) from an invitation already sent
+ * on the People page: `fromUserId` takes the name, email and office from that invitation, so they are entered once.
+ */
+export function inviteRecruit(
+  given: (RecruitDetails | { fromUserId: string }) & { plan: string; startDate: string },
+): string {
+  let from: import("./lwa.types").PlatformUser | undefined;
+  let details: RecruitDetails;
+  if ("fromUserId" in given) {
+    from = invitedWithoutOnboarding(getState().data).find((u) => u.id === given.fromUserId);
+    if (!from) return "";
+    details = { name: `${from.firstName} ${from.lastName}`, email: from.email!, officeId: from.officeIds[0]! };
+  } else details = given;
+  const input = { ...details, plan: given.plan, startDate: given.startDate };
   const id = uid("r");
   if (!allowed(getState(), "onboarding.provision", input.officeId)) return "";
   if (getState().data.recruits.some((r) => r.email.toLowerCase() === input.email.toLowerCase()))
@@ -1498,6 +1525,15 @@ export function inviteRecruit(input: {
           by: s.session.actorId,
           text: `Invited to Summit Realty Group (${office?.name ?? ""})`,
         },
+        ...(from
+          ? [
+              {
+                at: now(),
+                by: s.session.actorId,
+                text: "Onboarding started from the invitation already sent: name, email and office were not entered again",
+              },
+            ]
+          : []),
       ],
     });
   });

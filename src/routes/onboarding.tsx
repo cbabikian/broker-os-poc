@@ -20,6 +20,7 @@ import {
   completeOnbItem,
   declineApplicant,
   inviteRecruit,
+  invitedWithoutOnboarding,
   retireTemplateItem,
 } from "@/domain/actions";
 import { AgentsTab } from "@/features/onboarding/Offboarding";
@@ -388,35 +389,60 @@ function InviteForm({ onDone }: { onDone: () => void }) {
   const [officeId, setOfficeId] = useState(offices[0]?.id ?? "aus");
   const [plan, setPlan] = useState("80/20 split");
   const [start, setStart] = useState("2026-11-16");
-  const items = templateFor(officeId);
+  // Run 9 (C): start from an invitation already sent on the People page, so the details are entered once.
+  const invited = invitedWithoutOnboarding(data).filter((u) => offices.some((o) => o.id === u.officeIds[0]));
+  const [fromId, setFromId] = useState("");
+  const from = invited.find((u) => u.id === fromId);
+  const shownOffice = from ? from.officeIds[0]! : officeId;
+  const items = templateFor(shownOffice);
   const by = (s: OnbSource) => items.filter((i) => i.source === s).length;
-  const duplicate = data.recruits.some((r) => r.email.toLowerCase() === email.trim().toLowerCase());
+  const duplicate = !from && data.recruits.some((r) => r.email.toLowerCase() === email.trim().toLowerCase());
   const past = start < data.now.slice(0, 10);
-  const valid = name.trim() && /\S+@\S+\.\S+/.test(email) && !duplicate && !past;
+  const valid = (from || (name.trim() && /\S+@\S+\.\S+/.test(email))) && !duplicate && !past;
   return (
     <Card className="mb-4" title="Invite a new agent">
+      {invited.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm" data-testid="from-invitation">
+          <Select
+            label="From an invitation already sent"
+            value={fromId}
+            onChange={setFromId}
+            options={[
+              { value: "", label: "No: enter the details here" },
+              ...invited.map((u) => ({ value: u.id, label: `${u.firstName} ${u.lastName} (${u.email})` })),
+            ]}
+          />
+          {from && <span className="text-muted-foreground">Name, email and office come from the invitation. Nothing to enter again.</span>}
+        </div>
+      )}
       <div className="grid gap-3 md:grid-cols-2">
         <input
-          value={name}
+          value={from ? `${from.firstName} ${from.lastName}` : name}
+          disabled={Boolean(from)}
           onChange={(e) => setName(e.target.value)}
           placeholder="Full name"
           aria-label="Full name"
-          className="h-9 rounded-full border border-border bg-surface px-3 text-sm"
+          className="h-9 rounded-full border border-border bg-surface px-3 text-sm disabled:opacity-70"
         />
         <input
-          value={email}
+          value={from ? (from.email ?? "") : email}
+          disabled={Boolean(from)}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Email"
           aria-label="Email"
-          className="h-9 rounded-full border border-border bg-surface px-3 text-sm"
+          className="h-9 rounded-full border border-border bg-surface px-3 text-sm disabled:opacity-70"
         />
         <div className="flex flex-wrap items-center gap-2">
-          <Select
-            label="Office"
-            value={officeId}
-            onChange={setOfficeId}
-            options={offices.map((o) => ({ value: o.id, label: o.name }))}
-          />
+          {from ? (
+            <span className="text-sm">Office: <b>{offices.find((o) => o.id === shownOffice)?.name ?? shownOffice}</b></span>
+          ) : (
+            <Select
+              label="Office"
+              value={officeId}
+              onChange={setOfficeId}
+              options={offices.map((o) => ({ value: o.id, label: o.name }))}
+            />
+          )}
           <Select
             label="Commission plan"
             value={plan}
@@ -439,7 +465,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
         </div>
         <p className="self-center text-sm text-muted-foreground">
           {items.length} requirements: {by("state")}{" "}
-          {JURISDICTION_LABEL[OFFICE_JURISDICTION[officeId] ?? "TX"]}, {by("brokerage")} Summit
+          {JURISDICTION_LABEL[OFFICE_JURISDICTION[shownOffice] ?? "TX"]}, {by("brokerage")} Summit
           {by("office") ? `, ${by("office")} office-only` : ""}. The invitation goes through Lone
           Wolf sign-in (Authentication API).
         </p>
@@ -457,18 +483,15 @@ function InviteForm({ onDone }: { onDone: () => void }) {
         <Btn
           disabled={!valid}
           onClick={() => {
-            const id = inviteRecruit({
-              name: name.trim(),
-              email: email.trim(),
-              officeId,
-              plan,
-              startDate: new Date(`${start}T09:00:00`).toISOString(),
-            });
+            const startDate = new Date(`${start}T09:00:00`).toISOString();
+            const id = from
+              ? inviteRecruit({ fromUserId: from.id, plan, startDate })
+              : inviteRecruit({ name: name.trim(), email: email.trim(), officeId, plan, startDate });
             onDone();
             if (id) void navigate({ to: "/onboarding/$recruitId", params: { recruitId: id } });
           }}
         >
-          Send invitation
+          {from ? "Start onboarding" : "Send invitation"}
         </Btn>
       </div>
     </Card>
