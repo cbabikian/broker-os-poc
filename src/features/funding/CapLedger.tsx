@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { PiggyBank } from "lucide-react";
 import { BrokerOSTag, Card, Chip, EmptyState, PersonChip, Select, Stat } from "@/components/kit";
 import { capRoster, capStatus, splitForDeal } from "@/domain/cap";
+import { capLineNote, overCapText } from "@/domain/ledger";
 import { money, officeOf, personOf, relDay, shortDate } from "@/domain/format";
 import { useActor, useData } from "@/domain/store";
 import type { Person, Transaction } from "@/domain/types";
@@ -86,8 +87,37 @@ export function CapLedgerView() {
                 {open === agent.id && (
                   <ul className="divide-y divide-border bg-secondary/20 text-xs">
                     {status.entries.length === 0 && <li className="px-6 py-2 text-muted-foreground">No CDA has posted for this agent this year.</li>}
+                    {overCapText(status.over) && (
+                      <li className="px-6 py-2 font-medium text-warn" data-testid="cap-over">{overCapText(status.over)}</li>
+                    )}
                     {status.entries.map((e) => {
                       const tx = data.transactions.find((t) => t.id === e.txId);
+                      const adj = capLineNote(data, e);
+                      // Run 9 (merge): an adjustment is a correcting line, not a closing. It says so, with both dates.
+                      if (adj) return (
+                        <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-6 py-1.5" data-testid="cap-adjustment">
+                          <Chip tone="info">{adj.chip}</Chip>
+                          <span className="text-muted-foreground">{adj.dates}</span>
+                          <span className="min-w-0 flex-1">
+                            {tx ? (
+                              <Link to="/transactions/$txId" params={{ txId: tx.id }} search={{}} className="text-primary hover:underline">
+                                {tx.address}
+                              </Link>
+                            ) : (
+                              <span>{e.label ?? e.txId}</span>
+                            )}
+                          </span>
+                          <span className="tabular-nums">{adj.share}</span>
+                          <span className="w-32 text-right text-muted-foreground">{money(e.remainingAfter)} left</span>
+                          <span className="text-muted-foreground">by {personOf(data, e.by)?.name}</span>
+                          {(adj.positionFix || adj.reason) && (
+                            <span className="w-full text-muted-foreground">
+                              {adj.positionFix ? `${adj.positionFix}. ` : ""}
+                              {adj.reason ? `Reason: ${adj.reason}` : ""}
+                            </span>
+                          )}
+                        </li>
+                      );
                       return (
                         <li key={e.id} className="flex flex-wrap items-center gap-3 px-6 py-1.5">
                           <span className="w-24 text-muted-foreground">{shortDate(e.at)}</span>

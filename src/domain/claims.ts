@@ -35,8 +35,8 @@ export const LEGEND: Array<{ label: string; means: string }> = [
  * claim does (tested).
  */
 export const SIMULATED_STEPS: readonly string[] = [
-  // the one-deal walk: the cap figures, the payout, the entry, the correction, and the trail that repeats them
-  "ledger:cap", "ledger:payout", "ledger:entry", "ledger:correct", "ledger:agent", "ledger:close",
+  // the one-deal walk: the cap figures, the payout, the entry, the two corrections, and the trail that repeats them
+  "ledger:cap", "ledger:payout", "ledger:entry", "ledger:correct", "ledger:capfix", "ledger:agent", "ledger:close",
   // the Pay walk: every step that shows or acts on a cap figure
   "pay:cap", "pay:first", "pay:second", "pay:broker", "pay:agent",
   // the deadline walk: both steps read the simulated listing feed

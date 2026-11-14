@@ -261,6 +261,28 @@ export function capAdjustmentText(e: CapEntry) {
   return `Cap ledger: adjustment of ${centsText(cents(e.brokerageShare))}, effective ${day}${fix ? `; cap paid before this deal corrected by ${signedCents(fix)}` : ""}`;
 }
 
+/**
+ * Run 9 (merge): how an adjustment line reads on the cap ledger page. Null for an ordinary posted line. The effective
+ * date is the original approval's (when the line counts); the recorded date is when the correction was written.
+ */
+export interface CapLineNote { chip: "Adjustment"; dates: string; share: string; reason?: string; positionFix?: string }
+export function capLineNote(data: AppData, e: CapEntry): CapLineNote | null {
+  if (e.kind !== "adjustment") return null;
+  const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const corr = (data.ledgerCorrections ?? []).find((c) => c.id === e.correctionId);
+  const fix = cents(e.positionFix ?? 0);
+  return {
+    chip: "Adjustment",
+    dates: `effective ${day(e.effectiveAt ?? e.at)} · recorded ${day(e.recordedAt ?? e.at)}`,
+    share: `brokerage's share ${signedCents(cents(e.brokerageShare))}`,
+    ...(corr?.reason ? { reason: corr.reason } : {}),
+    ...(corr?.kind === "cap" && fix ? { positionFix: `Cap paid before this deal corrected by ${signedCents(fix)}` } : {}),
+  };
+}
+/** One plain line when an agent's year stands over the cap after a correction. Null when it does not. */
+export const overCapText = (over: number) =>
+  over > 0 ? `Taken this year is ${centsText(cents(over))} over the cap. A later payout may need a correction.` : null;
+
 export interface PayoutCard {
   /** "entry": read from the standing ledger entry. "preview": the mocked CDA, before the payout is approved. */
   source: "entry" | "preview";

@@ -142,7 +142,8 @@ describe("Guided walks, run 8", () => {
     W.replayTo("ledger", W.WALKS[0]!.steps.length);
     expect(tx(WALK_LEDGER).startedFrom).toMatch(/outside this prototype/);
     const es = ledgerFor(data(), tx(WALK_LEDGER));
-    expect(es.map((e) => e.kind)).toEqual(["posting", "reversal", "replacement"]);
+    // Run 9 (merge): the walk now makes two corrections (the courier fee, then the cap position), each a reversal and a replacement.
+    expect(es.map((e) => e.kind)).toEqual(["posting", "reversal", "replacement", "reversal", "replacement"]);
     expect(data().tasks.some((t) => t.assigneeId === "farah" && t.txId === WALK_LEDGER && /cap/i.test(t.title))).toBe(true);
     expect(tx(WALK_LEDGER).history.some((h) => /Cap: brokerage split cut/.test(h.text))).toBe(true);
     expect(tx(WALK_LEDGER).history.some((h) => /corrected/.test(h.text))).toBe(true);

@@ -325,8 +325,8 @@ function FundingPage() {
                   )}
                   <span className="text-[11px] text-muted-foreground">
                     {data.settings.backOffice
-                      ? "CDA figures calculated by Back Office (mocked here)"
-                      : "Splits typed by the bookkeeper; no QuickBooks sync yet (mocked)"}
+                      ? "Back Office target: figures stand in for Back Office's calculation; once approved, the entry below is what would be sent; no connection yet (stand-in data)"
+                      : "QuickBooks target: once approved, the entry below is what would be sent; no connection yet (stand-in data)"}
                   </span>
                 </div>
               </div>

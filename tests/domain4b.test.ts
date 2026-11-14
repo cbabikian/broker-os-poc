@@ -433,7 +433,7 @@ describe("4b critic fixes (R1–R18)", () => {
   // with the signed amendment on the file, which the seed leaves $2,500 under the file.
   it("R5: the price flag compares the file's price with the signed amendment; R8: cleared flags stay on the record and discard needs funding rights", () => {
     const t = waiting();
-    expect(t.funding!.requestedPrice).toBeUndefined();
+    expect("requestedPrice" in t.funding!).toBe(false);
     expect(t.aiAmendment!.price).toBe(t.price - 2500);
     as(t.agentId);
     A.aiDraftCda(t.id);

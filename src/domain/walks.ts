@@ -7,6 +7,9 @@
  * a persona and a page, and may carry one action the viewer can do on that page. Next does the action only if the
  * viewer didn't (actions are the app's own, permission-checked), then opens the next step.
  *
+ * Run 9 (merge): the one-deal walk gains "capfix" after "correct" (a cap-position correction through the same
+ * correctPosting action), which makes it 10 steps, the maximum.
+ *
  * Run 9 (C): the Rules walk ends on a land file approved the first time it is submitted (its measure), through the same
  * submit and review actions as the one-deal walk. The 48-hour deadline is its own two-step walk ("deadline"); the People
  * walk tells one story (one invitation to a working new agent) and the notices and departure steps are a second short
@@ -24,6 +27,7 @@ import { DEMO_PASSWORD } from "./seed.5";
 import { canSubmit, checklistFor, checklistLevel, computeRequirements } from "./requirements";
 import { REFERRAL_DEAL, WALK_PAY_A, WALK_PAY_B, dayOne } from "./seed.7";
 import { WALK_LEDGER } from "./seed.8";
+import { WALK_CAP_FIX } from "./seed.9";
 import { standing, TARGET_LABEL } from "./ledger";
 import type { Action } from "./permissions";
 import type { AppData } from "./types";
@@ -150,15 +154,20 @@ export const WALKS: Walk[] = [
         notice: "Her plan would take $900 on this closing. Only $600 is left on her cap, so the brokerage's share is limited to $600 as the payout is approved. The page shows all three: the plan's $900, the $600 left, and the $600 taken.",
         act: { label: "Approve the payout", run: () => as(payoutStaff(getState().data), () => A.postCDA(WALK_LEDGER)), done: (d) => Boolean(tx(d, WALK_LEDGER)?.funding?.posting) } },
       { id: "entry", title: "The entry for the books", persona: payoutStaff, nav: () => ({ to: "/payouts", hash: `ledger-${WALK_LEDGER}` }),
-        notice: "This is the entry the approved payout would create in the brokerage's ledger: gross, the brokerage's share, fees, the agent's net. Simulated: nothing is sent to an accounting system from this prototype, and the connection is in development." },
+        notice: "This is the entry the approved payout would create in the brokerage's ledger: gross, the brokerage's share, fees, the agent's net. Stand-in data: nothing is sent to an accounting system from this prototype, and the connection is in development." },
       { id: "correct", title: "A figure changes after posting", persona: payoutStaff, nav: () => ({ to: "/payouts", hash: `ledger-${WALK_LEDGER}` }),
-        notice: "The title company deducted a $50 courier fee at closing. The posted entry is never edited: it is reversed and replaced, with who, when and why, and the fee is charged to the agent's net. Split and cap corrections are not built.",
+        notice: "The title company deducted a $50 courier fee at closing. The posted entry is never edited: it is reversed and replaced, with who, when and why, and the fee is charged to the agent's net: $8,205.00 becomes $8,155.00. Stand-in data.",
         act: { label: "Record the correction", run: () => as(payoutStaff(getState().data), () => void A.correctPosting(WALK_LEDGER, COURIER)),
           done: (d) => (d.ledgerCorrections ?? []).some((c) => c.txId === WALK_LEDGER) } },
+      // Run 9 (merge): a second correction on the same posted payout, of the cap position this time (WALK_CAP_FIX).
+      { id: "capfix", title: "Her cap position was wrong", persona: payoutStaff, nav: () => ({ to: "/payouts", hash: `ledger-${WALK_LEDGER}` }),
+        notice: "An earlier closing was not counted toward her cap, so the brokerage took $600 on this deal where $300 was due. The entry is reversed and replaced again, the cap ledger gets a matching adjustment dated to the original approval, and Farah and her broker are told. Her net goes from $8,155.00 to $8,455.00: $300.00 more from this correction, $250.00 more than the payout first approved. Collecting from or paying the agent: Not built. Stand-in data.",
+        act: { label: "Correct the cap position", run: () => as(payoutStaff(getState().data), () => void A.correctPosting(WALK_LEDGER, WALK_CAP_FIX)),
+          done: (d) => (d.ledgerCorrections ?? []).some((c) => c.txId === WALK_LEDGER && c.kind === "cap") } },
       { id: "agent", title: "Farah sees the same trail", persona: () => "farah", nav: () => ({ to: "/transactions/$txId", params: { txId: WALK_LEDGER }, search: { tab: "history" } }),
-        notice: "Her file's history shows the payout approved with the cap applied, and the correction with its reason and her new net. She has not phoned anyone to ask." },
+        notice: "Her file's history shows the payout approved with the cap applied, then both corrections, each with its reason: the courier fee, and the cap position with the brokerage's share going from $600.00 to $300.00. Her net is now $8,455.00. She has not phoned anyone to ask. Stand-in data." },
       { id: "close", title: "Entered once", persona: () => "melissa", nav: () => ({ to: "/payouts", hash: `ledger-${WALK_LEDGER}` }),
-        notice: `Nothing was entered again after the agent's file: review, the cap, the payout and the entry for the books all read from it. Starting that file from the signed form is in development and is not shown here. ${ladder("times a closing is entered after the agent's file: none", "Every closing that is not entered again is time the payout and accounting staff get back.")}` },
+        notice: `Nothing was entered again after the agent's file: review, the cap, the payout and the entry for the books all read from it. Two corrections later the standing entry still adds up: gross, less the brokerage's $300.00 and the fees, is her net of $8,455.00 (stand-in data). Starting that file from the signed form is in development and is not shown here. ${ladder("times a closing is entered after the agent's file: none", "Every closing that is not entered again is time the payout and accounting staff get back.")}` },
     ],
   },
   {
@@ -259,7 +268,7 @@ export const WALKS: Walk[] = [
     id: "deadline", pillar: "Rules", short: true, title: "Files not started in 48 hours", promise: "A late file is flagged to staff and to the agent",
     steps: [
       { id: "flags", title: "Staff see what has no file after 48 hours", persona: () => "melissa", nav: () => ({ to: "/", hash: "start-flags" }),
-        notice: "From the listing feed (simulated in this prototype; the live feed is in development): listings on the market and purchases under contract with no file after the brokerage's 48 hours." },
+        notice: "From the listing feed (stand-in data in this prototype; the live feed is in development): listings on the market and purchases under contract with no file after the brokerage's 48 hours." },
       { id: "startflag", title: "Avery starts the flagged file", persona: () => "agent-3", nav: () => ({ to: "/", hash: "start-flags" }),
         notice: "The agent sees the same flag on Home and starts the file from it, address filled in. Nobody phones to ask where the file is.",
         act: { label: "Start the file", run: () => as("agent-3", () => void A.startFileFromMls("ML8120477")), done: (d) => Boolean(d.mlsListings.find((l) => l.mlsId === "ML8120477")?.txId) } },

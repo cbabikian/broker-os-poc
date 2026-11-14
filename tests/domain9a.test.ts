@@ -126,7 +126,8 @@ describe("Wrong plan applied: the share is worked out from a plan in the data, n
 
 describe("Cap position was wrong: the corrected paid-before decides the share", () => {
   it("WALK_CAP_FIX after the walk's fee correction: share $600 to $300, net up $300, the fee correction carries forward", () => {
-    W.replayTo("ledger", W.WALKS[0]!.steps.length);
+    // Run 9 (merge): the walk has its own "capfix" step now; stop where it opens, after the fee correction only.
+    W.replayTo("ledger", W.stepIndex("ledger", "capfix"));
     expect(data().ledgerCorrections!.map((c) => c.kind)).toEqual(["courier"]);
     expect(WALK_CAP_FIX.capPaidBeforeCents).toBe(paidBeforeCents(data(), WALK_LEDGER)! + 30_000);
     const before = structuredClone(now());
@@ -405,8 +406,10 @@ describe("Guided walk: Back and Reset still restore the cap ledger and the corre
     const seedTasks = data().tasks.length;
     const last = W.WALKS[0]!.steps.length;
     W.replayTo("ledger", last);
-    const atStep = { cap: structuredClone(data().capLedger), corr: structuredClone(data().ledgerCorrections) };
-    expect(fix(WALK_LEDGER, WALK_CAP_FIX).ok).toBe(true);
+    const atStep = { cap: structuredClone(data().capLedger), corr: structuredClone(data().ledgerCorrections), tasks: data().tasks.length };
+    // Run 9 (merge): the walk's own "capfix" step has already made the cap correction; a split correction is added here.
+    expect(atStep.corr!.map((c) => c.kind)).toEqual(["courier", "cap"]);
+    expect(fix(WALK_LEDGER, WALK_CAP_FIX).ok).toBe(false);
     expect(fix(WALK_LEDGER, { kind: "split", plan: "80/20 split", reason: WHY }).ok).toBe(true);
     expect(data().ledgerCorrections!.length).toBe(3);
     expect(data().capLedger!.filter((e) => e.kind === "adjustment").length).toBe(2);
@@ -414,7 +417,9 @@ describe("Guided walk: Back and Reset still restore the cap ledger and the corre
     expect(getState().session.walk).toEqual({ id: "ledger", step: last - 1 });
     expect(data().ledgerCorrections).toEqual(atStep.corr);
     expect(data().capLedger).toEqual(atStep.cap);
-    expect(data().tasks.some((t) => /was corrected/.test(t.title))).toBe(false);
+    // Only the walk's own correction notices remain (the agent's and the broker's); the off-script one is gone.
+    expect(data().tasks.length).toBe(atStep.tasks);
+    expect(data().tasks.filter((t) => /was corrected/.test(t.title)).length).toBe(2);
     // Back across the walk's own correction step, then make a cap correction there and Reset.
     W.replayTo("ledger", W.stepIndex("ledger", "correct"));
     expect(fix(WALK_LEDGER, WALK_CAP_FIX).ok).toBe(true);
@@ -443,8 +448,10 @@ describe("Words and honest limits", () => {
     expect(NOT_BUILT_COLLECT).toBe("Collecting from or paying the agent: Not built");
   });
   it("no 'Funding', customer, competitor or decision id in the screens or in anything a correction writes", () => {
+    // Run 9 (merge): the walk makes the cap correction itself ("capfix"); the split correction is added on top.
     W.replayTo("ledger", W.WALKS[0]!.steps.length);
-    fix(WALK_LEDGER, WALK_CAP_FIX); fix(WALK_LEDGER, { kind: "split", plan: "80/20 split", reason: WHY });
+    expect(data().ledgerCorrections!.map((c) => c.kind)).toEqual(["courier", "cap"]);
+    fix(WALK_LEDGER, { kind: "split", plan: "80/20 split", reason: WHY });
     const written = [
       ...tx(WALK_LEDGER).history.map((h) => h.text), ...data().tasks.filter((t) => t.txId === WALK_LEDGER).flatMap((t) => [t.title, t.detail ?? ""]),
       ...ledgerFor(data(), tx(WALK_LEDGER)).flatMap((e) => e.lines.map((l) => `${l.label} ${l.to}`)), ...data().capLedger!.map((e) => e.label ?? ""),

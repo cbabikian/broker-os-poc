@@ -246,8 +246,8 @@ describe("4c H: reconciliation flags, never figures", () => {
     expect(reconciliation(data(), tx(t.id))!.disagree.find((c) => c.fact === "price")!.decision!.how).toBe("checked");
     // Nothing on the file or the payout request changed. Run 9 (B): the request carries no price of its own; the
     // stale figure is the file's ($680,000, where Amendment 1 says $672,500).
-    expect(tx(t.id).funding!.requestedPrice).toBeUndefined();
-    expect(tx(t.id).funding!.requestedSplit).toBeUndefined();
+    expect("requestedPrice" in tx(t.id).funding!).toBe(false);
+    expect("requestedSplit" in tx(t.id).funding!).toBe(false);
     expect(tx(t.id).price).toBe(680000);
   });
 
@@ -257,7 +257,7 @@ describe("4c H: reconciliation flags, never figures", () => {
     expect(price.requestValue).toBe("$680,000");
     expect(price.sideLabel).toBe("File says");
     // Run 9 (B): a price on the request is not read at all; only the file's price is compared.
-    const typed = { ...t, funding: { ...t.funding!, requestedPrice: 672500 } };
+    const typed = { ...t, funding: { ...t.funding!, requestedPrice: 672500 } as typeof t.funding };
     expect(reconciliation(data(), typed)!.disagree.some((c) => c.fact === "price")).toBe(true);
     // Update the file: the same recorded reading now agrees, without any new model run.
     const fixed = { ...t, price: 672500 };

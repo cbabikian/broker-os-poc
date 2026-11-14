@@ -34,7 +34,7 @@ beforeEach(() => { resetDemo(); update((s) => void delete s.session.walk); });
 describe("The walk list (run 9 C)", () => {
   it("one deal, Rules, Pay, People, then the two short walks, with these step ids in this order", () => {
     expect(W.WALKS.map((w) => w.id)).toEqual(["ledger", "rules", "pay", "people", "deadline", "leaving"]);
-    expect(ids("ledger")).toEqual(["cap", "file", "review", "request", "payout", "entry", "correct", "agent", "close"]);
+    expect(ids("ledger")).toEqual(["cap", "file", "review", "request", "payout", "entry", "correct", "capfix", "agent", "close"]);
     expect(ids("rules")).toEqual(["policies", "start", "land", "property", "exempt", "none", "approved"]);
     expect(ids("pay")).toEqual(["cap", "submit", "approve", "request", "first", "second", "broker", "agent"]);
     expect(ids("people")).toEqual(["home", "invite", "claim", "checklist", "second", "pipeline"]);
@@ -68,7 +68,7 @@ describe("The walk list (run 9 C)", () => {
     expect(first).not.toMatch(/prorated|\$10,000|\$2,500|October/);
     // The Pay walk still explains the proration.
     expect(step("pay", "cap").notice).toMatch(/prorated to \$2,500/);
-    expect(walk("ledger").steps.length).toBe(9);
+    expect(walk("ledger").steps.length).toBe(10);
   });
   it("the invitation step says what products means", () => {
     expect(step("people", "invite").title).toBe("One invitation carries role, office and products");
@@ -274,7 +274,7 @@ describe("Short walk: files not started in 48 hours", () => {
     W.startWalk("deadline");
     expect(W.current()!.step.persona(data())).toBe("melissa");
     expect(startFlags(data()).some((f) => f.listing.mlsId === "ML8120477")).toBe(true);
-    expect(step("deadline", "flags").notice).toMatch(/simulated in this prototype/);
+    expect(step("deadline", "flags").notice).toMatch(/stand-in data in this prototype/);
     expect(W.next()).toBe("next");
     expect(W.current()!.step.persona(data())).toBe("agent-3");
     expect(W.next()).toBe("finished");

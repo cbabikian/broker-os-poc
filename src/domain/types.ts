@@ -565,12 +565,7 @@ export interface FundingRequest {
   agentNote?: string;
   /** Recipe follows the funding type: table-funded CDA goes to title before closing. */
   recipe: FundingType;
-  /** 4b (H): the sale price as typed on the request; the CDA draft flags it when it differs from the contract. */
-  requestedPrice?: number;
-  /** 4c (H): what else the request typed, so the reconciliation has something to compare the documents with. */
-  requestedClosingDate?: string;
-  requestedSplit?: string;
-  requestedTitleCompany?: string;
+  /** Run 9: the request carries no price, split, closing date or title company of its own; they are read from the file. */
   referral?: { payee: string; amount: number };
   /** Run 8: the entry as it stood when the payout was posted, frozen (plan critic P1). Simulated: nothing is sent. */
   posting?: LedgerPosting;

@@ -82,8 +82,7 @@ describe("1 · the payout request reads from the file", () => {
 
   it("no seeded payout request carries a price or a split of its own", () => {
     for (const t of data().transactions.filter((x) => x.funding)) {
-      expect(t.funding!.requestedPrice, t.id).toBeUndefined();
-      expect(t.funding!.requestedSplit, t.id).toBeUndefined();
+      for (const k of ["requestedPrice", "requestedSplit", "requestedClosingDate", "requestedTitleCompany"]) expect(k in t.funding!, `${t.id} ${k}`).toBe(false);
     }
   });
 });
