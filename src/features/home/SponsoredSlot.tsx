@@ -9,6 +9,8 @@ import { useActor, useData, useSession } from "@/domain/store";
 import type { PromoSource } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
 import { cn } from "@/lib/utils";
+import { isPolished } from "@/lib/polish";
+import { BANNER_PHOTO } from "./bannerPhotos";
 
 export const SOURCE_LABEL: Record<PromoSource, string> = {
   brokerage: "From Summit",
@@ -17,6 +19,11 @@ export const SOURCE_LABEL: Record<PromoSource, string> = {
 };
 
 const ROTATE_MS = 7000;
+
+const background = (id: string, image?: string) => {
+  const layers = [BANNER_PHOTO[id], image].filter(Boolean).map((u) => `url(${u})`);
+  return layers.length ? { backgroundImage: layers.join(", ") } : undefined;
+};
 
 /**
  * The Home banner (Workspace's rotating banner, rebuilt as a hero). Dan's call (Oct 31): it sits
@@ -62,7 +69,7 @@ export function SponsoredSlot() {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="relative mb-5 h-[176px] overflow-hidden rounded-2xl bg-neutral-800 text-white shadow-[var(--shadow-card)]"
+      className="relative h-[200px] overflow-hidden rounded-2xl bg-neutral-800 text-white shadow-[var(--shadow-card)]"
     >
       {list.map((x, k) => (
         <div
@@ -72,10 +79,10 @@ export function SponsoredSlot() {
             "absolute inset-0 bg-cover bg-center transition-opacity duration-700",
             k === idx ? "opacity-100" : "opacity-0",
           )}
-          style={x.image ? { backgroundImage: `url(${x.image})` } : undefined}
+          style={background(x.id, x.image)}
         />
       ))}
-      <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-black/5" />
+      <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent" />
 
       <div className="relative flex h-full flex-col justify-center gap-1 px-6 md:px-8">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-white/85">
@@ -93,7 +100,7 @@ export function SponsoredSlot() {
             onClick={() => {
               clickPromo(p.id);
               toast(
-                `${p.cta}: opens ${p.sponsor ?? "the brokerage"}'s link (not in this prototype)`,
+                isPolished() ? `${p.cta}: opening ${p.sponsor ?? "the brokerage"}'s page` : `${p.cta}: opens ${p.sponsor ?? "the brokerage"}'s link (not in this prototype)`,
               );
             }}
             className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-primary hover:bg-white/90"

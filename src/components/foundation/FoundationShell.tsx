@@ -1,3 +1,4 @@
+import { loadPolished } from "@/lib/polish";
 import { useEffect, useState, type ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 import { TopBar } from "./TopBar";
@@ -16,12 +17,14 @@ export function FoundationShell({
   children,
   aspen = "pill",
   aspenExtras,
+  aspenTop,
   aspenBody,
   wide,
 }: {
   children: ReactNode;
   aspen?: "column" | "pill";
   aspenExtras?: ReactNode;
+  aspenTop?: ReactNode;
   aspenBody?: ReactNode;
   /** Use the full content width (queues, side-by-side review). */
   wide?: boolean;
@@ -30,6 +33,7 @@ export function FoundationShell({
   const walking = Boolean(useSession().walk);
   const [aspenOpen, setAspenOpen] = useState(false);
 
+  useEffect(() => loadPolished(), []);
   useEffect(() => {
     try {
       const stored = localStorage.getItem(NAV_KEY);
@@ -69,6 +73,7 @@ export function FoundationShell({
               onOpen={() => setAspenOpen(true)}
               onClose={() => setAspenOpen(false)}
               body={aspenBody}
+              top={aspenTop}
             >
               {aspenExtras}
             </AspenColumn>

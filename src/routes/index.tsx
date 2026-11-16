@@ -1,14 +1,11 @@
 import { TraceTag } from "@/trace/TraceUI";
-import type { ReactNode } from "react";
-import { RecoveryNudge } from "@/features/lwa/RecoveryNudge";
+import { useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   FileSearch,
   AlertTriangle,
   ArrowRight,
-  CalendarDays,
   ClipboardCheck,
-  Megaphone,
   Sparkles,
 } from "lucide-react";
 import { FoundationShell } from "@/components/foundation/FoundationShell";
@@ -26,24 +23,30 @@ import {
 import { ackNotice, nextStage } from "@/domain/actions";
 import { daysFrom, officeOf, personOf, relDay, shortDate, STAGE_LABEL } from "@/domain/format";
 import { brokerOSOn, can, ROLE_LABEL, visibleTransactions, strictFor } from "@/domain/permissions";
-import { AiHomeSummary } from "@/features/ai/AiHomeSummary";
+import { aiOn } from "@/domain/aiVisibility";
+import { aiSummaryFor } from "@/domain/ai4c";
+import { nextAction } from "@/domain/lab";
 import { audienceOf } from "@/domain/queue";
 import { computeRequirements, PHASE_LABEL, requirementSummary } from "@/domain/requirements";
 import { useActor, useData, useSession } from "@/domain/store";
-import type { AppData, Person } from "@/domain/types";
+import type { AppData } from "@/domain/types";
 import { cn } from "@/lib/utils";
+import { usePolished } from "@/lib/polish";
 import { SponsoredSlot } from "@/features/home/SponsoredSlot";
 import { CommunitySnippet } from "@/features/home/CommunitySnippet";
-import { CapProgressCard } from "@/features/funding/CapLedger";
-import { NextOnYourDeals } from "@/features/transaction/NextAction";
-import { MyProduction, SetupChecklist, StartFlagsCard, YourTools } from "@/features/story/HomeCards";
+import { StartFlagsCard } from "@/features/story/HomeCards";
+import { CapRailCard, GetStarted, NoticesRailCard, ProductionRailCard, QuickLinksCard, UpcomingCard } from "@/features/home/HomeRail";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Home | Foundation" }] }),
   component: Home,
 });
 
-/** Home is rebuilt per role on the shared model: what needs me, then my work, then the brokerage. */
+/**
+ * Home, reorganised (Dan, 2026-11-16). Main column: what needs me, then my work. Right rail: quick links first, then
+ * the things to glance at (cap, production, coming up, brokerage notices, getting started). One "Needs you" card
+ * replaces three (attention, next on your deals, what the AI has), and nothing is listed twice.
+ */
 function Home() {
   const data = useData();
   const actor = useActor();
@@ -51,10 +54,22 @@ function Home() {
   const strict = brokerOSOn(data, client);
   const hour = new Date(data.now).getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const staffView = client !== "personal" && actor.role !== "agent";
+  const brokerage = client !== "personal";
+  const staffView = brokerage && actor.role !== "agent";
+
+  const rail = (
+    <>
+      {brokerage && strict && <CapRailCard />}
+      {brokerage && actor.role === "agent" && <ProductionRailCard />}
+      <UpcomingCard />
+      {brokerage && strict && <NoticesRailCard />}
+      {brokerage && strict && <GetStarted place="rail" />}
+      {brokerage && strict && <CommunitySnippet />}
+    </>
+  );
 
   return (
-    <FoundationShell aspen="column" aspenExtras={<UpcomingCard />}>
+    <FoundationShell aspen="column" aspenTop={brokerage && strict ? <QuickLinksCard /> : undefined} aspenExtras={rail}>
       <div className="mb-5">
         <h1 className="text-[28px] font-semibold tracking-tight">
           {greeting}, {actor.name.split(" ")[0]}
@@ -66,39 +81,26 @@ function Home() {
             day: "numeric",
           })}{" "}
           · {ROLE_LABEL[actor.role]} ·{" "}
-          {client !== "personal"
+          {brokerage
             ? `Summit Realty Group · ${officeOf(data, actor.officeId)?.name}`
             : "Personal"}
         </p>
       </div>
-      <RecoveryNudge />
-      {client !== "personal" && strict && <SetupChecklist />}
-      {client !== "personal" && strict && <StartFlagsCard />}
-      {client !== "personal" && actor.role === "agent" && <MyProduction />}
+      {/* A day-one brokerage's setup is the work, so it leads the page; otherwise it sits in the rail. */}
+      {brokerage && strict && <GetStarted place="main" />}
 
-      {/* Home banner at the top (Dan, Oct 31). Agents only; compact so their work stays in view. */}
-      {client !== "personal" && strict && <SponsoredSlot />}
-
+      <div className="space-y-4">
+        <NeedsYou />
+        {brokerage && strict && <StartFlagsCard />}
+        {brokerage && strict && <SponsoredSlot />}
+        {!staffView && <AgentHome />}
+        {staffView && actor.role === "reviewer" && <ReviewerHome strict={strict} />}
+        {staffView &&
+          (actor.role === "office_manager" || actor.role === "broker" || actor.role === "tc") && (
+            <LeaderHome strict={strict} />
+          )}
+      </div>
       <SecondPassBanner />
-
-      {/* 4c (I): what the AI has for this person, with the place each item applies. */}
-      {client !== "personal" && strict && <AiHomeSummary />}
-
-      {!staffView && <AgentHome />}
-      {staffView && actor.role === "reviewer" && <ReviewerHome strict={strict} />}
-      {staffView &&
-        (actor.role === "office_manager" || actor.role === "broker" || actor.role === "tc") && (
-          <LeaderHome strict={strict} />
-        )}
-
-      {client !== "personal" && strict && <NoticesModule />}
-      {client !== "personal" && strict && (
-        <div className="mt-4 space-y-4">
-          <div data-walk-anchor="cap"><CapProgressCard /></div>
-          <YourTools />
-          <CommunitySnippet />
-        </div>
-      )}
     </FoundationShell>
   );
 }
@@ -107,7 +109,7 @@ function Home() {
 function SecondPassBanner() {
   const { trace } = useSession();
   return (
-    <p className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+    <p data-proto className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
       <FileSearch className="size-4" />
       <span>
         Prototype: every feature here is traced to its evidence
@@ -124,6 +126,119 @@ function SecondPassBanner() {
   );
 }
 
+// ---------------- Needs you (every role) ----------------
+const NEXT_TONE = { correct: "urgent", wait: "muted", document: "warn", step: "info", answer: "info", submit: "ok" } as const;
+const NEXT_LABEL = { correct: "Fix", wait: "Waiting", document: "Upload", step: "Step", answer: "Detail", submit: "Submit" } as const;
+const AI_KIND: Record<string, string> = { E: "First look", F: "Amendment", G: "Answers", H: "Payouts" };
+
+/**
+ * One ranked list of what needs this person: corrections, documents required now, notices to acknowledge, the next
+ * step on each remaining deal (lab 4a-exploratory H3, a hypothesis), and what the AI has waiting (4c I). A deal that
+ * already has a correction or a required document on the list does not get a second "next step" row.
+ */
+function NeedsYou() {
+  const data = useData();
+  const actor = useActor();
+  const { client } = useSession();
+  const [all, setAll] = useState(false);
+  const polished = usePolished();
+  const strict = brokerOSOn(data, client);
+  const isAgent = actor.role === "agent" || client === "personal";
+  const deals = isAgent ? visibleTransactions(data, actor, client).filter((t) => t.status !== "closed") : [];
+  const corrections = isAgent ? data.tasks.filter((t) => t.assigneeId === actor.id && !t.done && t.source === "review") : [];
+  const missing = deals
+    // Per deal: the brokerage's rules never apply to a deal the person's own client owns (phase 5, critic X11).
+    .map((t) => ({ t, s: requirementSummary(computeRequirements(t, data, strictFor(data, client, t))) }))
+    .filter((x) => x.s.requiredNow > 0 && strictFor(data, client, x.t));
+  const acks = strict
+    ? data.notices.filter((n) => n.requireAck && !n.acks[actor.id] && audienceOf(data, n).some((p) => p.id === actor.id))
+    : [];
+  const listed = new Set<string>([...corrections.map((c) => c.txId ?? ""), ...missing.map((m) => m.t.id)]);
+  const next = strict && actor.role === "agent"
+    ? data.transactions
+        .filter((t) => t.agentId === actor.id && t.status === "active" && !t.filedAt && !listed.has(t.id))
+        .sort((a, b) => (a.closingDate ?? "9").localeCompare(b.closingDate ?? "9"))
+        .map((tx) => ({ tx, next: nextAction(tx, data, strictFor(data, client, tx)) }))
+        .filter((x) => x.next && x.next.kind !== "wait")
+    : [];
+  const ai = strict && aiOn(data)
+    ? aiSummaryFor(data, actor, visibleTransactions(data, actor, client), (tx) => strictFor(data, client, tx))
+    : [];
+  const total = corrections.length + missing.length + acks.length + next.length + ai.length;
+  // Staff homes lead with their own queues; the card only appears for them when something is waiting.
+  if (!isAgent && total === 0) return null;
+  const LIMIT = 6;
+  let shown = 0;
+  const take = () => all || shown++ < LIMIT;
+
+  return (
+    <Card
+      title={
+        <span className="flex items-center gap-2">
+          <AlertTriangle className={cn("size-4", corrections.length + missing.length ? "text-urgent" : "text-primary")} /> Needs you
+          {total > 0 && <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">{total}</span>}
+        </span>
+      }
+      action={<span className="flex items-center gap-2">{next.length > 0 && <Chip tone="brand">Hypothesis</Chip>}<TraceTag id="next-action" />{ai.length > 0 && <TraceTag id="ai-discoverability" />}</span>}
+      className={corrections.length + missing.length + acks.length ? "priority-card" : ""}
+    >
+      {total === 0 ? (
+        <p className="text-sm text-muted-foreground">You're clear. Nothing needs you right now.</p>
+      ) : (
+        <ul className="space-y-2.5" data-testid="needs-you">
+          {corrections.filter(take).map((c) => {
+            const tx = data.transactions.find((t) => t.id === c.txId);
+            return (
+              <Row key={c.id} tone="urgent" label="Correction" right={relDay(data.now, c.due)}>
+                <span className="font-medium">{c.title}</span>
+                {tx && (<>{" · "}<DealLink tx={tx} tab="documents" className="text-sm font-normal" /></>)}
+                {c.detail && <p className="text-xs text-muted-foreground">{c.detail}</p>}
+              </Row>
+            );
+          })}
+          {missing.filter(take).map(({ t, s }) => (
+            <Row key={t.id} tone="warn" label="Required now" right={t.closingDate ? `Closing ${relDay(data.now, t.closingDate).toLowerCase()}` : ""}>
+              <DealLink tx={t} tab="documents" /> · {s.requiredNow} document{s.requiredNow === 1 ? "" : "s"} needed before you can submit
+            </Row>
+          ))}
+          {acks.filter(take).map((n) => (
+            <Row key={n.id} tone="brand" label="Notice"
+              right={<button className="text-xs font-semibold text-primary hover:underline" onClick={() => ackNotice(n.id)}>Acknowledge</button>}>
+              <span className="font-medium">{n.title}</span>
+              <p className="line-clamp-1 text-xs text-muted-foreground">{n.body}</p>
+            </Row>
+          ))}
+          {next.filter(take).map(({ tx, next: nx }) => (
+            <Row key={tx.id} tone={NEXT_TONE[nx!.kind]} label={NEXT_LABEL[nx!.kind]} right={tx.closingDate ? `Closing ${relDay(data.now, tx.closingDate).toLowerCase()}` : ""}>
+              <DealLink tx={tx} /> · {nx!.title}
+              <p className="text-xs text-muted-foreground">{nx!.because}</p>
+            </Row>
+          ))}
+          {ai.filter(take).map((l, i) => {
+            const [path, query] = l.to.split("?");
+            const hash = path?.includes("#") ? path.split("#")[1] : undefined;
+            const to = (path ?? "/").split("#")[0]!;
+            const search = query ? Object.fromEntries(new URLSearchParams(query)) : undefined;
+            return (
+              <Row key={`ai-${i}`} tone="brand" label={AI_KIND[l.kind] ?? l.kind}
+                right={<Link to={to} {...(search ? { search } : {})} {...(hash ? { hash } : {})} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">Open <ArrowRight className="size-3" /></Link>}>
+                <span className="inline-flex items-center gap-1.5"><Sparkles className="size-3.5 text-brand" /><span className="font-medium">{l.address}</span></span>{" "}
+                <span className="text-muted-foreground">· {polished ? l.text.replace(/\s*\((?:one )?metered call[^)]*\)/gi, "").replace(/\s*·\s*Pricing not set/gi, "") : l.text}</span>
+              </Row>
+            );
+          })}
+        </ul>
+      )}
+      {total > LIMIT && (
+        <button type="button" className="mt-3 text-xs font-semibold text-primary hover:underline" onClick={() => setAll(!all)}>
+          {all ? "Show fewer" : `Show all ${total}`}
+        </button>
+      )}
+      {ai.length > 0 && <p data-proto className="mt-2 text-[11px] text-muted-foreground">AI rows are suggestions waiting for a person; none of them has changed a record.</p>}
+    </Card>
+  );
+}
+
 // ---------------- Agent ----------------
 function AgentHome() {
   const data = useData();
@@ -131,88 +246,10 @@ function AgentHome() {
   const { client } = useSession();
   const strict = brokerOSOn(data, client);
   const deals = visibleTransactions(data, actor, client).filter((t) => t.status !== "closed");
-  const corrections = data.tasks.filter(
-    (t) => t.assigneeId === actor.id && !t.done && t.source === "review",
-  );
-  const missing = deals
-    // Per deal: the brokerage's rules never apply to a deal the person's own client owns (phase 5, critic X11).
-    .map((t) => ({ t, s: requirementSummary(computeRequirements(t, data, strictFor(data, client, t))) }))
-    .filter((x) => x.s.requiredNow > 0 && strictFor(data, client, x.t));
-  const acks = strict
-    ? data.notices.filter(
-        (n) =>
-          n.requireAck && !n.acks[actor.id] && audienceOf(data, n).some((p) => p.id === actor.id),
-      )
-    : [];
 
   return (
     <div className="space-y-4">
       <SharedNotes />
-      {/* Lab 4a-exploratory H3 (hypothesis): one next thing per deal, ahead of the lists. */}
-      <NextOnYourDeals />
-      <Card
-        title={
-          <span className="flex items-center gap-2">
-            <AlertTriangle className="size-4 text-urgent" /> Needs your attention
-          </span>
-        }
-        className={corrections.length + missing.length + acks.length ? "priority-card" : ""}
-      >
-        {corrections.length + missing.length + acks.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            You're clear. Nothing needs you right now.
-          </p>
-        ) : (
-          <ul className="space-y-2.5">
-            {corrections.map((c) => {
-              const tx = data.transactions.find((t) => t.id === c.txId);
-              return (
-                <Row key={c.id} tone="urgent" label="Correction" right={relDay(data.now, c.due)}>
-                  <span className="font-medium">{c.title}</span>
-                  {tx && (
-                    <>
-                      {" · "}
-                      <DealLink tx={tx} tab="documents" className="text-sm font-normal" />
-                    </>
-                  )}
-                  {c.detail && <p className="text-xs text-muted-foreground">{c.detail}</p>}
-                </Row>
-              );
-            })}
-            {missing.map(({ t, s }) => (
-              <Row
-                key={t.id}
-                tone="warn"
-                label="Required now"
-                right={
-                  t.closingDate ? `Closing ${relDay(data.now, t.closingDate).toLowerCase()}` : ""
-                }
-              >
-                <DealLink tx={t} tab="documents" /> · {s.requiredNow} document
-                {s.requiredNow === 1 ? "" : "s"} needed before you can submit
-              </Row>
-            ))}
-            {acks.map((n) => (
-              <Row
-                key={n.id}
-                tone="brand"
-                label="Notice"
-                right={
-                  <button
-                    className="text-xs font-semibold text-primary hover:underline"
-                    onClick={() => ackNotice(n.id)}
-                  >
-                    Acknowledge
-                  </button>
-                }
-              >
-                <span className="font-medium">{n.title}</span>
-              </Row>
-            ))}
-          </ul>
-        )}
-      </Card>
-
       <Card
         title="My deals"
         action={
@@ -420,7 +457,7 @@ function Row({
   right,
   children,
 }: {
-  tone: "urgent" | "warn" | "brand";
+  tone: "urgent" | "warn" | "brand" | "info" | "ok" | "muted";
   label: string;
   right?: ReactNode;
   children: ReactNode;
@@ -433,96 +470,6 @@ function Row({
       <div className="min-w-0 flex-1 text-sm">{children}</div>
       {right && <span className="shrink-0 text-xs text-muted-foreground">{right}</span>}
     </li>
-  );
-}
-
-// ---------------- Brokerage modules ----------------
-function NoticesModule() {
-  const data = useData();
-  const actor = useActor();
-  const mine = data.notices
-    .filter((n) => audienceOf(data, n).some((p: Person) => p.id === actor.id))
-    .slice(0, 3);
-  return (
-    <Card
-      className="mt-4"
-      title={
-        <span className="flex items-center gap-2">
-          <Megaphone className="size-4 text-brand" /> From your brokerage
-        </span>
-      }
-      action={
-        <Link to="/notices" className="text-sm font-medium text-primary hover:underline">
-          All notices →
-        </Link>
-      }
-    >
-      <ul className="space-y-3">
-        {mine.map((n) => (
-          <li key={n.id} className="flex items-start gap-3">
-            <PersonChip person={personOf(data, n.fromId)} />
-            <div className="min-w-0 flex-1 text-sm">
-              <p className="font-medium">{n.title}</p>
-              <p className="text-xs text-muted-foreground">{n.body}</p>
-            </div>
-            {n.requireAck &&
-              (n.acks[actor.id] ? (
-                <Chip tone="ok">Acknowledged</Chip>
-              ) : (
-                <Chip tone="warn">Needs acknowledgement</Chip>
-              ))}
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
-function UpcomingCard() {
-  const data = useData();
-  const actor = useActor();
-  const { client } = useSession();
-  const myTx = new Set(visibleTransactions(data, actor, client).map((t) => t.id));
-  const now = new Date(data.now);
-  const upcoming = data.events
-    .filter((e) => new Date(e.start) >= new Date(now.toDateString()))
-    .filter((e) => (e.kind === "deal" ? e.txId && myTx.has(e.txId) : client !== "personal"))
-    .sort((a, b) => a.start.localeCompare(b.start))
-    .slice(0, 6);
-  return (
-    <section className="surface-card p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <CalendarDays className="size-4 text-primary" />
-        <h2 className="text-sm font-semibold">Coming up</h2>
-        <Link to="/calendar" className="ml-auto text-xs font-medium text-primary hover:underline">
-          Calendar <ArrowRight className="inline size-3" />
-        </Link>
-      </div>
-      <ul className="space-y-2">
-        {upcoming.map((e) => (
-          <li key={e.id} className="flex items-center gap-3 text-sm">
-            <span className="w-14 shrink-0 text-xs font-semibold text-muted-foreground">
-              {shortDate(e.start)}
-            </span>
-            {e.txId ? (
-              <Link
-                to="/transactions/$txId"
-                params={{ txId: e.txId }}
-                search={{}}
-                className="min-w-0 flex-1 truncate hover:text-primary"
-              >
-                {e.title}
-              </Link>
-            ) : (
-              <span className="min-w-0 flex-1 truncate">{e.title}</span>
-            )}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 flex items-center gap-1.5 border-t border-border pt-2 text-[11px] text-muted-foreground">
-        <Sparkles className="size-3" /> Aspen summaries are out of scope for this POC.
-      </p>
-    </section>
   );
 }
 

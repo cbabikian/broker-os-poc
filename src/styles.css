@@ -371,3 +371,8 @@
   --cat-moss: color-mix(in oklab, var(--cat-moss-base) 45%, white);
   --cat-moss-soft: color-mix(in oklab, var(--cat-moss-base) 22%, transparent);
 }
+
+/* Polished view (src/lib/polish.ts): notes for the team are hidden; the Prototype mark shows. */
+[data-polished-only] { display: none; }
+[data-polished] [data-polished-only] { display: inline-flex; }
+[data-polished] [data-proto] { display: none !important; }

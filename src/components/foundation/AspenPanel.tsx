@@ -6,16 +6,20 @@ export function AspenColumn({
   onOpen,
   onClose,
   body,
+  top,
   children,
 }: {
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
   body?: ReactNode;
+  /** Rendered above the Ask Aspen control (Home puts quick links here). */
+  top?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <aside className="hidden w-full shrink-0 flex-col gap-3 p-4 lg:flex lg:w-80 xl:w-96">
+      {top}
       {!open && (
         <button
           type="button"

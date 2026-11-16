@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { PiggyBank } from "lucide-react";
 import { BrokerOSTag, Card, Chip, EmptyState, PersonChip, Select, Stat } from "@/components/kit";
-import { capOffices, capRoster, capStatus, splitForDeal } from "@/domain/cap";
+import { capOffices, capRoster, splitForDeal } from "@/domain/cap";
 import { capLineNote, overCapText } from "@/domain/ledger";
-import { money, officeOf, personOf, relDay, shortDate } from "@/domain/format";
+import { money, officeOf, personOf, shortDate } from "@/domain/format";
 import { useActor, useData } from "@/domain/store";
 import type { Person, Transaction } from "@/domain/types";
 import { TraceTag } from "@/trace/TraceUI";
@@ -174,31 +173,4 @@ export function CapEffect({ tx, agent }: { tx: Transaction; agent: Person | unde
   );
 }
 
-/** Agent's Home: where they are on their cap (Gong call 41: the question they get a lot). */
-export function CapProgressCard() {
-  const data = useData();
-  const actor = useActor();
-  if (!data.settings.capTracking || actor.role !== "agent") return null;
-  const st = capStatus(data, actor.id);
-  if (!st) return null;
-  return (
-    <Card title="Your cap" action={<ProposedTag />}>
-      <div className="flex items-center gap-3 text-sm">
-        <PiggyBank className="size-5 text-muted-foreground" />
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">
-            {st.hit ? "You've met your cap this year" : `${money(st.remaining)} to go on your ${st.plan.label}`}
-          </span>
-          <span className="block text-xs text-muted-foreground">
-            {money(st.paid)} of {money(st.cap)} taken this year
-            {st.cap !== st.plan.cap ? ` (prorated: you joined ${relDay(data.now, st.plan.joinedAt)})` : ""}.{" "}
-            {st.hit ? `Your deals now pay at ${100 - st.plan.postCapPct}%.` : `When the cap is reached, the last split is cut to the remainder and you'll be told.`}
-          </span>
-        </span>
-        <span className="w-40">
-          <CapBar pct={st.pct} hit={st.hit} />
-        </span>
-      </div>
-    </Card>
-  );
-}
+/* The agent's own cap card on Home lives in features/home/HomeRail.tsx (CapRailCard). */

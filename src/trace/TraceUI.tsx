@@ -1,3 +1,4 @@
+import { usePolished } from "@/lib/polish";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { FileSearch, Scale } from "lucide-react";
@@ -62,7 +63,8 @@ export function TraceTag({ id, className }: { id: string; className?: string }) 
   const { trace } = useSession();
   const [open, setOpen] = useState(false);
   const f = featureById(id);
-  if (!trace || !f) return null;
+  const polished = usePolished();
+  if (!trace || !f || polished) return null;
   return (
     <>
       <button

@@ -1,3 +1,4 @@
+import { setPolished, usePolished } from "@/lib/polish";
 import { Link } from "@tanstack/react-router";
 import { FlaskConical, RotateCcw } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -27,6 +28,7 @@ import { withPricing } from "@/lib/pricing";
 const PERSONAS = ["jordan", "ava", "farah", "priya", "marcus", "grace", "melissa", "mia", "agent-6"];
 
 export function DemoPanel() {
+  const polished = usePolished();
   const data = useData();
   const session = useSession();
   const scenarios = data.transactions.filter((t) => t.scenario);
@@ -69,6 +71,14 @@ export function DemoPanel() {
             </span>
             <Switch aria-label="AI recommendations" checked={!session.aiHidden} onCheckedChange={(v) => setAiHiddenForDemo(!v)} />
           </div>
+
+          <label className="mt-2 flex items-center gap-3 rounded-xl border border-border px-3 py-2 text-xs">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Polished view</span>
+              <span className="block text-muted-foreground">{polished ? "On: Broker OS chips, evidence tags, prototype notes and the Simulated / Not built labels are hidden. Say out loud what is simulated." : "Hide Broker OS chips, evidence tags, prototype notes and the Simulated / Not built labels."}</span>
+            </span>
+            <Switch aria-label="Polished view" checked={polished} onCheckedChange={(v) => setPolished(v)} />
+          </label>
 
           <label className="mt-2 flex items-center gap-3 rounded-xl border border-border px-3 py-2 text-xs">
             <span className="min-w-0 flex-1">

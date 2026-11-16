@@ -2,6 +2,7 @@
  * Broker OS page kit. Every POC page is built from these so naming, chips, links and
  * empty states read the same everywhere. One status vocabulary lives here.
  */
+import { TEAM_CHIP, usePolished } from "@/lib/polish";
 import type { ElementType, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, Circle, Inbox } from "lucide-react";
@@ -143,6 +144,9 @@ export function Chip({
   children: ReactNode;
   className?: string;
 }) {
+  // Polished view: chips that label the prototype for the team are not shown.
+  const polished = usePolished();
+  if (polished && typeof children === "string" && TEAM_CHIP.test(children)) return null;
   return (
     <span
       className={cn(
@@ -378,5 +382,6 @@ export function Btn({
 
 /** Marks an area that only exists with the Broker OS SKU, so the boundary is visible in demos. */
 export function BrokerOSTag() {
+  if (usePolished()) return null;
   return <Chip tone="brand">Broker OS</Chip>;
 }

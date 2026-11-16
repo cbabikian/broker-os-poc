@@ -1,3 +1,4 @@
+import { usePolished } from "@/lib/polish";
 import { personHas } from "@/domain/access";
 import { useEffect, useState, type ElementType, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -469,7 +470,11 @@ function OwnershipSwitcher({ collapsed }: { collapsed: boolean }) {
 }
 
 export function SideNav({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
-  const entries = useEntries();
+  const polished = usePolished();
+  // Polished view: no Prototype section, and the Broker OS section reads as part of the product.
+  const all = useEntries();
+  const cut = all.findIndex((e) => e.kind === "section" && e.label === "Prototype");
+  const entries = !polished ? all : (cut < 0 ? all : all.slice(0, cut)).map((e) => (e.kind === "section" && e.label === "Broker OS" ? { ...e, label: "Brokerage" } : e));
   const isActive = useIsActive();
   const [groups, setGroups] = useState<Record<string, boolean>>({});
   useEffect(() => setGroups(readGroups()), []);
