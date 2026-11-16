@@ -53,7 +53,7 @@ import { TraceTag } from "@/trace/TraceUI";
 /*
  * Foundation OS left navigation, matched to the Helix 3 Foundation OS prototype
  * (design-system repo, helix-3/prototypes/foundation-os): logo + collapse toggle at
- * the top, ownership switcher, then Home, Aspen, Contacts, Tasks, Calendar,
+ * the top, ownership switcher, then Home, Contacts, Tasks, Calendar,
  * Deal Tracker, Transact, Authentisign, Relationships, Analytics, Documents, and a
  * "Connected Tools" section. Collapsing keeps every entry on a fixed icon rail;
  * a group collapses to its own icon and links to its first child.
@@ -99,7 +99,6 @@ function useEntries(): Entry[] {
 
   const entries: Entry[] = [
     { kind: "item", label: "Home", icon: Home, to: "/", exact: true },
-    { kind: "item", label: "Aspen", icon: Sparkles, to: placeholder("aspen") },
     { kind: "item", label: "Contacts", icon: User, to: placeholder("contacts") },
     { kind: "item", label: "Tasks", icon: ListChecks, to: "/tasks", dot: myOpenTasks },
     { kind: "item", label: "Calendar", icon: CalendarDays, to: "/calendar" },

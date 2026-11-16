@@ -67,3 +67,17 @@ describe("Polished view", () => {
     expect(nav).toMatch(/label: "Brokerage"/);
   });
 });
+
+describe("Aspen", () => {
+  it("is a launcher in the bottom right corner of every shell page, not a rail widget or a nav item", () => {
+    const shell = readFileSync("src/components/foundation/FoundationShell.tsx", "utf8");
+    expect(shell).toMatch(/<AspenLauncher raised=\{walking\}/);
+    expect(shell).not.toMatch(/aspen === "pill"/);
+    const panel = readFileSync("src/components/foundation/AspenPanel.tsx", "utf8");
+    expect(panel).toMatch(/data-testid="aspen-launcher"/);
+    expect(panel).toMatch(/fixed right-5/);
+    expect(panel).toMatch(/data-proto[^>]*>Aspen's answers are not part of this prototype/);
+    expect(readFileSync("src/components/foundation/SideNav.tsx", "utf8")).not.toMatch(/label: "Aspen"/);
+    expect(rail).not.toMatch(/Ask Aspen|Aspen summaries/);
+  });
+});

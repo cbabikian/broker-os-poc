@@ -1,11 +1,11 @@
 /**
  * Home, reorganised (Dan, 2026-11-16): the main column is work to do, the right rail is things to glance at.
- * Rail order: quick links, (Ask Aspen), cap, production, coming up, from your brokerage, get started.
+ * Rail order: quick links, cap, production, coming up, from your brokerage, get started.
  * Layout only: every card reads the same domain functions it read before, and keeps its walk anchor and test id.
  */
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, CalendarDays, CheckCircle2, Circle, ExternalLink, KeyRound, LifeBuoy, Link2, Megaphone, MinusCircle, PiggyBank, Sparkles, TrendingUp, X } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, Circle, ExternalLink, KeyRound, LifeBuoy, Link2, Megaphone, MinusCircle, PiggyBank, TrendingUp, X } from "lucide-react";
 import { Chip, PersonChip } from "@/components/kit";
 import { lwaSnoozeRecovery } from "@/domain/actions";
 import { capStatus } from "@/domain/cap";
@@ -153,9 +153,6 @@ export function UpcomingCard() {
           </li>
         ))}
       </ul>
-      <p data-proto className="mt-3 flex items-center gap-1.5 border-t border-border pt-2 text-[11px] text-muted-foreground">
-        <Sparkles className="size-3" /> Aspen summaries are out of scope for this POC.
-      </p>
     </RailCard>
   );
 }

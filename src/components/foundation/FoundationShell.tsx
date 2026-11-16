@@ -1,9 +1,8 @@
 import { loadPolished } from "@/lib/polish";
 import { useEffect, useState, type ReactNode } from "react";
-import { Sparkles } from "lucide-react";
 import { TopBar } from "./TopBar";
 import { SideNav } from "./SideNav";
-import { AspenColumn } from "./AspenPanel";
+import { AspenColumn, AspenLauncher } from "./AspenPanel";
 import { useSession } from "@/domain/store";
 
 const NAV_KEY = "foundation-sidebar-collapsed";
@@ -31,7 +30,6 @@ export function FoundationShell({
 }) {
   const [navCollapsed, setNavCollapsed] = useState(false);
   const walking = Boolean(useSession().walk);
-  const [aspenOpen, setAspenOpen] = useState(false);
 
   useEffect(() => loadPolished(), []);
   useEffect(() => {
@@ -67,28 +65,10 @@ export function FoundationShell({
           >
             <div className={wide ? "" : "mx-auto max-w-6xl"}>{children}</div>
           </main>
-          {aspen === "column" && (
-            <AspenColumn
-              open={aspenOpen}
-              onOpen={() => setAspenOpen(true)}
-              onClose={() => setAspenOpen(false)}
-              body={aspenBody}
-              top={aspenTop}
-            >
-              {aspenExtras}
-            </AspenColumn>
-          )}
+          {aspen === "column" && <AspenColumn top={aspenTop}>{aspenExtras}</AspenColumn>}
         </div>
       </div>
-      {aspen === "pill" && (
-        <button
-          type="button"
-          className="fixed bottom-5 right-5 z-20 flex items-center gap-2 rounded-full bg-surface px-4 py-2.5 text-sm font-semibold shadow-[var(--shadow-raised)] hover:bg-accent"
-          title="Aspen (not part of this POC)"
-        >
-          <Sparkles className="size-4 text-primary" /> Ask Aspen
-        </button>
-      )}
+      <AspenLauncher raised={walking} body={aspenBody} />
     </div>
   );
 }
