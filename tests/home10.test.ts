@@ -68,16 +68,23 @@ describe("Polished view", () => {
   });
 });
 
-describe("Aspen", () => {
-  it("is a launcher in the bottom right corner of every shell page, not a rail widget or a nav item", () => {
-    const shell = readFileSync("src/components/foundation/FoundationShell.tsx", "utf8");
-    expect(shell).toMatch(/<AspenLauncher raised=\{walking\}/);
-    expect(shell).not.toMatch(/aspen === "pill"/);
-    const panel = readFileSync("src/components/foundation/AspenPanel.tsx", "utf8");
-    expect(panel).toMatch(/data-testid="aspen-launcher"/);
-    expect(panel).toMatch(/fixed right-5/);
-    expect(panel).toMatch(/data-proto[^>]*>Aspen's answers are not part of this prototype/);
+describe("Aspen, matched to Cloud CMA and Broker Metrics", () => {
+  const panel = readFileSync("src/components/foundation/AspenPanel.tsx", "utf8");
+  it("opens from a right-edge Ask Aspen tab and a top-bar button, not a corner button, a rail widget or a nav item", () => {
+    expect(panel).toMatch(/fixed right-0 top-1\/2[^"]*-translate-y-1\/2/);
+    expect(panel).toMatch(/\[writing-mode:vertical-rl\]">Ask Aspen</);
+    expect(panel).not.toMatch(/bottom-5|size-14 place-items-center rounded-full bg-primary/);
+    expect(readFileSync("src/components/foundation/TopBar.tsx", "utf8")).toMatch(/<AspenTopButton \/>/);
     expect(readFileSync("src/components/foundation/SideNav.tsx", "utf8")).not.toMatch(/label: "Aspen"/);
     expect(rail).not.toMatch(/Ask Aspen|Aspen summaries/);
+  });
+  it("docks a full-height panel on the right that pushes the page over on wide screens, with minimize kept apart from close", () => {
+    expect(panel).toMatch(/fixed right-0 top-0 z-\[45\][^"]*lg:w-\[400px\]/);
+    expect(readFileSync("src/components/foundation/FoundationShell.tsx", "utf8")).toMatch(/aspenOpen && "lg:pr-\[400px\]"/);
+    for (const label of ["Minimize — keep this chat", "Close — end this chat", "Chat history", "New chat", "Powered by <b>Aspen AI</b>", "how can I help?", "Tips for what I can do"]) expect(panel, label).toContain(label);
+  });
+  it("uses the Aspen mark from Broker Metrics, and says plainly it is not connected", () => {
+    expect(readFileSync("src/components/foundation/AspenMark.tsx", "utf8")).toMatch(/viewBox="0 0 627 877"/);
+    expect(panel).toMatch(/Aspen isn't connected in this prototype/);
   });
 });

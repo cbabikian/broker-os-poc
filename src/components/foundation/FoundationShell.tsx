@@ -2,8 +2,9 @@ import { loadPolished } from "@/lib/polish";
 import { useEffect, useState, type ReactNode } from "react";
 import { TopBar } from "./TopBar";
 import { SideNav } from "./SideNav";
-import { AspenColumn, AspenLauncher } from "./AspenPanel";
-import { useSession } from "@/domain/store";
+import { AspenColumn, AspenDock, useAspen } from "./AspenPanel";
+import { useActor, useSession } from "@/domain/store";
+import { cn } from "@/lib/utils";
 
 const NAV_KEY = "foundation-sidebar-collapsed";
 
@@ -17,19 +18,19 @@ export function FoundationShell({
   aspen = "pill",
   aspenExtras,
   aspenTop,
-  aspenBody,
   wide,
 }: {
   children: ReactNode;
   aspen?: "column" | "pill";
   aspenExtras?: ReactNode;
   aspenTop?: ReactNode;
-  aspenBody?: ReactNode;
   /** Use the full content width (queues, side-by-side review). */
   wide?: boolean;
 }) {
   const [navCollapsed, setNavCollapsed] = useState(false);
   const walking = Boolean(useSession().walk);
+  const aspenOpen = useAspen().status === "open";
+  const firstName = useActor().name.split(" ")[0];
 
   useEffect(() => loadPolished(), []);
   useEffect(() => {
@@ -53,7 +54,8 @@ export function FoundationShell({
   return (
     <div className={walking ? "flex min-h-screen w-full pb-44 md:pb-32" : "flex min-h-screen w-full"}>
       <SideNav collapsed={navCollapsed} onToggle={toggleNav} />
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Wide screens: the open Aspen panel docks on the right and the page gives up its width (Cloud CMA "push"). */}
+      <div className={cn("flex min-w-0 flex-1 flex-col", aspenOpen && "lg:pr-[400px]")}>
         <TopBar />
         <div className="flex w-full flex-1">
           <main
@@ -68,7 +70,7 @@ export function FoundationShell({
           {aspen === "column" && <AspenColumn top={aspenTop}>{aspenExtras}</AspenColumn>}
         </div>
       </div>
-      <AspenLauncher raised={walking} body={aspenBody} />
+      <AspenDock name={firstName} raised={walking} />
     </div>
   );
 }

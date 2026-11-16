@@ -1,3 +1,4 @@
+import { AspenTopButton } from "./AspenPanel";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
@@ -129,6 +130,7 @@ export function TopBar() {
         </Link>
         <span data-polished-only data-testid="prototype-mark" title="This is a prototype on fictional data. Open the flask to leave the polished view." className="rounded-full border border-border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Prototype</span>
         <DemoPanel />
+        <AspenTopButton />
         <button
           type="button"
           onClick={toggleDark}
